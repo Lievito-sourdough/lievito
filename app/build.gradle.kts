@@ -1,11 +1,25 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.hilt)
     alias(libs.plugins.ksp)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 val mockitoAgent: Configuration by configurations.creating
+
+fun loadProperties(fileName: String): Properties {
+    val props = Properties()
+    val file = file(fileName)
+    if (file.exists()) {
+        file.inputStream().use { props.load(it) }
+    }
+    return props
+}
+
+val gradleProps = loadProperties("../gradle.properties")
 
 android {
     namespace = "com.lievito.app"
@@ -19,6 +33,9 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        
+        buildConfigField("String", "SUPABASE_URL", "\"${gradleProps["SUPABASE_URL"]}\"")
+        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"${gradleProps["SUPABASE_PUBLISHABLE_KEY"]}\"")
     }
 
     buildTypes {
@@ -31,19 +48,28 @@ android {
         }
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     testOptions {
         unitTests.all {
             it.useJUnitPlatform()
             it.jvmArgs("-javaagent:${mockitoAgent.asPath}")
+            it.systemProperty("supabase.url", gradleProps["SUPABASE_URL"] ?: "")
+            it.systemProperty("supabase.key", gradleProps["SUPABASE_PUBLISHABLE_KEY"] ?: "")
+            it.systemProperty("test.user.email", gradleProps["TEST_USER_EMAIL"] ?: "")
+            it.systemProperty("test.user.password", gradleProps["TEST_USER_PASSWORD"] ?: "")
         }
     }
+}
+
+kotlin {
+    jvmToolchain(17)
 }
 
 dependencies {
@@ -56,6 +82,15 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
     implementation(libs.hilt.android)
+    implementation(libs.hilt.navigation.compose)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.ktor.client.android)
+    implementation(libs.ktor.client.content.negotiation)
+    implementation(libs.ktor.serialization.kotlinx.json)
+    implementation(platform(libs.supabase.bom))
+    implementation(libs.supabase.auth.kt)
+    implementation(libs.supabase.postgrest.kt)
+    implementation(libs.supabase.storage.kt)
     ksp(libs.hilt.compiler)
     
     testImplementation(libs.junit.jupiter)

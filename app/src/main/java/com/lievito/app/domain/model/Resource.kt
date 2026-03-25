@@ -16,9 +16,9 @@ package com.lievito.app.domain.model
  * }
  * ```
  */
-sealed class Resource<out T>{
+open class Resource<out T> {
     /** Operation is in progress */
-    object Loading: Resource<Nothing>()
+    object Loading : Resource<Nothing>()
 
     /** Operation completed succesfully with data */
     data class Success<T>(val data: T) : Resource<T>()
