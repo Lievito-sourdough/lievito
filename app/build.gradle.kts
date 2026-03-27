@@ -99,6 +99,8 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
     testImplementation(libs.mockito.junit.jupiter)
+    testImplementation(platform(libs.supabase.bom))
+    testImplementation(libs.supabase.auth.kt)
     testRuntimeOnly(libs.junit.platform.launcher)
     
     mockitoAgent(libs.mockito.core) { isTransitive = false }

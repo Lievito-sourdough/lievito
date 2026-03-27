@@ -8,9 +8,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
-import com.lievito.app.domain.usecase.ValidateSessionUseCase
-import com.lievito.app.ui.navigation.LievitoNavHost
-import com.lievito.app.ui.theme.LievitoTheme
+import com.lievito.app.feature_onboarding.domain.usecase.ValidateSessionUseCase
+import com.lievito.app.core.presentation.navigation.LievitoNavHost
+import com.lievito.app.core.presentation.theme.LievitoTheme
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.handleDeeplinks
@@ -29,7 +29,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         
-        // Handle deep links when app is launched via URL
         handleDeeplink(intent)
         
         setContent {
@@ -46,7 +45,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        // Handle deep links when app is already running and receives URL
         handleDeeplink(intent)
     }
     
