@@ -3,32 +3,70 @@ package com.lievito.app.feature_onboarding.presentation.viewmodels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lievito.app.feature_onboarding.domain.model.AuthResult
+import com.lievito.app.feature_onboarding.domain.usecase.CheckUsernameUseCase
+import com.lievito.app.feature_onboarding.domain.usecase.CreateProfileUseCase
 import com.lievito.app.feature_onboarding.domain.usecase.SignupUseCase
+import com.lievito.app.feature_onboarding.domain.usecase.UsernameCheckResult
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.auth.auth
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-// TODO: replace with actual UI
 data class RegisterUiState(
+    val username: String = "",
+    val displayName: String = "",
+    val avatarUri: String? = null,
     val email: String = "",
     val password: String = "",
     val confirmPassword: String = "",
+    val usernameError: String? = null,
+    val isCheckingUsername: Boolean = false,
     val isLoading: Boolean = false,
     val error: String? = null,
-    val isSuccess: Boolean = false,
     val isEmailConfirmationPending: Boolean = false
 )
 
+sealed interface RegisterUiEffect {
+    data object NavigateToUsername : RegisterUiEffect
+    data object NavigateToHome : RegisterUiEffect
+
+    data class ShowSnackbar(val message: String) : RegisterUiEffect
+}
+
 @HiltViewModel
 class RegisterViewModel @Inject constructor(
-    private val signupUseCase: SignupUseCase
+    private val signupUseCase: SignupUseCase,
+    private val checkUsernameUseCase: CheckUsernameUseCase,
+    private val createProfileUseCase: CreateProfileUseCase,
+    private val supabaseClient: SupabaseClient
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(RegisterUiState())
     val uiState: StateFlow<RegisterUiState> = _uiState.asStateFlow()
+
+    private val _effects = MutableSharedFlow<RegisterUiEffect>()
+    val effects: SharedFlow<RegisterUiEffect> = _effects.asSharedFlow()
+
+    private var usernameCheckJob: Job? = null
+    private var userId: String? = null
+
+    init {
+        // Get userId from current session on init
+        userId = supabaseClient.auth.currentSessionOrNull()?.user?.id
+    }
+
+    fun setUserId(id: String) {
+        userId = id
+    }
 
     fun onEmailChange(email: String) {
         _uiState.value = _uiState.value.copy(email = email, error = null)
@@ -40,6 +78,69 @@ class RegisterViewModel @Inject constructor(
 
     fun onConfirmPasswordChange(confirmPassword: String) {
         _uiState.value = _uiState.value.copy(confirmPassword = confirmPassword, error = null)
+    }
+
+    fun onUsernameChange(username: String) {
+        val cleanedUsername = username.replace("@", "")
+        _uiState.value = _uiState.value.copy(
+            username = cleanedUsername,
+            usernameError = null,
+            error = null
+        )
+
+        usernameCheckJob?.cancel()
+        if (cleanedUsername.isNotBlank()) {
+            usernameCheckJob = viewModelScope.launch {
+                delay(500)
+                checkUsernameAvailability(cleanedUsername)
+            }
+        }
+    }
+
+    fun onDisplayNameChange(displayName: String) {
+        _uiState.value = _uiState.value.copy(displayName = displayName, error = null)
+    }
+
+    fun onAvatarSelected(uri: String?) {
+        _uiState.value = _uiState.value.copy(avatarUri = uri)
+    }
+
+    fun checkUsernameAvailability(username: String) {
+        if (username.isBlank()) {
+            _uiState.value = _uiState.value.copy(usernameError = "Username cannot be empty")
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isCheckingUsername = true, usernameError = null)
+
+            checkUsernameUseCase(username).collect { result ->
+                when (result) {
+                    is UsernameCheckResult.Loading -> {}
+
+                    is UsernameCheckResult.Available -> {
+                        _uiState.value = _uiState.value.copy(
+                            isCheckingUsername = false,
+                            usernameError = null
+                        )
+                    }
+
+                    is UsernameCheckResult.Taken -> {
+                        _uiState.value = _uiState.value.copy(
+                            isCheckingUsername = false,
+                            usernameError = "Username is already taken"
+                        )
+                    }
+
+                    is UsernameCheckResult.Error -> {
+                        _uiState.value = _uiState.value.copy(
+                            isCheckingUsername = false,
+                            usernameError = result.message
+                        )
+                    }
+                }
+            }
+        }
     }
 
     fun register() {
@@ -64,22 +165,79 @@ class RegisterViewModel @Inject constructor(
 
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, error = null)
-            
+
             signupUseCase(email, password).collect { result ->
                 when (result) {
                     is AuthResult.Loading -> {
                         _uiState.value = _uiState.value.copy(isLoading = true)
                     }
+
                     is AuthResult.Success -> {
-                        _uiState.value = _uiState.value.copy(isLoading = false, isSuccess = true)
+                        userId = result.data.userId
+                        _uiState.value = _uiState.value.copy(isLoading = false)
+                        _effects.emit(RegisterUiEffect.NavigateToUsername)
                     }
+
                     is AuthResult.EmailConfirmationPending -> {
                         _uiState.value = _uiState.value.copy(
                             isLoading = false,
                             isEmailConfirmationPending = true
                         )
                     }
+
                     is AuthResult.Error -> {
+                        _uiState.value = _uiState.value.copy(
+                            isLoading = false,
+                            error = result.message
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun createProfile() {
+        val username = _uiState.value.username
+        val displayName = _uiState.value.displayName
+        val currentUserId = userId ?: supabaseClient.auth.currentSessionOrNull()?.user?.id
+
+        if (username.isBlank()) {
+            _uiState.value = _uiState.value.copy(usernameError = "Username is required")
+            return
+        }
+
+        if (displayName.isBlank()) {
+            _uiState.value = _uiState.value.copy(error = "Display name is required")
+            return
+        }
+
+        if (_uiState.value.usernameError != null) {
+            _uiState.value = _uiState.value.copy(error = "Please choose an available username")
+            return
+        }
+
+        if (currentUserId == null) {
+            _uiState.value = _uiState.value.copy(error = "Session expired, please sign up again")
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true, error = null)
+
+            val email = supabaseClient.auth.currentSessionOrNull()?.user?.email 
+                ?: _uiState.value.email
+            createProfileUseCase(currentUserId, username, displayName, email).collect { result ->
+                when (result) {
+                    is com.lievito.app.feature_onboarding.domain.usecase.CreateProfileResult.Loading -> {
+                        _uiState.value = _uiState.value.copy(isLoading = true)
+                    }
+
+                    is com.lievito.app.feature_onboarding.domain.usecase.CreateProfileResult.Success -> {
+                        _uiState.value = _uiState.value.copy(isLoading = false)
+                        _effects.emit(RegisterUiEffect.NavigateToHome)
+                    }
+
+                    is com.lievito.app.feature_onboarding.domain.usecase.CreateProfileResult.Error -> {
                         _uiState.value = _uiState.value.copy(
                             isLoading = false,
                             error = result.message
