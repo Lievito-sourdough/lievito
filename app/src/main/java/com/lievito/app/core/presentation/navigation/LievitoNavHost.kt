@@ -28,6 +28,8 @@ import com.lievito.app.feature_imagepicker.presentation.components.rememberGalle
 import com.lievito.app.core.debug.presentation.screens.DebugMenuScreen
 import com.lievito.app.core.debug.presentation.screens.ImagePickerTestScreen
 import com.lievito.app.feature_preferences.presentation.screen.DebugPreferenceScreen
+import com.lievito.app.feature_onboarding.presentation.screens.AboutYouScreen
+import com.lievito.app.feature_onboarding.presentation.screens.PreferencesScreen
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.status.SessionStatus
@@ -37,6 +39,8 @@ import kotlinx.coroutines.runBlocking
 
 sealed class Screen(val route: String) {
     data object Welcome : Screen("welcome")
+    data object AboutYou : Screen("about_you")
+    data object Preferences : Screen("preferences")
     data object Login : Screen("login")
     data object RegisterCredentials : Screen("register_credentials")
     data object RegisterUsername : Screen("register_username")
@@ -139,7 +143,20 @@ fun LievitoNavHost(
         composable(Screen.Welcome.route) {
             WelcomeScreen(
                 onNavigateToLogin = { navController.navigate(Screen.Login.route) },
-                onNavigateToRegister = { navController.navigate(Screen.RegisterCredentials.route)}
+                onNavigateToAbout = { navController.navigate(Screen.AboutYou.route)}
+            )
+        }
+
+        composable(Screen.AboutYou.route) {
+            AboutYouScreen(
+                onNavigateToWelcomeScreen = { navController.navigate(Screen.Welcome.route)},
+                onNavigateToPreferences = {navController.navigate(Screen.Preferences.route)}
+            )
+        }
+
+        composable(Screen.Preferences.route) {
+            PreferencesScreen(
+                onNavigateToAboutYouScreen = {navController.navigate(Screen.AboutYou.route)}
             )
         }
 
