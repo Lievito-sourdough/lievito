@@ -1,16 +1,21 @@
 name: Unit Tests
 
-on: 
+on:
   pull_request:
-    branches: [main, dev]
+    branches: [ main, dev ]
 
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Create gradle.properties
-        run: echo "${{ secrets.GRADLE_PROPERTIES }}" > gradle.properties
+      - name: Create local.properties
+        run: |
+          cat > local.properties << EOF
+          sdk.dir=/opt/android-sdk
+          SUPABASE_URL=${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY=${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          EOF
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -32,4 +37,3 @@ jobs:
         with:
           name: test-reports
           path: '**/build/reports/tests/'
-
