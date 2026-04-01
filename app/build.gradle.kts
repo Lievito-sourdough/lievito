@@ -19,7 +19,10 @@ fun loadProperties(fileName: String): Properties {
     return props
 }
 
+// Load gradle.properties (build settings, tracked in git)
 val gradleProps = loadProperties("../gradle.properties")
+// Load local.properties (secrets, gitignored)
+val localProps = loadProperties("../local.properties")
 
 android {
     namespace = "com.lievito.app"
@@ -34,8 +37,9 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         
-        buildConfigField("String", "SUPABASE_URL", "\"${gradleProps["SUPABASE_URL"]}\"")
-        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"${gradleProps["SUPABASE_PUBLISHABLE_KEY"]}\"")
+        // local.properties overrides gradle.properties
+        buildConfigField("String", "SUPABASE_URL", "\"${localProps["SUPABASE_URL"] ?: gradleProps["SUPABASE_URL"]}\"")
+        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"${localProps["SUPABASE_PUBLISHABLE_KEY"] ?: gradleProps["SUPABASE_PUBLISHABLE_KEY"]}\"")
     }
 
     buildTypes {
@@ -60,10 +64,10 @@ android {
         unitTests.all {
             it.useJUnitPlatform()
             it.jvmArgs("-javaagent:${mockitoAgent.asPath}")
-            it.systemProperty("supabase.url", gradleProps["SUPABASE_URL"] ?: "")
-            it.systemProperty("supabase.key", gradleProps["SUPABASE_PUBLISHABLE_KEY"] ?: "")
-            it.systemProperty("test.user.email", gradleProps["TEST_USER_EMAIL"] ?: "")
-            it.systemProperty("test.user.password", gradleProps["TEST_USER_PASSWORD"] ?: "")
+            it.systemProperty("supabase.url", localProps["SUPABASE_URL"] ?: gradleProps["SUPABASE_URL"] ?: "")
+            it.systemProperty("supabase.key", localProps["SUPABASE_PUBLISHABLE_KEY"] ?: gradleProps["SUPABASE_PUBLISHABLE_KEY"] ?: "")
+            it.systemProperty("test.user.email", localProps["TEST_USER_EMAIL"] ?: gradleProps["TEST_USER_EMAIL"] ?: "")
+            it.systemProperty("test.user.password", localProps["TEST_USER_PASSWORD"] ?: gradleProps["TEST_USER_PASSWORD"] ?: "")
         }
     }
 }
