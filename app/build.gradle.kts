@@ -36,10 +36,18 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        
+
         // local.properties overrides gradle.properties
-        buildConfigField("String", "SUPABASE_URL", "\"${localProps["SUPABASE_URL"] ?: gradleProps["SUPABASE_URL"]}\"")
-        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"${localProps["SUPABASE_PUBLISHABLE_KEY"] ?: gradleProps["SUPABASE_PUBLISHABLE_KEY"]}\"")
+        buildConfigField(
+            "String",
+            "SUPABASE_URL",
+            "\"${localProps["SUPABASE_URL"] ?: gradleProps["SUPABASE_URL"]}\""
+        )
+        buildConfigField(
+            "String",
+            "SUPABASE_PUBLISHABLE_KEY",
+            "\"${localProps["SUPABASE_PUBLISHABLE_KEY"] ?: gradleProps["SUPABASE_PUBLISHABLE_KEY"]}\""
+        )
     }
 
     buildTypes {
@@ -64,10 +72,23 @@ android {
         unitTests.all {
             it.useJUnitPlatform()
             it.jvmArgs("-javaagent:${mockitoAgent.asPath}")
-            it.systemProperty("supabase.url", localProps["SUPABASE_URL"] ?: gradleProps["SUPABASE_URL"] ?: "")
-            it.systemProperty("supabase.key", localProps["SUPABASE_PUBLISHABLE_KEY"] ?: gradleProps["SUPABASE_PUBLISHABLE_KEY"] ?: "")
-            it.systemProperty("test.user.email", localProps["TEST_USER_EMAIL"] ?: gradleProps["TEST_USER_EMAIL"] ?: "")
-            it.systemProperty("test.user.password", localProps["TEST_USER_PASSWORD"] ?: gradleProps["TEST_USER_PASSWORD"] ?: "")
+            it.systemProperty(
+                "supabase.url",
+                localProps["SUPABASE_URL"] ?: gradleProps["SUPABASE_URL"] ?: ""
+            )
+            it.systemProperty(
+                "supabase.key",
+                localProps["SUPABASE_PUBLISHABLE_KEY"] ?: gradleProps["SUPABASE_PUBLISHABLE_KEY"]
+                ?: ""
+            )
+            it.systemProperty(
+                "test.user.email",
+                localProps["TEST_USER_EMAIL"] ?: gradleProps["TEST_USER_EMAIL"] ?: ""
+            )
+            it.systemProperty(
+                "test.user.password",
+                localProps["TEST_USER_PASSWORD"] ?: gradleProps["TEST_USER_PASSWORD"] ?: ""
+            )
         }
     }
 }
@@ -95,8 +116,11 @@ dependencies {
     implementation(libs.supabase.auth.kt)
     implementation(libs.supabase.postgrest.kt)
     implementation(libs.supabase.storage.kt)
+    implementation(libs.androidx.compose.foundation)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
     ksp(libs.hilt.compiler)
-    
+
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.mockito.core)
     testImplementation(libs.mockito.kotlin)
@@ -106,7 +130,7 @@ dependencies {
     testImplementation(platform(libs.supabase.bom))
     testImplementation(libs.supabase.auth.kt)
     testRuntimeOnly(libs.junit.platform.launcher)
-    
+
     mockitoAgent(libs.mockito.core) { isTransitive = false }
 
     androidTestImplementation(libs.androidx.junit)

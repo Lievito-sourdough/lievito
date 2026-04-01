@@ -4,7 +4,7 @@ import com.lievito.app.core.domain.model.Resource
 
 /**
  * Represents the result of an authentication operation.
- * Extendss the resource with a EmailConfirmationpending state, which is useful for UI updates
+ * Extendss the resource with a EmailConfirmation pending state, which is useful for UI updates
  *
  * @param T The type of data associated with the authentication result.
  */
