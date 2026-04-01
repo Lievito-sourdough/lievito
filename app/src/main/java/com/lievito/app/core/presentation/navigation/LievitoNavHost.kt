@@ -122,7 +122,8 @@ fun LievitoNavHost(
     ) {
         composable(Screen.Welcome.route) {
             WelcomeScreen(
-                onNavigateToLogin = { navController.navigate(Screen.Login.route) }
+                onNavigateToLogin = { navController.navigate(Screen.Login.route) },
+                onNavigateToRegister = { navController.navigate(Screen.Register.route)}
             )
         }
 
