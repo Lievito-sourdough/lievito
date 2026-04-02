@@ -12,6 +12,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.lievito.app.BuildConfig
 import com.lievito.app.feature_onboarding.domain.usecase.SessionValidationResult
 import com.lievito.app.feature_onboarding.domain.usecase.ValidateSessionUseCase
 import com.lievito.app.core.presentation.home.HomeScreen
@@ -22,6 +23,10 @@ import com.lievito.app.feature_onboarding.presentation.screens.RegisterUsernameS
 import com.lievito.app.feature_onboarding.presentation.screens.ResetPasswordScreen
 import com.lievito.app.feature_onboarding.presentation.screens.WelcomeScreen
 import com.lievito.app.feature_onboarding.presentation.viewmodels.RegisterViewModel
+import com.lievito.app.feature_imagepicker.presentation.components.rememberCameraLauncher
+import com.lievito.app.feature_imagepicker.presentation.components.rememberGalleryLauncher
+import com.lievito.app.core.debug.presentation.screens.DebugMenuScreen
+import com.lievito.app.core.debug.presentation.screens.ImagePickerTestScreen
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.status.SessionStatus
@@ -38,18 +43,20 @@ sealed class Screen(val route: String) {
     data object ResetPassword : Screen("reset_password")
     data object Home : Screen("home")
     data object CompleteProfile : Screen("complete_profile")
+    data object DebugMenu : Screen("debug_menu")
+    data object ImagePickerTest : Screen("image_picker_test")
 }
 
 private const val TAG = "LievitoNavHost"
 
 @Composable
 fun LievitoNavHost(
+    navController: NavHostController,
     supabaseClient: SupabaseClient,
     validateSessionUseCase: ValidateSessionUseCase,
     pendingDeepLink: String? = null,
-    onDeepLinkHandled: (() -> Unit)? = null
+    onDeepLinkHandled: (() -> Unit)? = null,
 ) {
-    val navController = rememberNavController()
     val registerViewModel: RegisterViewModel =
         hiltViewModel()
 
@@ -102,7 +109,14 @@ fun LievitoNavHost(
 
     // Check the session is valid, and handle changes if needed
     LaunchedEffect(Unit) {
+        var isFirstEmission = true
         supabaseClient.auth.sessionStatus.collectLatest { status ->
+            // Skip navigation on first emission to avoid navigating away from debug screens
+            if (isFirstEmission) {
+                isFirstEmission = false
+                return@collectLatest
+            }
+
             // Get the current value of isPasswordResetFlow at each emission
             val currentIsPasswordResetFlow = isPasswordResetFlow
             handleSessionChange(
@@ -204,6 +218,25 @@ fun LievitoNavHost(
                 onNavigateToWelcome = { navController.navigate(Screen.Welcome) }
             )
         }
+
+        if (BuildConfig.DEBUG) {
+            composable(Screen.ImagePickerTest.route) {
+                val cameraState = rememberCameraLauncher()
+                val galleryState = rememberGalleryLauncher()
+                ImagePickerTestScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    cameraState = cameraState,
+                    galleryState = galleryState
+                )
+            }
+
+            composable(Screen.DebugMenu.route) {
+                DebugMenuScreen(
+                    onNavigateToImagePickerTest = { navController.navigate(Screen.ImagePickerTest.route) },
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+        }
     }
 }
 
@@ -217,9 +250,11 @@ private suspend fun handleSessionChange(
     navController: NavHostController,
     isPasswordResetFlow: Boolean = false
 ) {
+    val debugRoutes = setOf(Screen.DebugMenu.route, Screen.ImagePickerTest.route)
+
     when (status) {
         is SessionStatus.Authenticated -> {
-            // Skip navigation if we're in password reset flow
+            // Skip navigation if we're in password reset flow or on debug screens
             if (isPasswordResetFlow) {
                 Log.d(TAG, "In password reset flow, skipping session change navigation")
                 return
@@ -227,6 +262,12 @@ private suspend fun handleSessionChange(
 
             val currentRoute = navController.currentDestination?.route
             Log.d(TAG, "Session authenticated, current route: $currentRoute")
+
+            // Skip navigation if we're on a debug screen
+            if (currentRoute in debugRoutes) {
+                Log.d(TAG, "On debug screen, skipping session change navigation")
+                return
+            }
 
             // User is logged in, check if profile is complete
             val session = supabaseClient.auth.currentSessionOrNull()
@@ -276,6 +317,12 @@ private suspend fun handleSessionChange(
         }
 
         is SessionStatus.NotAuthenticated -> {
+            val currentRoute = navController.currentDestination?.route
+            if (currentRoute in debugRoutes) {
+                Log.d(TAG, "On debug screen, skipping session change navigation")
+                return
+            }
+
             if (status.isSignOut) {
                 if (!isCurrentDestination(navController, Screen.Welcome.route)) {
                     navController.navigate(Screen.Welcome.route) {
@@ -293,6 +340,12 @@ private suspend fun handleSessionChange(
         }
 
         is SessionStatus.RefreshFailure -> {
+            val currentRoute = navController.currentDestination?.route
+            if (currentRoute in debugRoutes) {
+                Log.d(TAG, "On debug screen, skipping session change navigation")
+                return
+            }
+
             try {
                 supabaseClient.auth.signOut()
             } catch (_: Exception) {

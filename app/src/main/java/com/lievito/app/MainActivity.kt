@@ -6,6 +6,7 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
@@ -14,10 +15,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.navigation.compose.rememberNavController
+import com.lievito.app.BuildConfig
 import com.lievito.app.core.presentation.navigation.Screen
-import com.lievito.app.feature_onboarding.domain.usecase.ValidateSessionUseCase
+import com.lievito.app.core.presentation.overlay.DebugOverlay
 import com.lievito.app.core.presentation.navigation.LievitoNavHost
 import com.lievito.app.core.presentation.theme.LievitoTheme
+import com.lievito.app.feature_onboarding.domain.usecase.ValidateSessionUseCase
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
@@ -39,7 +43,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         
-        // Process deep link immediately to establish session
         pendingDeepLink = intent?.data?.toString()
         Log.d("MainActivity", "Initial deep link: $pendingDeepLink")
         
@@ -47,18 +50,39 @@ class MainActivity : ComponentActivity() {
         
         setContent {
             LievitoTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    LievitoNavHost(
-                        supabaseClient = supabaseClient,
-                        validateSessionUseCase = validateSessionUseCase,
-                        pendingDeepLink = pendingDeepLink,
-                        onDeepLinkHandled = { pendingDeepLink = null }
+                val navController = rememberNavController()
+                var pendingDebugRoute by remember { mutableStateOf<String?>(null) }
+                
+                LaunchedEffect(pendingDebugRoute) {
+                    pendingDebugRoute?.let { route ->
+                        navController.navigate(route) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                        pendingDebugRoute = null
+                    }
+                }
+                
+                Box(modifier = Modifier.fillMaxSize()) {
+                    Surface(modifier = Modifier.fillMaxSize()) {
+                        LievitoNavHost(
+                            navController = navController,
+                            supabaseClient = supabaseClient,
+                            validateSessionUseCase = validateSessionUseCase,
+                            pendingDeepLink = pendingDeepLink,
+                            onDeepLinkHandled = { pendingDeepLink = null }
+                        )
+                    }
+                    
+                    DebugOverlay(
+                        onNavigateToDebugMenu = {
+                            pendingDebugRoute = Screen.DebugMenu.route
+                        }
                     )
                 }
             }
         }
     }
-
+    
     private fun processDeepLink(intent: Intent) {
         val deepLink = intent?.data?.toString()
         Log.d("MainActivity", "Processing deep link: $deepLink")
@@ -66,7 +90,7 @@ class MainActivity : ComponentActivity() {
         if (deepLink != null) {
             try {
                 supabaseClient.handleDeeplinks(intent)
-                Thread.sleep(500) // Wait for session to be set
+                Thread.sleep(500)
                 val session = supabaseClient.auth.currentSessionOrNull()
                 Log.d("MainActivity", "Deep link processed, session: ${session?.user?.id}")
             } catch (e: Exception) {
@@ -80,14 +104,9 @@ class MainActivity : ComponentActivity() {
         val deepLink = intent?.data?.toString()
         Log.d("MainActivity", "New deep link: $deepLink")
         
-        // Update pending deep link and process it
         pendingDeepLink = deepLink
         processDeepLink(intent)
         
-        // Force recomposition by updating a state that triggers recomposition
-        // The easiest way is to recreate the activity or use a shared flow
-        // But here we can just let the Compose state handle it - the pendingDeepLink
-        // will be read on the next recomposition
         recreate()
     }
 }
