@@ -1,11 +1,14 @@
 package com.lievito.app.feature_onboarding.presentation.viewmodels
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lievito.app.feature_onboarding.domain.model.AuthResult
 import com.lievito.app.feature_onboarding.domain.usecase.CheckUsernameUseCase
 import com.lievito.app.feature_onboarding.domain.usecase.CreateProfileUseCase
 import com.lievito.app.feature_onboarding.domain.usecase.SignupUseCase
+import com.lievito.app.feature_onboarding.domain.usecase.UploadProfilePictureResult
+import com.lievito.app.feature_onboarding.domain.usecase.UploadProfilePictureUseCase
 import com.lievito.app.feature_onboarding.domain.usecase.UsernameCheckResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.jan.supabase.SupabaseClient
@@ -25,6 +28,8 @@ data class RegisterUiState(
     val username: String = "",
     val displayName: String = "",
     val avatarUri: String? = null,
+    val profilePictureUrl: String? = null,
+    val isUploadingAvatar: Boolean = false,
     val email: String = "",
     val password: String = "",
     val confirmPassword: String = "",
@@ -47,6 +52,7 @@ class RegisterViewModel @Inject constructor(
     private val signupUseCase: SignupUseCase,
     private val checkUsernameUseCase: CheckUsernameUseCase,
     private val createProfileUseCase: CreateProfileUseCase,
+    private val uploadProfilePictureUseCase: UploadProfilePictureUseCase,
     private val supabaseClient: SupabaseClient
 ) : ViewModel() {
 
@@ -101,8 +107,47 @@ class RegisterViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(displayName = displayName, error = null)
     }
 
-    fun onAvatarSelected(uri: String?) {
-        _uiState.value = _uiState.value.copy(avatarUri = uri)
+    fun onAvatarSelected(uri: Uri?) {
+        if (uri == null) {
+            _uiState.value = _uiState.value.copy(avatarUri = null, profilePictureUrl = null)
+            return
+        }
+
+        _uiState.value = _uiState.value.copy(avatarUri = uri.toString(), isUploadingAvatar = true)
+
+        val currentUserId = userId ?: supabaseClient.auth.currentSessionOrNull()?.user?.id
+        if (currentUserId == null) {
+            _uiState.value = _uiState.value.copy(
+                avatarUri = uri.toString(),
+                isUploadingAvatar = false,
+                error = "Session expired, please sign up again"
+            )
+            return
+        }
+
+        viewModelScope.launch {
+            uploadProfilePictureUseCase(uri, currentUserId).collect { result ->
+                when (result) {
+                    is UploadProfilePictureResult.Loading -> {
+                        _uiState.value = _uiState.value.copy(isUploadingAvatar = true)
+                    }
+
+                    is UploadProfilePictureResult.Success -> {
+                        _uiState.value = _uiState.value.copy(
+                            profilePictureUrl = result.url,
+                            isUploadingAvatar = false
+                        )
+                    }
+
+                    is UploadProfilePictureResult.Error -> {
+                        _uiState.value = _uiState.value.copy(
+                            isUploadingAvatar = false,
+                            error = result.message
+                        )
+                    }
+                }
+            }
+        }
     }
 
     fun checkUsernameAvailability(username: String) {
@@ -224,7 +269,12 @@ class RegisterViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, error = null)
 
-            createProfileUseCase(currentUserId, username, displayName).collect { result ->
+            createProfileUseCase(
+                currentUserId,
+                username,
+                displayName,
+                _uiState.value.profilePictureUrl
+            ).collect { result ->
                 when (result) {
                     is com.lievito.app.feature_onboarding.domain.usecase.CreateProfileResult.Loading -> {
                         _uiState.value = _uiState.value.copy(isLoading = true)

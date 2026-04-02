@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -23,12 +24,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import com.lievito.app.R
 
 // TODO: Can be moved if needed elsewhere
@@ -57,14 +60,13 @@ fun PlaceholderAvatar(
 }
 
 /**
- * Placeholder avatar but includes an edit button
- * Currently does not update to display URI, should update it when we use COIL or whatever we choose
- * TODO: Update to show loaded uri
+ * Avatar with edit button that displays the provided image or a placeholder
  */
 @Composable
 fun EditableAvatar(
     modifier: Modifier = Modifier,
     avatarUri: String?,
+    isLoading: Boolean = false,
     onEditClick: () -> Unit,
     size: Dp = 130.dp
 ) {
@@ -72,10 +74,37 @@ fun EditableAvatar(
         modifier = modifier,
         contentAlignment = Alignment.BottomEnd
     ) {
-        PlaceholderAvatar(
-            modifier = Modifier,
-            size = size
-        )
+        if (avatarUri != null) {
+            AsyncImage(
+                model = avatarUri,
+                contentDescription = "Profile picture",
+                modifier = Modifier
+                    .size(size)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentScale = ContentScale.Crop
+            )
+        } else {
+            PlaceholderAvatar(
+                modifier = Modifier,
+                size = size
+            )
+        }
+
+        if (isLoading) {
+            Box(
+                modifier = Modifier
+                    .size(size)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.5f)),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(size / 4),
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
 
         IconButton(
             onClick = onEditClick,

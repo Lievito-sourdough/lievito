@@ -20,22 +20,27 @@ class CreateProfileUseCase @Inject constructor(
     operator fun invoke(
         userId: String,
         username: String,
-        displayName: String
+        displayName: String,
+        profilePictureUrl: String? = null
     ): Flow<CreateProfileResult> = flow {
         emit(CreateProfileResult.Loading)
         try {
             Log.d(
                 TAG,
-                "Creating profile for userId: $userId, username: $username, displayName: $displayName"
+                "Creating profile for userId: $userId, username: $username, displayName: $displayName, profilePictureUrl: $profilePictureUrl"
             )
 
-            supabaseClient.postgrest["profiles"].insert(
-                mapOf(
-                    "user_id" to userId,
-                    "username" to username.lowercase(),
-                    "display_name" to displayName
-                )
+            val profileMap = mutableMapOf(
+                "user_id" to userId,
+                "username" to username.lowercase(),
+                "display_name" to displayName
             )
+
+            profilePictureUrl?.let {
+                profileMap["profile_picture"] = it
+            }
+
+            supabaseClient.postgrest["profiles"].insert(profileMap)
             Log.d(TAG, "Profile created successfully!")
 
             emit(CreateProfileResult.Success)

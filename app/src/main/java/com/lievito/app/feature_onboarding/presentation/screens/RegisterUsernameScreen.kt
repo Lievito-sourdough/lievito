@@ -1,5 +1,6 @@
 package com.lievito.app.feature_onboarding.presentation.screens
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,6 +13,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -21,8 +25,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.lievito.app.core.domain.model.Resource
 import com.lievito.app.core.presentation.theme.DisplayMediumEmphasized
 import com.lievito.app.core.util.Preview
+import com.lievito.app.feature_imagepicker.domain.model.ImagePickerResult
+import com.lievito.app.feature_imagepicker.presentation.components.CameraPickerState
+import com.lievito.app.feature_imagepicker.presentation.components.GalleryPickerState
+import com.lievito.app.feature_imagepicker.presentation.components.ImagePickerDialog
+import com.lievito.app.feature_imagepicker.presentation.components.rememberCameraLauncher
+import com.lievito.app.feature_imagepicker.presentation.components.rememberGalleryLauncher
 import com.lievito.app.feature_onboarding.presentation.components.EditableAvatar
 import com.lievito.app.feature_onboarding.presentation.components.LabeledCredentialField
 import com.lievito.app.feature_onboarding.presentation.components.OnboardingScreenLayout
@@ -62,6 +73,42 @@ fun RegisterUsernameScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    var showImagePicker by remember { mutableStateOf(false) }
+
+    val cameraState = rememberCameraLauncher()
+
+    val galleryState = rememberGalleryLauncher()
+
+    LaunchedEffect(galleryState.flow) {
+        galleryState.flow.collect { result ->
+            when (result) {
+                is Resource.Loading -> { /* handled by viewmodel state */ }
+                is Resource.Success -> {
+                    when (val data = result.data) {
+                        is ImagePickerResult.Single -> viewModel.onAvatarSelected(data.uri)
+                        is ImagePickerResult.Multiple -> data.uris.firstOrNull()?.let { viewModel.onAvatarSelected(it) }
+                    }
+                }
+                is Resource.Error -> { /* handled by viewmodel state */ }
+            }
+        }
+    }
+
+    LaunchedEffect(cameraState.flow) {
+        cameraState.flow.collect { result ->
+            when (result) {
+                is Resource.Loading -> { /* handled by viewmodel state */ }
+                is Resource.Success -> {
+                    when (val data = result.data) {
+                        is ImagePickerResult.Single -> viewModel.onAvatarSelected(data.uri)
+                        is ImagePickerResult.Multiple -> data.uris.firstOrNull()?.let { viewModel.onAvatarSelected(it) }
+                    }
+                }
+                is Resource.Error -> { /* handled by viewmodel state */ }
+            }
+        }
+    }
+
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
             when (effect) {
@@ -78,8 +125,16 @@ fun RegisterUsernameScreen(
         onCreateProfile = viewModel::createProfile,
         onUsernameChange = viewModel::onUsernameChange,
         onDisplayNameChange = viewModel::onDisplayNameChange,
-        onEditAvatar = { /* TODO: Implement avatar picker */ }
+        onEditAvatar = { showImagePicker = true }
     )
+
+    if (showImagePicker) {
+        ImagePickerDialog(
+            cameraState = cameraState,
+            galleryState = galleryState,
+            onDismiss = { showImagePicker = false }
+        )
+    }
 }
 
 @Composable
@@ -135,6 +190,7 @@ private fun RegisterUsernameScreenContent(
                 EditableAvatar(
                     modifier = Modifier.padding(top = 24.dp),
                     avatarUri = uiState.avatarUri,
+                    isLoading = uiState.isUploadingAvatar,
                     onEditClick = onEditAvatar,
                     size = 130.dp
                 )
