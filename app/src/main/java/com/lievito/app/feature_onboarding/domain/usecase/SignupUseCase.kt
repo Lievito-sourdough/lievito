@@ -34,18 +34,17 @@ class SignupUseCase @Inject constructor(
                 val userId = session.user?.id
                 Log.d(TAG, "Signup successful, userId: $userId")
                 
-                // Create profile with email for username lookup
+                // Create profile (email stored in auth table, not here)
                 if (userId != null) {
                     try {
                         supabaseClient.postgrest["profiles"].insert(
                             mapOf(
                                 "user_id" to userId,
-                                "email" to email,
                                 "username" to "",
                                 "display_name" to ""
                             )
                         )
-                        Log.d(TAG, "Profile created with email for lookup")
+                        Log.d(TAG, "Profile created")
                     } catch (profileError: Exception) {
                         Log.w(TAG, "Failed to create profile: ${profileError.message}")
                     }

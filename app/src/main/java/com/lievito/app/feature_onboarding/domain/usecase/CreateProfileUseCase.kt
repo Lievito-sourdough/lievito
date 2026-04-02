@@ -20,22 +20,20 @@ class CreateProfileUseCase @Inject constructor(
     operator fun invoke(
         userId: String,
         username: String,
-        displayName: String,
-        email: String
+        displayName: String
     ): Flow<CreateProfileResult> = flow {
         emit(CreateProfileResult.Loading)
         try {
             Log.d(
                 TAG,
-                "Creating profile for userId: $userId, username: $username, displayName: $displayName, email: $email"
+                "Creating profile for userId: $userId, username: $username, displayName: $displayName"
             )
 
             supabaseClient.postgrest["profiles"].insert(
                 mapOf(
                     "user_id" to userId,
                     "username" to username.lowercase(),
-                    "display_name" to displayName,
-                    "email" to email
+                    "display_name" to displayName
                 )
             )
             Log.d(TAG, "Profile created successfully!")
