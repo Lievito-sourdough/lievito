@@ -1,4 +1,11 @@
-# Default ignored files
-/shelf/
-/workspace.xml
-appInsightsSettings.xml
+# Ignore everything
+*
+
+# Keep shared settings
+!.gitignore
+!codeStyles/
+!compiler.xml
+!gradle.xml
+!markdown.xml
+!runConfigurations.xml
+!vcs.xml
