@@ -139,4 +139,8 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+
+    // Room (local database)
+    implementation(libs.androidx.room.runtime)
+    testImplementation(libs.androidx.room.testing)
 }
