@@ -224,9 +224,7 @@ class RegisterViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, error = null)
 
-            val email = supabaseClient.auth.currentSessionOrNull()?.user?.email 
-                ?: _uiState.value.email
-            createProfileUseCase(currentUserId, username, displayName, email).collect { result ->
+            createProfileUseCase(currentUserId, username, displayName).collect { result ->
                 when (result) {
                     is com.lievito.app.feature_onboarding.domain.usecase.CreateProfileResult.Loading -> {
                         _uiState.value = _uiState.value.copy(isLoading = true)

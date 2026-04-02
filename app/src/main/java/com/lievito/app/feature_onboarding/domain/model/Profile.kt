@@ -11,3 +11,10 @@ data class Profile(
     @SerialName("display_name")
     val displayName: String
 )
+
+@Serializable
+data class ProfileLookup(
+    @SerialName("user_id")
+    val userId: String,
+    val username: String
+)
