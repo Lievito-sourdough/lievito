@@ -140,5 +140,6 @@ dependencies {
 
     // Room (local database)
     implementation(libs.androidx.room.runtime)
+    ksp(libs.androidx.room.compiler)
     testImplementation(libs.androidx.room.testing)
 }

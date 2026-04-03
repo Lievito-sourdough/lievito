@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun DebugMenuScreen(
     onNavigateToImagePickerTest: () -> Unit,
+    onNavigateToDebugPreference: () -> Unit,
     onNavigateBack: () -> Unit,
 ) {
     Column(
@@ -40,6 +41,10 @@ fun DebugMenuScreen(
 
         Button(onClick = onNavigateToImagePickerTest) {
             Text("Image Picker Test")
+        }
+
+        Button(onClick = onNavigateToDebugPreference) {
+            Text("Debug Preference Test")
         }
 
         Button(onClick = onNavigateBack) {
