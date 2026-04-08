@@ -1,0 +1,457 @@
+package com.lievito.app.feature_recipe.data.repository
+
+import android.util.Log
+import com.lievito.app.core.domain.model.Resource
+import com.lievito.app.feature_recipe.data.remote.dto.IngredientDto
+import com.lievito.app.feature_recipe.data.remote.dto.ProfileDto
+import com.lievito.app.feature_recipe.data.remote.dto.RecipeDto
+import com.lievito.app.feature_recipe.data.remote.dto.RecipeImageDto
+import com.lievito.app.feature_recipe.data.remote.dto.RecipeStepDto
+import com.lievito.app.feature_recipe.data.remote.dto.RecipeTagDto
+import com.lievito.app.feature_recipe.data.remote.dto.TagDto
+import com.lievito.app.feature_recipe.data.remote.dto.UserRefDto
+import com.lievito.app.feature_recipe.data.remote.mapper.toDomain
+import com.lievito.app.feature_recipe.data.remote.mapper.toInsertDto
+import com.lievito.app.feature_recipe.data.remote.mapper.toRecipeTagInsert
+import com.lievito.app.feature_recipe.data.remote.mapper.toUpdateDto
+import com.lievito.app.feature_recipe.domain.model.Recipe
+import com.lievito.app.feature_recipe.domain.model.RecipeFilters
+import com.lievito.app.feature_recipe.domain.model.Tag
+import com.lievito.app.feature_recipe.domain.repository.RecipeRepository
+import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.postgrest.postgrest
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import javax.inject.Inject
+
+/**
+ * Implementation of RecipeRepository using Supabase/Postgrest.
+ * @see RecipeRepository for more information.
+ */
+class RecipeRepositoryImpl @Inject constructor(
+    private val supabaseClient: SupabaseClient
+) : RecipeRepository {
+
+    companion object {
+        private const val TAG = "RecipeRepository"
+    }
+
+    /**
+     * Fetches all recipes, batch fetches related data. Then filters client side after fetching.
+     *
+     * # In future:
+     * Server side filtering with postrest + paginated results (dont just retrieve everything at once)
+     */
+    override suspend fun getRecipes(filters: RecipeFilters?): Flow<Resource<List<Recipe>>> = flow {
+        emit(Resource.Loading)
+        try {
+            Log.d(TAG, "Fetching recipes with filters: $filters")
+
+            val recipeIds = mutableListOf<String>()
+            val recipeDtos: List<RecipeDto>
+
+            val response = supabaseClient.postgrest["recipes"].select()
+            recipeDtos = response.decodeList<RecipeDto>()
+            recipeIds.addAll(recipeDtos.map { it.id })
+            Log.d(TAG, "Fetched ${recipeDtos.size} recipes")
+
+            val allIngredients = batchFetchIngredients(recipeIds)
+            val allSteps = batchFetchSteps(recipeIds)
+            val allTags = batchFetchTags(recipeIds)
+            val allImages = batchFetchImages(recipeIds)
+            val allAuthors = batchFetchAuthorProfiles(recipeDtos.mapNotNull { it.userId })
+
+            val recipesWithRelated = recipeDtos.map { dto ->
+                dto.copy(
+                    ingredients = allIngredients[dto.id] ?: emptyList(),
+                    steps = allSteps[dto.id] ?: emptyList(),
+                    tags = allTags[dto.id] ?: emptyList(),
+                    images = allImages[dto.id] ?: emptyList(),
+                    author = dto.userId?.let { allAuthors[it] }
+                ).toDomain()
+            }
+
+            val filteredRecipes = recipesWithRelated.filter { recipe ->
+                var matches = true
+
+                filters?.let { f ->
+                    f.isOfficial?.let { isOfficial ->
+                        matches = recipe.isOfficial == isOfficial
+                    }
+                    val searchQuery = f.searchQuery
+                    if (searchQuery != null) {
+                        matches = matches && recipe.name.contains(searchQuery, ignoreCase = true)
+                    }
+                    val filterTags = f.tags
+                    if (filterTags.isNotEmpty()) {
+                        matches = matches && recipe.tags.any { tag ->
+                            filterTags.any { it.equals(tag.name, ignoreCase = true) }
+                        }
+                    }
+                }
+
+                matches
+            }
+
+            Log.d(
+                TAG,
+                "Returning ${filteredRecipes.size} recipes with related data (batch queries: 6 total)"
+            )
+            emit(Resource.Success(filteredRecipes))
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to get recipes: ${e.message}", e)
+            emit(Resource.Error(e.message ?: "Failed to get recipes"))
+        }
+    }
+
+    /**
+     * Fetches related data for multiple recipes in single query.
+     */
+    private suspend fun batchFetchIngredients(recipeIds: List<String>): Map<String, List<IngredientDto>> {
+        if (recipeIds.isEmpty()) return emptyMap()
+        return try {
+            val idsString = recipeIds.joinToString(",")
+            val response = supabaseClient.postgrest["recipe_ingredients"]
+                .select { filter { eq("recipe_id", "($idsString)") } }
+            val allIngredients = response.decodeList<IngredientDto>()
+            val grouped = allIngredients.groupBy { it.recipeId }
+            grouped.ifEmpty {
+                recipeIds.associateWith { emptyList() }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to batch fetch ingredients: ${e.message}")
+            recipeIds.associateWith { emptyList() }
+        }
+    }
+
+    /**
+     * Fetches related steps for multiple recipes in single query.
+     */
+    private suspend fun batchFetchSteps(recipeIds: List<String>): Map<String, List<RecipeStepDto>> {
+        if (recipeIds.isEmpty()) return emptyMap()
+        return try {
+            val idsString = recipeIds.joinToString(",")
+            val response = supabaseClient.postgrest["recipe_steps"]
+                .select { filter { eq("recipe_id", "($idsString)") } }
+            val allSteps = response.decodeList<RecipeStepDto>()
+            val grouped = allSteps.groupBy { it.recipeId }
+            grouped.ifEmpty {
+                recipeIds.associateWith { emptyList() }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to batch fetch steps: ${e.message}")
+            recipeIds.associateWith { emptyList() }
+        }
+    }
+
+    /**
+     * Fetches related tags for multiple recipes in single query.
+     */
+    private suspend fun batchFetchTags(recipeIds: List<String>): Map<String, List<TagDto>> {
+        if (recipeIds.isEmpty()) return emptyMap()
+        return try {
+            val idsString = recipeIds.joinToString(",")
+            val recipeTagsResponse = supabaseClient.postgrest["recipe_tags"]
+                .select { filter { eq("recipe_id", "($idsString)") } }
+            val recipeTags = recipeTagsResponse.decodeList<RecipeTagDto>()
+
+            if (recipeTags.isEmpty()) {
+                return recipeIds.associateWith { emptyList() }
+            }
+
+            val tagIds = recipeTags.map { it.tagId }.distinct()
+            val tagIdsString = tagIds.joinToString(",")
+            val tagsResponse = supabaseClient.postgrest["tags"]
+                .select { filter { eq("id", "($tagIdsString)") } }
+            val tags = tagsResponse.decodeList<TagDto>().associateBy { it.id }
+
+            val grouped = recipeTags.groupBy { it.recipeId }.mapValues { (_, rts) ->
+                rts.mapNotNull { tags[it.tagId] }
+            }
+            grouped.ifEmpty {
+                recipeIds.associateWith { emptyList() }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to batch fetch tags: ${e.message}")
+            recipeIds.associateWith { emptyList() }
+        }
+    }
+
+    /**
+     * Fetches related images for multiple recipes in single query.
+     */
+    private suspend fun batchFetchImages(recipeIds: List<String>): Map<String, List<RecipeImageDto>> {
+        if (recipeIds.isEmpty()) return emptyMap()
+        return try {
+            val idsString = recipeIds.joinToString(",")
+            val response = supabaseClient.postgrest["recipe_images"]
+                .select { filter { eq("recipe_id", "($idsString)") } }
+            val allImages = response.decodeList<RecipeImageDto>()
+            val grouped = allImages.groupBy { it.recipeId }
+            grouped.ifEmpty {
+                recipeIds.associateWith { emptyList() }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to batch fetch images: ${e.message}")
+            recipeIds.associateWith { emptyList() }
+        }
+    }
+
+    /**
+     * Fetches related profiles for multiple users in single query.
+     */
+    private suspend fun batchFetchAuthorProfiles(userIds: List<String>): Map<String, UserRefDto> {
+        if (userIds.isEmpty()) return emptyMap()
+        return try {
+            val idsString = userIds.joinToString(",")
+            val profilesResponse = supabaseClient.postgrest["profiles"]
+                .select { filter { eq("user_id", "($idsString)") } }
+            val profiles = profilesResponse.decodeList<ProfileDto>()
+            profiles.associate { profile ->
+                profile.userId to UserRefDto(
+                    userId = profile.userId,
+                    username = profile.username,
+                    displayName = profile.displayName,
+                    avatarUrl = profile.profilePicture
+                )
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to batch fetch profiles: ${e.message}")
+            emptyMap()
+        }
+    }
+
+    /**
+     * Fetches a single recipe by id.
+     */
+    override suspend fun getRecipeById(id: String): Flow<Resource<Recipe?>> = flow {
+        emit(Resource.Loading)
+        try {
+            val response = supabaseClient.postgrest["recipes"]
+                .select { filter { eq("id", id) } }
+            val dto = response.decodeSingleOrNull<RecipeDto>()
+
+            if (dto == null) {
+                emit(Resource.Success(null))
+                return@flow
+            }
+
+            val ingredients = batchFetchIngredients(listOf(id))[id] ?: emptyList()
+            val steps = batchFetchSteps(listOf(id))[id] ?: emptyList()
+            val tags = batchFetchTags(listOf(id))[id] ?: emptyList()
+            val images = batchFetchImages(listOf(id))[id] ?: emptyList()
+            val author = dto.userId?.let { batchFetchAuthorProfiles(listOf(it))[it] }
+
+            val recipe = dto.copy(
+                ingredients = ingredients,
+                steps = steps,
+                tags = tags,
+                images = images,
+                author = author
+            ).toDomain()
+
+            emit(Resource.Success(recipe))
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to get recipe $id: ${e.message}", e)
+            emit(Resource.Error(e.message ?: "Failed to get recipe"))
+        }
+    }
+
+    /**
+     * Creates a new recipe.
+     */
+    override suspend fun createRecipe(recipe: Recipe): Flow<Resource<String>> = flow {
+        emit(Resource.Loading)
+        try {
+            val userId = supabaseClient.auth.currentSessionOrNull()?.user?.id
+                ?: throw IllegalStateException("User not authenticated")
+
+            Log.d(TAG, "Creating recipe: ${recipe.name} for user: $userId")
+
+            val recipeData = recipe.toInsertDto(userId)
+            Log.d(TAG, "Inserting recipe data...")
+
+            val insertResponse = supabaseClient.postgrest["recipes"].insert(recipeData) {
+                select()
+            }.decodeSingle<RecipeDto>()
+
+            val newRecipeId = insertResponse.id
+            Log.d(TAG, "Recipe inserted with id: $newRecipeId")
+
+            try {
+                Log.d(TAG, "Inserting ${recipe.ingredients.size} ingredients...")
+                recipe.ingredients.forEach { ingredient ->
+                    val ingredientData = ingredient.toInsertDto(newRecipeId)
+                    supabaseClient.postgrest["recipe_ingredients"].insert(ingredientData)
+                }
+
+                Log.d(TAG, "Inserting ${recipe.steps.size} steps...")
+                recipe.steps.forEach { step ->
+                    val stepData = step.toInsertDto(newRecipeId)
+                    Log.d(TAG, "Inserting step: ${step.stepNumber} - ${step.title}")
+                    supabaseClient.postgrest["recipe_steps"].insert(stepData)
+                }
+
+                Log.d(TAG, "Inserting ${recipe.tags.size} tags...")
+                recipe.tags.forEach { tag ->
+                    val tagData = tag.toRecipeTagInsert(newRecipeId)
+                    supabaseClient.postgrest["recipe_tags"].insert(tagData)
+                }
+
+                Log.d(TAG, "Inserting ${recipe.images.size} images...")
+                recipe.images.forEach { image ->
+                    val imageData = image.toInsertDto(newRecipeId)
+                    supabaseClient.postgrest["recipe_images"].insert(imageData)
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to insert related data, cleaning up recipe: ${e.message}")
+                supabaseClient.postgrest["recipes"].delete {
+                    filter { eq("id", newRecipeId) }
+                }
+                throw e
+            }
+
+            Log.d(TAG, "Recipe created successfully with id: $newRecipeId")
+            emit(Resource.Success(newRecipeId))
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to create recipe: ${e.message}", e)
+            emit(Resource.Error(e.message ?: "Failed to create recipe"))
+        }
+    }
+
+    /**
+     * Updates an existing recipe.
+     */
+    override suspend fun updateRecipe(recipe: Recipe): Flow<Resource<Boolean>> = flow {
+        emit(Resource.Loading)
+        try {
+            val currentUserId = supabaseClient.auth.currentSessionOrNull()?.user?.id
+
+            if (currentUserId == null) {
+                emit(Resource.Error("User not authenticated"))
+                return@flow
+            }
+
+            val existingRecipeResponse = supabaseClient.postgrest["recipes"]
+                .select { filter { eq("id", recipe.id) } }
+            val existingRecipe = existingRecipeResponse.decodeSingleOrNull<RecipeDto>()
+
+            if (existingRecipe == null) {
+                emit(Resource.Error("Recipe not found"))
+                return@flow
+            }
+
+            if (existingRecipe.userId != currentUserId) {
+                emit(Resource.Error("Not authorized to update this recipe"))
+                return@flow
+            }
+
+            val recipeData = recipe.toUpdateDto(
+                preserveUserId = existingRecipe.userId,
+                preserveIsOfficial = existingRecipe.isOfficial
+            )
+
+            supabaseClient.postgrest["recipes"].update(recipeData) {
+                filter { eq("id", recipe.id) }
+            }
+
+            Log.d(TAG, "Deleting and re-inserting related data...")
+            supabaseClient.postgrest["recipe_ingredients"].delete {
+                filter { eq("recipe_id", recipe.id) }
+            }
+            recipe.ingredients.forEach { ingredient ->
+                val ingredientData = ingredient.toInsertDto(recipe.id)
+                supabaseClient.postgrest["recipe_ingredients"].insert(ingredientData)
+            }
+
+            supabaseClient.postgrest["recipe_steps"].delete {
+                filter { eq("recipe_id", recipe.id) }
+            }
+            recipe.steps.forEach { step ->
+                val stepData = step.toInsertDto(recipe.id)
+                supabaseClient.postgrest["recipe_steps"].insert(stepData)
+            }
+
+            supabaseClient.postgrest["recipe_tags"].delete {
+                filter { eq("recipe_id", recipe.id) }
+            }
+            recipe.tags.forEach { tag ->
+                val tagData = tag.toRecipeTagInsert(recipe.id)
+                supabaseClient.postgrest["recipe_tags"].insert(tagData)
+            }
+
+            supabaseClient.postgrest["recipe_images"].delete {
+                filter { eq("recipe_id", recipe.id) }
+            }
+            recipe.images.forEach { image ->
+                val imageData = image.toInsertDto(recipe.id)
+                supabaseClient.postgrest["recipe_images"].insert(imageData)
+            }
+
+            Log.d(TAG, "Recipe updated: ${recipe.id}")
+            emit(Resource.Success(true))
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to update recipe: ${e.message}", e)
+            emit(Resource.Error(e.message ?: "Failed to update recipe"))
+        }
+    }
+
+    /**
+     * Deletes a recipe.
+     */
+    override suspend fun deleteRecipe(id: String): Flow<Resource<Boolean>> = flow {
+        emit(Resource.Loading)
+        try {
+            val currentUserId = supabaseClient.auth.currentSessionOrNull()?.user?.id
+
+            if (currentUserId == null) {
+                emit(Resource.Error("User not authenticated"))
+                return@flow
+            }
+
+            val existingRecipeResponse = supabaseClient.postgrest["recipes"]
+                .select { filter { eq("id", id) } }
+            val existingRecipe = existingRecipeResponse.decodeSingleOrNull<RecipeDto>()
+
+            if (existingRecipe == null) {
+                emit(Resource.Error("Recipe not found"))
+                return@flow
+            }
+
+            if (existingRecipe.userId != currentUserId) {
+                emit(Resource.Error("Not authorized to delete this recipe"))
+                return@flow
+            }
+
+            Log.d(TAG, "Deleting recipe: $id")
+            supabaseClient.postgrest["recipes"].delete {
+                filter { eq("id", id) }
+            }
+            Log.d(TAG, "Recipe deleted successfully: $id")
+            emit(Resource.Success(true))
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to delete recipe $id: ${e.message}", e)
+            emit(Resource.Error(e.message ?: "Failed to delete recipe"))
+        }
+    }
+
+    /**
+     * Fetches all tags.
+     */
+    override suspend fun getTags(): Flow<Resource<List<Tag>>> = flow {
+        emit(Resource.Loading)
+        try {
+            Log.d(TAG, "Fetching tags")
+            val response = supabaseClient.postgrest["tags"].select()
+            val tagDtos = response.decodeList<TagDto>()
+            Log.d(TAG, "Fetched ${tagDtos.size} tags: ${tagDtos.map { it.name }}")
+
+            val tags = tagDtos.map { Tag(id = it.id, name = it.name) }
+            emit(Resource.Success(tags))
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to get tags: ${e.message}", e)
+            emit(Resource.Error(e.message ?: "Failed to get tags"))
+        }
+    }
+}
