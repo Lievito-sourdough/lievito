@@ -12,6 +12,8 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import androidx.navigation.NavType
 import com.lievito.app.BuildConfig
 import com.lievito.app.feature_onboarding.domain.usecase.SessionValidationResult
 import com.lievito.app.feature_onboarding.domain.usecase.ValidateSessionUseCase
@@ -25,13 +27,17 @@ import com.lievito.app.feature_onboarding.presentation.screens.WelcomeScreen
 import com.lievito.app.feature_onboarding.presentation.viewmodels.RegisterViewModel
 import com.lievito.app.feature_imagepicker.presentation.components.rememberCameraLauncher
 import com.lievito.app.feature_imagepicker.presentation.components.rememberGalleryLauncher
+import com.lievito.app.core.debug.presentation.screens.CreateRecipeScreen
+import com.lievito.app.core.debug.presentation.screens.CreateRecipeViewModel
 import com.lievito.app.core.debug.presentation.screens.DebugMenuScreen
 import com.lievito.app.core.debug.presentation.screens.ImagePickerTestScreen
+import com.lievito.app.core.debug.presentation.screens.RecipeDetailScreen
+import com.lievito.app.core.debug.presentation.screens.RecipeDetailViewModel
+import com.lievito.app.core.debug.presentation.screens.RecipeTestScreen
+import com.lievito.app.core.debug.presentation.screens.RecipeTestViewModel
 import com.lievito.app.feature_preferences.presentation.screen.DebugPreferenceScreen
-import com.lievito.app.feature_posts.presentation.screen.PostTestScreen
 import com.lievito.app.feature_onboarding.presentation.screens.AboutYouScreen
 import com.lievito.app.feature_onboarding.presentation.screens.PreferencesScreen
-import com.lievito.app.feature_posts.presentation.screen.PostScreen
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.status.SessionStatus
@@ -49,12 +55,15 @@ sealed class Screen(val route: String) {
     data object ForgotPassword : Screen("forgot_password")
     data object ResetPassword : Screen("reset_password")
     data object Home : Screen("home")
-    data object Posts : Screen("posts")
     data object CompleteProfile : Screen("complete_profile")
     data object DebugMenu : Screen("debug_menu")
     data object ImagePickerTest : Screen("image_picker_test")
     data object DebugPreference : Screen("debug_preference")
-    data object PostTest : Screen("post_test")
+    data object RecipeTest : Screen("recipe_test")
+    data object CreateRecipe : Screen("create_recipe")
+    data object RecipeDetail : Screen("recipe_detail/{recipeId}") {
+        fun createRoute(recipeId: String) = "recipe_detail/$recipeId"
+    }
 }
 
 private const val TAG = "LievitoNavHost"
@@ -239,14 +248,7 @@ fun LievitoNavHost(
 
         composable(Screen.Home.route) {
             HomeScreen(
-                onNavigateToWelcome = { navController.navigate(Screen.Welcome) },
-                onNavigateToPosts = { navController.navigate(Screen.Posts.route) }
-            )
-        }
-
-        composable(Screen.Posts.route) {
-            PostScreen(
-
+                onNavigateToWelcome = { navController.navigate(Screen.Welcome) }
             )
         }
 
@@ -265,7 +267,7 @@ fun LievitoNavHost(
                 DebugMenuScreen(
                     onNavigateToImagePickerTest = { navController.navigate(Screen.ImagePickerTest.route) },
                     onNavigateToDebugPreference = { navController.navigate(Screen.DebugPreference.route) },
-                    onNavigateToPostTest = { navController.navigate(Screen.PostTest.route) },
+                    onNavigateToRecipeTest = { navController.navigate(Screen.RecipeTest.route) },
                     onNavigateBack = { navController.popBackStack() }
                 )
             }
@@ -276,9 +278,50 @@ fun LievitoNavHost(
                 )
             }
 
-            composable(Screen.PostTest.route) {
-                PostTestScreen(
-                    onNavigateBack = { navController.popBackStack() }
+            composable(Screen.RecipeTest.route) {
+                val viewModel: RecipeTestViewModel = hiltViewModel()
+                val cameraState = rememberCameraLauncher()
+                val galleryState = rememberGalleryLauncher()
+                RecipeTestScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToCreateRecipe = { navController.navigate(Screen.CreateRecipe.route) },
+                    onNavigateToRecipeDetail = { recipeId ->
+                        navController.navigate(Screen.RecipeDetail.createRoute(recipeId))
+                    },
+                    getRecipesUseCase = viewModel.useCases.getRecipesUseCase,
+                    createRecipeUseCase = viewModel.useCases.createRecipeUseCase,
+                    deleteRecipeUseCase = viewModel.useCases.deleteRecipeUseCase,
+                    getTagsUseCase = viewModel.useCases.getTagsUseCase,
+                    cameraState = cameraState,
+                    galleryState = galleryState
+                )
+            }
+
+            composable(
+                route = Screen.RecipeDetail.route,
+                arguments = listOf(navArgument("recipeId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val recipeId = backStackEntry.arguments?.getString("recipeId") ?: return@composable
+                val viewModel: RecipeDetailViewModel = hiltViewModel()
+                RecipeDetailScreen(
+                    recipeId = recipeId,
+                    onNavigateBack = { navController.popBackStack() },
+                    getRecipeDetailUseCase = viewModel.getRecipeDetailUseCase
+                )
+            }
+
+            composable(Screen.CreateRecipe.route) {
+                val createViewModel: CreateRecipeViewModel = hiltViewModel()
+                val cameraState = rememberCameraLauncher()
+                val galleryState = rememberGalleryLauncher()
+                CreateRecipeScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    createRecipeUseCase = createViewModel.createRecipeUseCase,
+                    getTagsUseCase = createViewModel.getTagsUseCase,
+                    uploadImageUseCase = createViewModel.uploadImageUseCase,
+                    currentUser = createViewModel.currentUser,
+                    cameraState = cameraState,
+                    galleryState = galleryState
                 )
             }
         }
@@ -295,7 +338,7 @@ private suspend fun handleSessionChange(
     navController: NavHostController,
     isPasswordResetFlow: Boolean = false
 ) {
-    val debugRoutes = setOf(Screen.DebugMenu.route, Screen.ImagePickerTest.route)
+    val debugRoutes = setOf(Screen.DebugMenu.route, Screen.ImagePickerTest.route, Screen.RecipeTest.route)
 
     when (status) {
         is SessionStatus.Authenticated -> {
