@@ -156,7 +156,8 @@ fun LievitoNavHost(
 
         composable(Screen.Preferences.route) {
             PreferencesScreen(
-                onNavigateToAboutYouScreen = {navController.navigate(Screen.AboutYou.route)}
+                onNavigateToAboutYouScreen = {navController.navigate(Screen.AboutYou.route)},
+                onNavigateToRegister = {navController.navigate(Screen.RegisterCredentials.route)}
             )
         }
 
