@@ -31,7 +31,7 @@ import com.lievito.app.R
 @Composable
 fun WelcomeScreen(
     onNavigateToLogin: () -> Unit,
-    onNavigateToRegister: () -> Unit
+    onNavigateToAbout: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -79,7 +79,7 @@ fun WelcomeScreen(
         Spacer(modifier = Modifier.height(15.dp))
 
         Button(
-            onClick = onNavigateToRegister,
+            onClick = onNavigateToAbout,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(76.dp),
@@ -101,6 +101,6 @@ fun WelcomeScreen(
 @PreviewLightDark
 fun WelcomeScreenPreview() {
     MaterialTheme {
-            WelcomeScreen(onNavigateToLogin = {}, onNavigateToRegister = {})
+            WelcomeScreen(onNavigateToLogin = {}, onNavigateToAbout = {})
     }
 }
