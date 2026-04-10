@@ -15,25 +15,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Image
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -234,11 +224,11 @@ fun CreateRecipeScreen(
                 )
             } else {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        Icons.Default.Image,
-                        contentDescription = null,
-                        modifier = Modifier.size(48.dp)
-                    )
+//                    Icon(
+//                        Icons.Default.Image,
+//                        contentDescription = null,
+//                        modifier = Modifier.size(48.dp)
+//                    )
                     Text("Add Recipe Image")
                 }
             }
@@ -309,7 +299,7 @@ fun CreateRecipeScreen(
             TextButton(onClick = {
                 ingredients.add(IngredientInput())
             }) {
-                Icon(Icons.Default.Add, contentDescription = null)
+//                Icon(Icons.Default.Add, contentDescription = null)
                 Text("Add")
             }
         }
@@ -336,7 +326,7 @@ fun CreateRecipeScreen(
             TextButton(onClick = {
                 steps.add(StepInput())
             }) {
-                Icon(Icons.Default.Add, contentDescription = null)
+//                Icon(Icons.Default.Add, contentDescription = null)
                 Text("Add")
             }
         }
@@ -418,7 +408,6 @@ fun CreateRecipeScreen(
                         listOf(
                             RecipeImage(
                                 id = UUID.randomUUID().toString(),
-                                recipeId = recipeId,
                                 imageUrl = url,
                                 displayOrder = 0,
                                 isPrimary = true
@@ -441,9 +430,9 @@ fun CreateRecipeScreen(
                             Ingredient(
                                 id = UUID.randomUUID().toString(),
                                 name = input.name,
-                                grams = input.grams?.toFloatOrNull(),
-                                milliliters = input.milliliters?.toFloatOrNull(),
-                                percentage = input.percentage?.toFloatOrNull(),
+                                grams = input.grams.toFloatOrNull(),
+                                milliliters = input.milliliters.toFloatOrNull(),
+                                percentage = input.percentage.toFloatOrNull(),
                                 isFlexible = input.isFlexible,
                                 displayOrder = index
                             )
@@ -454,7 +443,7 @@ fun CreateRecipeScreen(
                                 stepNumber = index + 1,
                                 title = input.title.ifBlank { null },
                                 instruction = input.instruction,
-                                durationMinutes = input.duration?.toIntOrNull(),
+                                durationMinutes = input.duration.toIntOrNull(),
                                 imageUrl = stepImageUrls.getOrNull(index)
                             )
                         },
@@ -531,7 +520,7 @@ private fun IngredientCard(
             ) {
                 Text("Ingredient", style = MaterialTheme.typography.labelMedium)
                 IconButton(onClick = onRemove, modifier = Modifier.size(24.dp)) {
-                    Icon(Icons.Default.Close, contentDescription = "Remove")
+//                    Icon(Icons.Default.Close, contentDescription = "Remove")
                 }
             }
 
@@ -612,7 +601,7 @@ private fun StepCard(
             ) {
                 Text("Step ${stepIndex + 1}", style = MaterialTheme.typography.labelMedium)
                 IconButton(onClick = onRemove, modifier = Modifier.size(24.dp)) {
-                    Icon(Icons.Default.Close, contentDescription = "Remove")
+//                    Icon(Icons.Default.Close, contentDescription = "Remove")
                 }
             }
 
@@ -667,11 +656,11 @@ private fun StepCard(
                     )
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Default.Image,
-                            contentDescription = null,
-                            modifier = Modifier.size(24.dp)
-                        )
+//                        Icon(
+//                            Icons.Default.Image,
+//                            contentDescription = null,
+//                            modifier = Modifier.size(24.dp)
+//                        )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text("Add Step Image", style = MaterialTheme.typography.bodySmall)
                     }
