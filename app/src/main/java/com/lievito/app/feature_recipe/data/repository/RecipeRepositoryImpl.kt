@@ -16,6 +16,7 @@ import com.lievito.app.feature_recipe.data.remote.mapper.toRecipeTagInsert
 import com.lievito.app.feature_recipe.data.remote.mapper.toUpdateDto
 import com.lievito.app.feature_recipe.domain.model.Recipe
 import com.lievito.app.feature_recipe.domain.model.RecipeFilters
+import com.lievito.app.feature_recipe.domain.model.RecipePage
 import com.lievito.app.feature_recipe.domain.model.Tag
 import com.lievito.app.feature_recipe.domain.repository.RecipeRepository
 import io.github.jan.supabase.SupabaseClient
@@ -26,7 +27,7 @@ import kotlinx.coroutines.flow.flow
 import javax.inject.Inject
 
 /**
- * Implementation of RecipeRepository using Supabase/Postgrest.
+ * Implementation of RecipeRepository using Supabase/Postgrest with caching and pagination.
  * @see RecipeRepository for more information.
  */
 class RecipeRepositoryImpl @Inject constructor(
@@ -37,68 +38,100 @@ class RecipeRepositoryImpl @Inject constructor(
         private const val TAG = "RecipeRepository"
     }
 
+    private val cache = RecipeCache(ttlMillis = 60_000L)
+
     /**
-     * Fetches all recipes, batch fetches related data. Then filters client side after fetching.
-     *
-     * # In future:
-     * Server side filtering with postrest + paginated results (dont just retrieve everything at once)
+     * Fetches recipes with cursor-based pagination and in-memory caching.
+     * Returns cached data if available and not expired.
      */
-    override suspend fun getRecipes(filters: RecipeFilters?): Flow<Resource<List<Recipe>>> = flow {
+    override suspend fun getRecipes(filters: RecipeFilters?): Flow<Resource<RecipePage>> = flow {
         emit(Resource.Loading)
         try {
+            if (filters?.cursor == null) {
+                val cached = cache.get(filters)
+                if (cached != null) {
+                    Log.d(TAG, "Returning cached recipes: ${cached.recipes.size}")
+                    emit(Resource.Success(RecipePage(
+                        recipes = cached.recipes,
+                        nextCursor = cached.nextCursor
+                    )))
+                    return@flow
+                }
+            }
+
             Log.d(TAG, "Fetching recipes with filters: $filters")
 
-            val recipeIds = mutableListOf<String>()
-            val recipeDtos: List<RecipeDto>
+            val limit = filters?.limit ?: 20
+            val cursor = filters?.cursor
 
-            val response = supabaseClient.postgrest["recipes"].select()
-            recipeDtos = response.decodeList<RecipeDto>()
-            recipeIds.addAll(recipeDtos.map { it.id })
-            Log.d(TAG, "Fetched ${recipeDtos.size} recipes")
-
-            val allIngredients = batchFetchIngredients(recipeIds)
-            val allSteps = batchFetchSteps(recipeIds)
-            val allTags = batchFetchTags(recipeIds)
-            val allImages = batchFetchImages(recipeIds)
-            val allAuthors = batchFetchAuthorProfiles(recipeDtos.mapNotNull { it.userId })
-
-            val recipesWithRelated = recipeDtos.map { dto ->
-                dto.copy(
-                    ingredients = allIngredients[dto.id] ?: emptyList(),
-                    steps = allSteps[dto.id] ?: emptyList(),
-                    tags = allTags[dto.id] ?: emptyList(),
-                    images = allImages[dto.id] ?: emptyList(),
-                    author = dto.userId?.let { allAuthors[it] }
-                ).toDomain()
+            val query = supabaseClient.postgrest["recipes"].select {
+                if (cursor != null) {
+                    filter { gt("id", cursor) }
+                }
+                limit((limit + 1).toLong())
             }
+            
+            val recipeDtos = query.decodeList<RecipeDto>()
+            val hasMore = recipeDtos.size > limit
+            val pageRecipes = if (hasMore) recipeDtos.dropLast(1) else recipeDtos
+            val nextCursor = if (hasMore && pageRecipes.isNotEmpty()) {
+                pageRecipes.last().id
+            } else null
 
-            val filteredRecipes = recipesWithRelated.filter { recipe ->
-                var matches = true
+            Log.d(TAG, "Fetched ${pageRecipes.size} recipes (hasMore: $hasMore)")
 
-                filters?.let { f ->
-                    f.isOfficial?.let { isOfficial ->
-                        matches = recipe.isOfficial == isOfficial
-                    }
-                    val searchQuery = f.searchQuery
-                    if (searchQuery != null) {
-                        matches = matches && recipe.name.contains(searchQuery, ignoreCase = true)
-                    }
-                    val filterTags = f.tags
-                    if (filterTags.isNotEmpty()) {
-                        matches = matches && recipe.tags.any { tag ->
-                            filterTags.any { it.equals(tag.name, ignoreCase = true) }
-                        }
-                    }
+            if (cursor == null && pageRecipes.isNotEmpty()) {
+                val allIngredients = batchFetchIngredients(pageRecipes.map { it.id })
+                val allSteps = batchFetchSteps(pageRecipes.map { it.id })
+                val allTags = batchFetchTags(pageRecipes.map { it.id })
+                val allImages = batchFetchImages(pageRecipes.map { it.id })
+                val allAuthors = batchFetchAuthorProfiles(pageRecipes.mapNotNull { it.userId })
+
+                val recipesWithRelated = pageRecipes.map { dto ->
+                    dto.copy(
+                        ingredients = allIngredients[dto.id] ?: emptyList(),
+                        steps = allSteps[dto.id] ?: emptyList(),
+                        tags = allTags[dto.id] ?: emptyList(),
+                        images = allImages[dto.id] ?: emptyList(),
+                        author = dto.userId?.let { allAuthors[it] }
+                    ).toDomain()
                 }
 
-                matches
-            }
+                val filteredRecipes = recipesWithRelated.filter { recipe ->
+                    var matches = true
 
-            Log.d(
-                TAG,
-                "Returning ${filteredRecipes.size} recipes with related data (batch queries: 6 total)"
-            )
-            emit(Resource.Success(filteredRecipes))
+                    filters?.let { f ->
+                        f.isOfficial?.let { isOfficial ->
+                            matches = recipe.isOfficial == isOfficial
+                        }
+                        val searchQuery = f.searchQuery
+                        if (searchQuery != null) {
+                            matches = matches && recipe.name.contains(searchQuery, ignoreCase = true)
+                        }
+                        val filterTags = f.tags
+                        if (filterTags.isNotEmpty()) {
+                            matches = matches && recipe.tags.any { tag ->
+                                filterTags.any { it.equals(tag.name, ignoreCase = true) }
+                            }
+                        }
+                    }
+
+                    matches
+                }
+
+                cache.set(filteredRecipes, filters, nextCursor)
+
+                Log.d(TAG, "Returning ${filteredRecipes.size} recipes with caching")
+                emit(Resource.Success(RecipePage(
+                    recipes = filteredRecipes,
+                    nextCursor = nextCursor
+                )))
+            } else {
+                emit(Resource.Success(RecipePage(
+                    recipes = emptyList(),
+                    nextCursor = nextCursor
+                )))
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Failed to get recipes: ${e.message}", e)
             emit(Resource.Error(e.message ?: "Failed to get recipes"))
@@ -313,6 +346,7 @@ class RecipeRepositoryImpl @Inject constructor(
             }
 
             Log.d(TAG, "Recipe created successfully with id: $newRecipeId")
+            cache.invalidate()
             emit(Resource.Success(newRecipeId))
         } catch (e: Exception) {
             Log.e(TAG, "Failed to create recipe: ${e.message}", e)
@@ -390,6 +424,7 @@ class RecipeRepositoryImpl @Inject constructor(
             }
 
             Log.d(TAG, "Recipe updated: ${recipe.id}")
+            cache.invalidate()
             emit(Resource.Success(true))
         } catch (e: Exception) {
             Log.e(TAG, "Failed to update recipe: ${e.message}", e)
@@ -428,6 +463,7 @@ class RecipeRepositoryImpl @Inject constructor(
             supabaseClient.postgrest["recipes"].delete {
                 filter { eq("id", id) }
             }
+            cache.invalidate()
             Log.d(TAG, "Recipe deleted successfully: $id")
             emit(Resource.Success(true))
         } catch (e: Exception) {

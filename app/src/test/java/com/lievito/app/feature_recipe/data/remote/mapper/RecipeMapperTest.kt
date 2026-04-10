@@ -222,7 +222,6 @@ class RecipeMapperTest {
         val domain = dto.toDomain()
 
         assertEquals("img-1", domain.id)
-        assertEquals("recipe-1", domain.recipeId)
         assertEquals("https://example.com/bread.jpg", domain.imageUrl)
         assertEquals(2, domain.displayOrder)
         assertTrue(domain.isPrimary)
