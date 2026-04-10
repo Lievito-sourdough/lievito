@@ -20,7 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.lievito.app.R.drawable.ic_arrow_back
 import com.lievito.app.core.presentation.theme.LievitoTheme
 import com.lievito.app.feature_preferences.presentation.component.SettingsGroup

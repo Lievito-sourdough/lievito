@@ -90,13 +90,11 @@ fun createUserRef(
 
 fun createRecipeImage(
     id: String = "img-test",
-    recipeId: String = "recipe-test",
     imageUrl: String = "https://example.com/image.jpg",
     displayOrder: Int = 0,
     isPrimary: Boolean = false
 ): RecipeImage = RecipeImage(
     id = id,
-    recipeId = recipeId,
     imageUrl = imageUrl,
     displayOrder = displayOrder,
     isPrimary = isPrimary

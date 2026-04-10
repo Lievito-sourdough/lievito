@@ -76,7 +76,6 @@ fun UserRefDto.toDomain(): UserRef = UserRef(
 
 fun RecipeImageDto.toDomain(): RecipeImage = RecipeImage(
     id = id,
-    recipeId = recipeId,
     imageUrl = imageUrl,
     displayOrder = displayOrder,
     isPrimary = isPrimary

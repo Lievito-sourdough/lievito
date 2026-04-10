@@ -3,6 +3,7 @@ package com.lievito.app.feature_recipe.domain.repository
 import com.lievito.app.core.domain.model.Resource
 import com.lievito.app.feature_recipe.domain.model.Recipe
 import com.lievito.app.feature_recipe.domain.model.RecipeFilters
+import com.lievito.app.feature_recipe.domain.model.RecipePage
 import com.lievito.app.feature_recipe.domain.model.createRecipe
 import com.lievito.app.feature_recipe.domain.model.createUserRef
 import kotlinx.coroutines.flow.first
@@ -29,16 +30,19 @@ class RecipeRepositoryImplTest {
     inner class GetRecipesTests {
         @Test
         fun `getRecipes returns list of recipes`() = runTest {
-            val recipes = listOf(
-                createRecipe(id = "1", name = "Sourdough"),
-                createRecipe(id = "2", name = "Rye Bread")
+            val page = RecipePage(
+                recipes = listOf(
+                    createRecipe(id = "1", name = "Sourdough"),
+                    createRecipe(id = "2", name = "Rye Bread")
+                ),
+                nextCursor = null
             )
-            whenever(repository.getRecipes(any())).thenReturn(flowOf(Resource.Success(recipes)))
+            whenever(repository.getRecipes(any())).thenReturn(flowOf(Resource.Success(page)))
 
             val result = repository.getRecipes(RecipeFilters()).first()
 
             assertTrue(result is Resource.Success)
-            assertEquals(2, (result as Resource.Success).data.size)
+            assertEquals(2, (result as Resource.Success).data.recipes.size)
         }
 
         @Test
@@ -47,7 +51,9 @@ class RecipeRepositoryImplTest {
                 tags = listOf("sourdough"),
                 isOfficial = true
             )
-            whenever(repository.getRecipes(filters)).thenReturn(flowOf(Resource.Success(emptyList())))
+            whenever(repository.getRecipes(filters)).thenReturn(
+                flowOf(Resource.Success(RecipePage(emptyList(), null)))
+            )
 
             repository.getRecipes(filters).first()
 
@@ -68,8 +74,11 @@ class RecipeRepositoryImplTest {
 
         @Test
         fun `getRecipes with null filters returns all recipes`() = runTest {
-            val recipes = listOf(createRecipe(id = "1"))
-            whenever(repository.getRecipes(null)).thenReturn(flowOf(Resource.Success(recipes)))
+            val page = RecipePage(
+                recipes = listOf(createRecipe(id = "1")),
+                nextCursor = null
+            )
+            whenever(repository.getRecipes(null)).thenReturn(flowOf(Resource.Success(page)))
 
             val result = repository.getRecipes(null).first()
 

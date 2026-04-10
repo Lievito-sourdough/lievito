@@ -1,7 +1,6 @@
 package com.lievito.app.core.debug.presentation.screens
 
 import android.util.Log
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -12,8 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,19 +24,28 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.lievito.app.core.domain.model.Resource
+import com.lievito.app.feature_imagepicker.presentation.components.CameraPickerState
+import com.lievito.app.feature_imagepicker.presentation.components.GalleryPickerState
 import com.lievito.app.feature_recipe.domain.model.Ingredient
 import com.lievito.app.feature_recipe.domain.model.Recipe
 import com.lievito.app.feature_recipe.domain.model.RecipeFilters
-import com.lievito.app.feature_recipe.domain.model.RecipeImage
 import com.lievito.app.feature_recipe.domain.model.RecipeStep
 import com.lievito.app.feature_recipe.domain.model.Tag
-import com.lievito.app.feature_recipe.domain.model.UserRef
 import com.lievito.app.feature_recipe.domain.usecase.CreateRecipeUseCase
 import com.lievito.app.feature_recipe.domain.usecase.DeleteRecipeUseCase
 import com.lievito.app.feature_recipe.domain.usecase.GetRecipesUseCase
 import com.lievito.app.feature_recipe.domain.usecase.GetTagsUseCase
-import com.lievito.app.feature_imagepicker.presentation.components.CameraPickerState
-import com.lievito.app.feature_imagepicker.presentation.components.GalleryPickerState
+import com.lievito.app.feature_recipe.presentation.components.RecipeAuthorChip
+import com.lievito.app.feature_recipe.presentation.components.RecipeCard
+import com.lievito.app.feature_recipe.presentation.components.RecipeListEmpty
+import com.lievito.app.feature_recipe.presentation.components.RecipeListError
+import com.lievito.app.feature_recipe.presentation.components.RecipeListLoading
+import com.lievito.app.feature_recipe.presentation.components.RecipeSearchBar
+import com.lievito.app.feature_recipe.presentation.components.RecipeTagsFilter
+import com.lievito.app.feature_recipe.presentation.components.rememberRecipeAuthorChipState
+import com.lievito.app.feature_recipe.presentation.components.rememberRecipeCardState
+import com.lievito.app.feature_recipe.presentation.components.rememberRecipeSearchBarState
+import com.lievito.app.feature_recipe.presentation.components.rememberRecipeTagsFilterState
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.util.UUID
@@ -64,6 +70,28 @@ fun RecipeTestScreen(
     var recipes by remember { mutableStateOf<List<Recipe>>(emptyList()) }
     var tags by remember { mutableStateOf<List<Tag>>(emptyList()) }
     var refreshKey by remember { mutableStateOf(0L) }
+    var searchQuery by remember { mutableStateOf("") }
+    var selectedTags by remember { mutableStateOf<Set<String>>(emptySet()) }
+
+    // Component states
+    val searchBarState = rememberRecipeSearchBarState(
+        initialQuery = searchQuery,
+        onQueryChange = { searchQuery = it },
+        onSearch = { /* TODO: Implement search */ }
+    )
+
+    val tagsFilterState = rememberRecipeTagsFilterState(
+        availableTags = tags,
+        selectedTags = selectedTags,
+        onTagToggle = { tagId ->
+            selectedTags = if (selectedTags.contains(tagId)) {
+                selectedTags - tagId
+            } else {
+                selectedTags + tagId
+            }
+            refreshKey = System.currentTimeMillis()
+        }
+    )
 
     LaunchedEffect(Unit) {
         getTagsUseCase().collect { result ->
@@ -72,9 +100,11 @@ fun RecipeTestScreen(
                     tags = result.data
                     Log.d(TAG, "Loaded ${result.data.size} tags")
                 }
+
                 is Resource.Error -> {
                     Log.e(TAG, "Failed to load tags: ${result.message}")
                 }
+
                 is Resource.Loading -> {}
                 else -> {}
             }
@@ -92,19 +122,26 @@ fun RecipeTestScreen(
 
     LaunchedEffect(refreshKey) {
         isLoading = true
-        getRecipesUseCase(null).collect { result ->
+        val filters = RecipeFilters(
+            searchQuery = searchQuery.takeIf { it.isNotBlank() },
+            tags = selectedTags.toList()
+        )
+        getRecipesUseCase(filters).collect { result ->
             isLoading = false
             when (result) {
                 is Resource.Success -> {
-                    recipes = result.data
-                    updateStatus("Loaded ${result.data.size} recipes")
+                    recipes = result.data.recipes
+                    updateStatus("Loaded ${result.data.recipes.size} recipes")
                 }
+
                 is Resource.Error -> {
                     updateStatus("Error: ${result.message}")
                 }
+
                 is Resource.Loading -> {
                     updateStatus("Loading...")
                 }
+
                 else -> {
                     updateStatus("Unknown state")
                 }
@@ -152,20 +189,23 @@ fun RecipeTestScreen(
                 scope.launch {
                     isLoading = true
                     updateStatus("Creating recipe...")
-                    
+
                     val sourdoughTag = tags.find { it.name.equals("Sourdough", ignoreCase = true) }
                     val testRecipe = createTestRecipe(sourdoughTag)
                     createRecipeUseCase(testRecipe).collect { result ->
                         isLoading = false
-                        updateStatus(when (result) {
-                            is Resource.Success -> {
-                                refreshRecipes()
-                                "Created recipe: ${result.data}"
+                        updateStatus(
+                            when (result) {
+                                is Resource.Success -> {
+                                    refreshRecipes()
+                                    "Created recipe: ${result.data}"
+                                }
+
+                                is Resource.Error -> "Error: ${result.message}"
+                                is Resource.Loading -> "Loading..."
+                                else -> "Unknown state"
                             }
-                            is Resource.Error -> "Error: ${result.message}"
-                            is Resource.Loading -> "Loading..."
-                            else -> "Unknown state"
-                        })
+                        )
                     }
                 }
             },
@@ -180,20 +220,23 @@ fun RecipeTestScreen(
                 scope.launch {
                     isLoading = true
                     updateStatus("Creating recipe 2...")
-                    
+
                     val ryeTag = tags.find { it.name.equals("Rye", ignoreCase = true) }
                     val testRecipe = createTestRecipe2(ryeTag)
                     createRecipeUseCase(testRecipe).collect { result ->
                         isLoading = false
-                        updateStatus(when (result) {
-                            is Resource.Success -> {
-                                refreshRecipes()
-                                "Created recipe: ${result.data}"
+                        updateStatus(
+                            when (result) {
+                                is Resource.Success -> {
+                                    refreshRecipes()
+                                    "Created recipe: ${result.data}"
+                                }
+
+                                is Resource.Error -> "Error: ${result.message}"
+                                is Resource.Loading -> "Loading..."
+                                else -> "Unknown state"
                             }
-                            is Resource.Error -> "Error: ${result.message}"
-                            is Resource.Loading -> "Loading..."
-                            else -> "Unknown state"
-                        })
+                        )
                     }
                 }
             },
@@ -205,19 +248,7 @@ fun RecipeTestScreen(
 
         Button(
             onClick = {
-                scope.launch {
-                    isLoading = true
-                    updateStatus("Fetching recipes...")
-                    getRecipesUseCase(null).collect { result ->
-                        isLoading = false
-                        updateStatus(when (result) {
-                            is Resource.Success -> "Loaded ${result.data.size} recipes"
-                            is Resource.Error -> "Error: ${result.message}"
-                            is Resource.Loading -> "Loading..."
-                            else -> "Unknown state"
-                        })
-                    }
-                }
+                refreshRecipes()
             },
             modifier = Modifier.fillMaxWidth(),
             enabled = !isLoading
@@ -225,109 +256,95 @@ fun RecipeTestScreen(
             Text("Refresh Recipes")
         }
 
-        Button(
-            onClick = {
-                scope.launch {
-                    isLoading = true
-                    updateStatus("Filtering sourdough...")
-                    getRecipesUseCase(RecipeFilters(tags = listOf("Sourdough"))).collect { result ->
-                        isLoading = false
-                        updateStatus(when (result) {
-                            is Resource.Success -> "Found ${result.data.size} sourdough recipes"
-                            is Resource.Error -> "Error: ${result.message}"
-                            is Resource.Loading -> "Loading..."
-                            else -> "Unknown state"
-                        })
-                    }
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !isLoading
-        ) {
-            Text("Filter: Sourdough")
-        }
+        // Using our new components
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = "Components Demo",
+            style = MaterialTheme.typography.titleMedium
+        )
 
-        if (recipes.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(8.dp))
+        // Search bar component
+        Text(
+            text = "RecipeSearchBar:",
+            style = MaterialTheme.typography.labelMedium
+        )
+        RecipeSearchBar(state = searchBarState)
+
+        // Tags filter component
+        Text(
+            text = "RecipeTagsFilter:",
+            style = MaterialTheme.typography.labelMedium
+        )
+        RecipeTagsFilter(state = tagsFilterState)
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // Recipe list with components
+        if (isLoading && recipes.isEmpty()) {
             Text(
-                text = "Recipes (${recipes.size}):",
-                style = MaterialTheme.typography.titleMedium
+                text = "RecipeListLoading:",
+                style = MaterialTheme.typography.labelMedium
+            )
+            RecipeListLoading()
+        } else if (recipes.isEmpty()) {
+            Text(
+                text = "RecipeListEmpty:",
+                style = MaterialTheme.typography.labelMedium
+            )
+            RecipeListEmpty()
+        } else {
+            Text(
+                text = "RecipeCard list (${recipes.size}):",
+                style = MaterialTheme.typography.labelMedium
             )
 
             recipes.take(5).forEach { recipe ->
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onNavigateToRecipeDetail(recipe.id) }
-                ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Text(
-                            text = recipe.name,
-                            style = MaterialTheme.typography.titleSmall
-                        )
-                        Text(
-                            text = "by: ${recipe.author?.displayName ?: "Official"} | Official: ${recipe.isOfficial}",
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                        if (recipe.tags.isNotEmpty()) {
-                            Text(
-                                text = "Tags: ${recipe.tags.joinToString { it.name }}",
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
-                        Text(
-                            text = "Ingredients: ${recipe.ingredients.size} | Steps: ${recipe.steps.size}",
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                        
-                        Button(
-                            onClick = {
-                                scope.launch {
-                                    isLoading = true
-                                    deleteRecipeUseCase(recipe.id).collect { result ->
-                                        when (result) {
-                                            is Resource.Success -> {
-                                                updateStatus("Deleted recipe")
-                                                refreshRecipes()
-                                            }
-                                            is Resource.Error -> {
-                                                isLoading = false
-                                                updateStatus("Delete error: ${result.message}")
-                                            }
-                                            is Resource.Loading -> {
-                                                updateStatus("Loading...")
-                                            }
-                                            else -> {
-                                                isLoading = false
-                                                updateStatus("Unknown state")
-                                            }
-                                        }
-                                    }
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Delete")
-                        }
-                    }
+                // RecipeAuthorChip
+                recipe.author?.let { author ->
+                    Text(
+                        text = "RecipeAuthorChip:",
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                    val authorChipState = rememberRecipeAuthorChipState(
+                        author = author,
+                        onClick = { updateStatus("Clicked author: ${author.username}") }
+                    )
+                    RecipeAuthorChip(state = authorChipState)
                 }
+
+                // RecipeCard
+                val cardState = rememberRecipeCardState(
+                    recipe = recipe,
+                    onClick = { onNavigateToRecipeDetail(recipe.id) },
+                    onFavoriteClick = { updateStatus("Favorite: ${recipe.name}") }
+                )
+                RecipeCard(state = cardState)
             }
+        }
+
+        // Error state demo
+        if (status?.startsWith("Error") == true) {
+            Text(
+                text = "RecipeListError:",
+                style = MaterialTheme.typography.labelMedium
+            )
+            RecipeListError(
+                message = status ?: "Unknown error",
+                onRetry = { refreshRecipes() }
+            )
         }
 
         Spacer(modifier = Modifier.height(8.dp))
 
         if (isLoading) {
-            CircularProgressIndicator()
+            Text("Loading...")
         }
 
         status?.let {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = it,
-                    modifier = Modifier.padding(12.dp),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
+            Text(
+                text = "Status: $it",
+                style = MaterialTheme.typography.bodyMedium
+            )
         }
     }
 }
@@ -335,7 +352,7 @@ fun RecipeTestScreen(
 private fun createTestRecipe(tag: Tag?): Recipe {
     return Recipe(
         id = UUID.randomUUID().toString(),
-        author = UserRef(
+        author = com.lievito.app.feature_recipe.domain.model.UserRef(
             userId = "test-user-id",
             username = "baker_jane",
             displayName = "Jane Baker",
@@ -446,7 +463,7 @@ private fun createTestRecipe(tag: Tag?): Recipe {
 private fun createTestRecipe2(tag: Tag?): Recipe {
     return Recipe(
         id = UUID.randomUUID().toString(),
-        author = UserRef(
+        author = com.lievito.app.feature_recipe.domain.model.UserRef(
             userId = "test-user-id",
             username = "baker_jane",
             displayName = "Jane Baker",

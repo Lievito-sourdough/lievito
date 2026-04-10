@@ -16,10 +16,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.rememberNavController
-import com.lievito.app.BuildConfig
+import com.lievito.app.core.presentation.navigation.LievitoNavHost
 import com.lievito.app.core.presentation.navigation.Screen
 import com.lievito.app.core.presentation.overlay.DebugOverlay
-import com.lievito.app.core.presentation.navigation.LievitoNavHost
 import com.lievito.app.core.presentation.theme.LievitoTheme
 import com.lievito.app.feature_onboarding.domain.usecase.ValidateSessionUseCase
 import dagger.hilt.android.AndroidEntryPoint
@@ -30,29 +29,29 @@ import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
-    
+
     @Inject
     lateinit var supabaseClient: SupabaseClient
-    
+
     @Inject
     lateinit var validateSessionUseCase: ValidateSessionUseCase
-    
+
     private var pendingDeepLink: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        
+
         pendingDeepLink = intent?.data?.toString()
         Log.d("MainActivity", "Initial deep link: $pendingDeepLink")
 
         processDeepLink(intent)
-        
+
         setContent {
             LievitoTheme {
                 val navController = rememberNavController()
                 var pendingDebugRoute by remember { mutableStateOf<String?>(null) }
-                
+
                 LaunchedEffect(pendingDebugRoute) {
                     pendingDebugRoute?.let { route ->
                         navController.navigate(route) {
@@ -61,7 +60,7 @@ class MainActivity : ComponentActivity() {
                         pendingDebugRoute = null
                     }
                 }
-                
+
                 Box(modifier = Modifier.fillMaxSize()) {
                     Surface(modifier = Modifier.fillMaxSize()) {
                         LievitoNavHost(
@@ -72,7 +71,7 @@ class MainActivity : ComponentActivity() {
                             onDeepLinkHandled = { pendingDeepLink = null }
                         )
                     }
-                    
+
                     DebugOverlay(
                         onNavigateToDebugMenu = {
                             pendingDebugRoute = Screen.DebugMenu.route
@@ -82,11 +81,11 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-    
+
     private fun processDeepLink(intent: Intent) {
-        val deepLink = intent?.data?.toString()
+        val deepLink = intent.data?.toString()
         Log.d("MainActivity", "Processing deep link: $deepLink")
-        
+
         if (deepLink != null) {
             try {
                 supabaseClient.handleDeeplinks(intent)
@@ -98,15 +97,15 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-    
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        val deepLink = intent?.data?.toString()
+        val deepLink = intent.data?.toString()
         Log.d("MainActivity", "New deep link: $deepLink")
-        
+
         pendingDeepLink = deepLink
         processDeepLink(intent)
-        
+
         recreate()
     }
 }
