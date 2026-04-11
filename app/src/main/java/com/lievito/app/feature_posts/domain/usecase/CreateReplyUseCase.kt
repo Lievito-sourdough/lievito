@@ -1,0 +1,13 @@
+package com.lievito.app.feature_posts.domain.usecase
+
+import com.lievito.app.feature_posts.domain.repository.PostRepository
+
+class CreateReplyUseCase (
+    private val repository: PostRepository
+) {
+    suspend operator fun invoke(
+        commentId: String,
+        postId: String,
+        content: String
+    ) = repository.createReply(commentId, postId, content)
+}

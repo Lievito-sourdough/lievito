@@ -28,6 +28,7 @@ import com.lievito.app.feature_imagepicker.presentation.components.rememberGalle
 import com.lievito.app.core.debug.presentation.screens.DebugMenuScreen
 import com.lievito.app.core.debug.presentation.screens.ImagePickerTestScreen
 import com.lievito.app.feature_preferences.presentation.screen.DebugPreferenceScreen
+import com.lievito.app.feature_posts.presentation.screen.PostTestScreen
 import com.lievito.app.feature_onboarding.presentation.screens.AboutYouScreen
 import com.lievito.app.feature_onboarding.presentation.screens.PreferencesScreen
 import io.github.jan.supabase.SupabaseClient
@@ -51,6 +52,7 @@ sealed class Screen(val route: String) {
     data object DebugMenu : Screen("debug_menu")
     data object ImagePickerTest : Screen("image_picker_test")
     data object DebugPreference : Screen("debug_preference")
+    data object PostTest : Screen("post_test")
 }
 
 private const val TAG = "LievitoNavHost"
@@ -254,12 +256,19 @@ fun LievitoNavHost(
                 DebugMenuScreen(
                     onNavigateToImagePickerTest = { navController.navigate(Screen.ImagePickerTest.route) },
                     onNavigateToDebugPreference = { navController.navigate(Screen.DebugPreference.route) },
+                    onNavigateToPostTest = { navController.navigate(Screen.PostTest.route) },
                     onNavigateBack = { navController.popBackStack() }
                 )
             }
 
             composable(Screen.DebugPreference.route) {
                 DebugPreferenceScreen(
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(Screen.PostTest.route) {
+                PostTestScreen(
                     onNavigateBack = { navController.popBackStack() }
                 )
             }

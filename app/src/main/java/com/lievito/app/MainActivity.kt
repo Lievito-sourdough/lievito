@@ -45,7 +45,7 @@ class MainActivity : ComponentActivity() {
         
         pendingDeepLink = intent?.data?.toString()
         Log.d("MainActivity", "Initial deep link: $pendingDeepLink")
-        
+
         processDeepLink(intent)
         
         setContent {
