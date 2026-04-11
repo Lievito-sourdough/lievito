@@ -73,14 +73,7 @@ fun PostTestScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(text = "Likes: ${post.likesCount}", style = MaterialTheme.typography.labelSmall)
-                                    TextButton(onClick = { viewModel.likePost(post.id) }) {
-                                        Text("Like")
-                                    }
-                                }
+                                Text(text = "Likes: ${post.likesCount}", style = MaterialTheme.typography.labelSmall)
                                 TextButton(onClick = {
                                     viewModel.fetchComments(post.id)
                                     showCommentsSheet = true
@@ -123,8 +116,7 @@ fun PostTestScreen(
                     // But ViewModel only takes commentId and content.
                     // Let's check CreateReplyUseCase again.
                     viewModel.createReply(commentId, content)
-                },
-                onLikeComment = { viewModel.likeComment(it) }
+                }
             )
         }
     }
@@ -138,8 +130,7 @@ fun CommentsSheetContent(
     selectedCommentId: String?,
     onReplyClick: (String) -> Unit,
     onAddComment: (String) -> Unit,
-    onAddReply: (String, String) -> Unit,
-    onLikeComment: (String) -> Unit
+    onAddReply: (String, String) -> Unit
 ) {
     var newCommentText by remember { mutableStateOf("") }
 
@@ -198,15 +189,10 @@ fun CommentsSheetContent(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = "Likes: ${comment.likes}",
-                                style = MaterialTheme.typography.labelSmall
-                            )
-                            TextButton(onClick = { onLikeComment(comment.id) }) {
-                                Text("Like", style = MaterialTheme.typography.labelSmall)
-                            }
-                        }
+                        Text(
+                            text = "Likes: ${comment.likes}",
+                            style = MaterialTheme.typography.labelSmall
+                        )
                         TextButton(onClick = { onReplyClick(comment.id) }) {
                             Text(
                                 text = "Replies: ${comment.repliesCount}",
@@ -218,8 +204,7 @@ fun CommentsSheetContent(
                     if (selectedCommentId == comment.id) {
                         RepliesList(
                             replies = replies,
-                            onAddReply = { onAddReply(comment.id, it) },
-                            onLikeReply = { onLikeComment(it) }
+                            onAddReply = { onAddReply(comment.id, it) }
                         )
                     }
                     HorizontalDivider(modifier = Modifier.padding(top = 8.dp), thickness = 0.5.dp)
@@ -232,8 +217,7 @@ fun CommentsSheetContent(
 @Composable
 fun RepliesList(
     replies: List<Comment>,
-    onAddReply: (String) -> Unit,
-    onLikeReply: (String) -> Unit
+    onAddReply: (String) -> Unit
 ) {
     var newReplyText by remember { mutableStateOf("") }
 
@@ -278,12 +262,7 @@ fun RepliesList(
                     style = MaterialTheme.typography.labelSmall
                 )
                 Text(text = reply.content, style = MaterialTheme.typography.bodySmall)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(text = "Likes: ${reply.likes}", style = MaterialTheme.typography.labelSmall)
-                    TextButton(onClick = { onLikeReply(reply.id) }) {
-                        Text("Like", style = MaterialTheme.typography.labelSmall)
-                    }
-                }
+                Text(text = "Likes: ${reply.likes}", style = MaterialTheme.typography.labelSmall)
             }
         }
     }

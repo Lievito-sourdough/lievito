@@ -16,7 +16,7 @@ interface PostRepository {
 
     suspend fun createReply(commentId: String, postId: String, content: String)
 
-    suspend fun likePost(postId: String)
+    suspend fun likePost(postId: String, userId: String)
 
-    suspend fun likeComment(commentId: String)
+    suspend fun likeComment(commentId: String, userId: String)
 }
