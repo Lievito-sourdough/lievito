@@ -113,4 +113,41 @@ class PostRemoteDataSource(
             .from("post_comments")
             .insert(reply)
     }
+
+    suspend fun likePost(
+        postId: String,
+        userId: String
+    ) {
+        try {
+            val result = supabase
+                .from("post_likes")
+                .insert(
+                    LikePostDto(
+                        postId = postId,
+                        userId = userId
+                    )
+                )
+            Log.d("PostRemoteDataSource", "Like Post Result: $result")
+        } catch (e: Exception) {
+            Log.e("PostRemoteDataSource", "Error liking post $postId", e)
+        }
+    }
+    suspend fun likeComment(
+        commentId: String,
+        userId: String
+    ) {
+        try {
+            val result = supabase
+                .from("comment_likes")
+                .insert(
+                    LikeCommentDto(
+                        commentId = commentId,
+                        userId = userId
+                    )
+                )
+            Log.d("PostRemoteDataSource", "Like Comment Result: $result")
+        } catch (e: Exception) {
+            Log.e("PostRemoteDataSource", "Error liking comment $commentId", e)
+        }
+    }
 }

@@ -13,17 +13,17 @@ class PostRepositoryImpl (
     private val remoteDataSource: PostRemoteDataSource
 ) : PostRepository {
     override suspend fun fetchPosts(): List<Post> {
-        Log.d("PostRepositoryImpl", "Fetching posts")
+        // Log.d("PostRepositoryImpl", "Fetching posts")
         val posts = remoteDataSource.getPosts()
-        Log.d("PostRepositoryImpl", "Posts from remote: $posts")
+        // Log.d("PostRepositoryImpl", "Posts from remote: $posts")
         return posts.map { it.toDomain() }
     }
 
     override suspend fun fetchDetailedPost(postId: String): DetailedPost {
-        val postDto = remoteDataSource.getPost(postId)
+        val postDto = remoteDataSource.getPost(postId).toDomain()
         val comments = remoteDataSource.getComments(postId).map { it.toDomain() }
         return DetailedPost(
-            post = postDto.toDomain(),
+            post = postDto,
             comments = comments
         )
     }
@@ -53,11 +53,19 @@ class PostRepositoryImpl (
         remoteDataSource.createReply(replyCreateDto)
     }
 
-    override suspend fun likePost(postId: String, userId: String) {
-        TODO("Not yet implemented")
+    override suspend fun likePost(postId: String) {
+        val userId = remoteDataSource.getCurrentUserId() ?: throw Exception("User not authenticated")
+        remoteDataSource.likePost(
+            postId = postId,
+            userId = userId
+        )
     }
 
-    override suspend fun likeComment(commentId: String, userId: String) {
-        TODO("Not yet implemented")
+    override suspend fun likeComment(commentId: String) {
+        val userId = remoteDataSource.getCurrentUserId() ?: throw Exception("User not authenticated")
+        remoteDataSource.likeComment(
+            commentId = commentId,
+            userId = userId
+        )
     }
 }

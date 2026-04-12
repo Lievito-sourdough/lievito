@@ -20,6 +20,7 @@ import com.lievito.app.feature_onboarding.presentation.viewmodels.LogoutViewMode
 fun HomeScreen(
     viewModel: LogoutViewModel = hiltViewModel(),
     onNavigateToWelcome: () -> Unit,
+    onNavigateToPosts: () -> Unit
 ) {
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
@@ -44,6 +45,11 @@ fun HomeScreen(
                 onClick = viewModel::logout,
                 content = { Text("Sign out") }
             )
+            Button(
+                onClick = onNavigateToPosts
+            ) {
+                Text("Go to posts")
+            }
         }
     }
 }

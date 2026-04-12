@@ -1,0 +1,206 @@
+package com.lievito.app.feature_posts.presentation.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.lievito.app.feature_posts.domain.model.Comment
+import com.lievito.app.feature_posts.domain.model.Post
+import com.lievito.app.feature_posts.domain.usecase.*
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+data class PostUiState(
+    val posts: List<Post> = emptyList(),
+    val isLoading: Boolean = false,
+    val error: String? = null,
+    val selectedPost: Post? = null,
+    val comments: List<CommentWithReplies> = emptyList(),
+    val isCommentsLoading: Boolean = false,
+    val replyingTo: Comment? = null
+)
+
+data class CommentWithReplies(
+    val comment: Comment,
+    val replies: List<Comment> = emptyList(),
+    val isExpanded: Boolean = false,
+    val isLoadingReplies: Boolean = false
+)
+
+@HiltViewModel
+class PostViewModel @Inject constructor(
+    private val getPostsUseCase: GetPostsUseCase,
+    private val getDetailedPostUseCase: GetDetailedPostUseCase,
+    private val getRepliesUseCase: GetRepliesUseCase,
+    private val createCommentUseCase: CreateCommentUseCase,
+    private val createReplyUseCase: CreateReplyUseCase,
+    private val likePostUseCase: LikePostUseCase,
+    private val likeCommentUseCase: LikeCommentUseCase
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(PostUiState())
+    val uiState: StateFlow<PostUiState> = _uiState.asStateFlow()
+
+    init {
+        fetchPosts()
+    }
+
+    fun fetchPosts() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, error = null) }
+            try {
+                val posts = getPostsUseCase()
+                _uiState.update { it.copy(posts = posts, isLoading = false) }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isLoading = false, error = e.localizedMessage) }
+            }
+        }
+    }
+
+    fun selectPost(post: Post?) {
+        _uiState.update { it.copy(selectedPost = post, comments = emptyList()) }
+        if (post != null) {
+            fetchComments(post.id)
+        }
+    }
+
+    private fun fetchComments(postId: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isCommentsLoading = true) }
+            try {
+                val detailedPost = getDetailedPostUseCase(postId)
+                val currentComments = _uiState.value.comments
+                val commentsWithReplies = detailedPost.comments.map { newComment ->
+                    val existing = currentComments.find { it.comment.id == newComment.id }
+                    CommentWithReplies(
+                        comment = newComment,
+                        replies = existing?.replies ?: emptyList(),
+                        isExpanded = existing?.isExpanded ?: false,
+                        isLoadingReplies = existing?.isLoadingReplies ?: false
+                    )
+                }
+                _uiState.update { it.copy(comments = commentsWithReplies, isCommentsLoading = false) }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isCommentsLoading = false, error = e.localizedMessage) }
+            }
+        }
+    }
+
+    fun toggleReplies(commentId: String) {
+        val currentComments = _uiState.value.comments
+        val commentIndex = currentComments.indexOfFirst { it.comment.id == commentId }
+        if (commentIndex == -1) return
+
+        val commentWithReplies = currentComments[commentIndex]
+        val isExpanding = !commentWithReplies.isExpanded
+
+        if (isExpanding && (commentWithReplies.replies.isEmpty() || true) && commentWithReplies.comment.repliesCount > 0) {
+            // Always refresh when expanding to get latest likes/content
+            fetchReplies(commentId)
+        } else {
+            val updatedComments = currentComments.toMutableList().apply {
+                this[commentIndex] = commentWithReplies.copy(isExpanded = isExpanding)
+            }
+            _uiState.update { it.copy(comments = updatedComments) }
+        }
+    }
+
+    private fun fetchReplies(commentId: String) {
+        viewModelScope.launch {
+            _uiState.update { state ->
+                state.copy(comments = state.comments.map { 
+                    if (it.comment.id == commentId) it.copy(isLoadingReplies = true) else it 
+                })
+            }
+            try {
+                val replies = getRepliesUseCase(commentId)
+                _uiState.update { state ->
+                    state.copy(comments = state.comments.map { 
+                        if (it.comment.id == commentId) it.copy(
+                            replies = replies, 
+                            isExpanded = true, 
+                            isLoadingReplies = false
+                        ) else it 
+                    })
+                }
+            } catch (e: Exception) {
+                _uiState.update { state ->
+                    state.copy(
+                        comments = state.comments.map { 
+                            if (it.comment.id == commentId) it.copy(isLoadingReplies = false) else it 
+                        },
+                        error = e.localizedMessage
+                    )
+                }
+            }
+        }
+    }
+
+    fun likePost(postId: String) {
+        viewModelScope.launch {
+            try {
+                likePostUseCase(postId)
+                // Refresh specific post in list to get new like count
+                val posts = getPostsUseCase()
+                _uiState.update { it.copy(posts = posts) }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(error = e.localizedMessage) }
+            }
+        }
+    }
+
+    fun likeComment(commentId: String) {
+        viewModelScope.launch {
+            try {
+                likeCommentUseCase(commentId)
+                val state = _uiState.value
+                
+                // If it's a top-level comment, refresh all comments (preserving state)
+                val isTopLevel = state.comments.any { it.comment.id == commentId }
+                if (isTopLevel) {
+                    state.selectedPost?.id?.let { fetchComments(it) }
+                } else {
+                    // If it's a reply, find parent and refresh its replies
+                    val parent = state.comments.find { parent -> 
+                        parent.replies.any { it.id == commentId }
+                    }
+                    if (parent != null) {
+                        fetchReplies(parent.comment.id)
+                    } else {
+                        // If we can't find the parent in memory, just refresh the whole post's comments
+                        state.selectedPost?.id?.let { fetchComments(it) }
+                    }
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(error = e.localizedMessage) }
+            }
+        }
+    }
+
+    fun setReplyingTo(comment: Comment?) {
+        _uiState.update { it.copy(replyingTo = comment) }
+    }
+
+    fun submitCommentOrReply(content: String) {
+        val state = _uiState.value
+        val postId = state.selectedPost?.id ?: return
+        
+        viewModelScope.launch {
+            try {
+                if (state.replyingTo != null) {
+                    createReplyUseCase(state.replyingTo.id, postId, content)
+                    fetchReplies(state.replyingTo.id)
+                } else {
+                    createCommentUseCase(postId, content)
+                    fetchComments(postId)
+                }
+                _uiState.update { it.copy(replyingTo = null) }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(error = e.localizedMessage) }
+            }
+        }
+    }
+}

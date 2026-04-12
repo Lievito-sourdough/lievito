@@ -18,7 +18,9 @@ class PostTestViewModel @Inject constructor(
     private val getDetailedPostUseCase: GetDetailedPostUseCase,
     private val getRepliesUseCase: GetRepliesUseCase,
     private val createCommentUseCase: CreateCommentUseCase,
-    private val createReplyUseCase: CreateReplyUseCase
+    private val createReplyUseCase: CreateReplyUseCase,
+    private val likePostUseCase: LikePostUseCase,
+    private val likeCommentUseCase: LikeCommentUseCase
 ) : ViewModel() {
 
     private val _state = mutableStateOf(PostTestState())
@@ -113,6 +115,30 @@ class PostTestViewModel @Inject constructor(
 
     fun clearReplies() {
         _state.value = _state.value.copy(replies = emptyList(), selectedCommentId = null)
+    }
+
+    fun likePost(postId: String) {
+        viewModelScope.launch {
+            try {
+                likePostUseCase(postId)
+                fetchPosts() // Refresh to show updated like count if applicable
+            } catch (e: Exception) {
+                Log.e("PostTestViewModel", "Error liking post", e)
+                _state.value = _state.value.copy(error = e.localizedMessage)
+            }
+        }
+    }
+
+    fun likeComment(commentId: String) {
+        viewModelScope.launch {
+            try {
+                likeCommentUseCase(commentId)
+                _state.value.selectedPostId?.let { fetchComments(it) } // Refresh comments
+            } catch (e: Exception) {
+                Log.e("PostTestViewModel", "Error liking post", e)
+                _state.value = _state.value.copy(error = e.localizedMessage)
+            }
+        }
     }
 }
 

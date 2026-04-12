@@ -31,6 +31,7 @@ import com.lievito.app.feature_preferences.presentation.screen.DebugPreferenceSc
 import com.lievito.app.feature_posts.presentation.screen.PostTestScreen
 import com.lievito.app.feature_onboarding.presentation.screens.AboutYouScreen
 import com.lievito.app.feature_onboarding.presentation.screens.PreferencesScreen
+import com.lievito.app.feature_posts.presentation.screen.PostScreen
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.status.SessionStatus
@@ -48,6 +49,7 @@ sealed class Screen(val route: String) {
     data object ForgotPassword : Screen("forgot_password")
     data object ResetPassword : Screen("reset_password")
     data object Home : Screen("home")
+    data object Posts : Screen("posts")
     data object CompleteProfile : Screen("complete_profile")
     data object DebugMenu : Screen("debug_menu")
     data object ImagePickerTest : Screen("image_picker_test")
@@ -237,7 +239,14 @@ fun LievitoNavHost(
 
         composable(Screen.Home.route) {
             HomeScreen(
-                onNavigateToWelcome = { navController.navigate(Screen.Welcome) }
+                onNavigateToWelcome = { navController.navigate(Screen.Welcome) },
+                onNavigateToPosts = { navController.navigate(Screen.Posts.route) }
+            )
+        }
+
+        composable(Screen.Posts.route) {
+            PostScreen(
+
             )
         }
 
