@@ -70,4 +70,20 @@ object PostModule {
     ): CreateReplyUseCase {
         return CreateReplyUseCase(repository)
     }
+
+    @Provides
+    @Singleton
+    fun provideLikeCommentUseCase(
+        repository: PostRepository
+    ): LikeCommentUseCase {
+        return LikeCommentUseCase(repository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideLikePostUseCase(
+        repository: PostRepository
+    ): LikePostUseCase {
+        return LikePostUseCase(repository)
+    }
 }
