@@ -2,6 +2,7 @@ package com.lievito.app.feature_recipe.presentation.contract
 
 import com.lievito.app.feature_recipe.domain.model.Recipe
 import com.lievito.app.feature_recipe.domain.model.RecipeFilters
+import com.lievito.app.feature_recipe.domain.model.RecipeType
 import com.lievito.app.feature_recipe.domain.model.Tag
 
 /**
@@ -19,10 +20,12 @@ data class RecipeListUiState(
     val recipes: List<Recipe> = emptyList(),
     val isLoading: Boolean = false,
     val isLoadingMore: Boolean = false,
+    val isRefreshing: Boolean = false,
     val error: String? = null,
     val filters: RecipeFilters = RecipeFilters(),
     val availableTags: List<Tag> = emptyList(),
-    val hasMore: Boolean = false
+    val hasMore: Boolean = false,
+    val currentUserId: String? = null
 )
 
 /**
@@ -37,6 +40,7 @@ sealed class RecipeListEvent {
     data class OnTagToggle(val tagId: String) : RecipeListEvent()
     data object OnClearFilters : RecipeListEvent()
     data class OnOfficialFilterToggle(val isOfficial: Boolean?) : RecipeListEvent()
+    data class OnRecipeTypeToggle(val recipeType: RecipeType?) : RecipeListEvent()
 }
 
 /**

@@ -1,24 +1,20 @@
 package com.lievito.app.feature_recipe.presentation.screens
 
-import android.content.Intent
-import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -28,258 +24,175 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.lievito.app.feature_recipe.domain.model.Recipe
-import com.lievito.app.feature_recipe.presentation.components.IngredientList
-import com.lievito.app.feature_recipe.presentation.components.RecipeAuthorChip
-import com.lievito.app.feature_recipe.presentation.components.RecipeStepList
-import com.lievito.app.feature_recipe.presentation.components.RecipeTagsFilter
-import com.lievito.app.feature_recipe.presentation.components.rememberRecipeAuthorChipState
-import com.lievito.app.feature_recipe.presentation.components.rememberRecipeTagsFilterState
+import com.lievito.app.feature_recipe.domain.model.RecipeType
+import com.lievito.app.feature_recipe.presentation.components.RecipeDetailHeader
+import com.lievito.app.feature_recipe.presentation.components.displayName
 import com.lievito.app.feature_recipe.presentation.contract.RecipeDetailEvent
 import com.lievito.app.feature_recipe.presentation.contract.RecipeDetailIntent
 import com.lievito.app.feature_recipe.presentation.viewmodel.RecipeDetailViewModel
 
-/**
- * Screen for displaying full recipe details.
- *
- * TODO: Implement actual design
- * - Recipe title and metadata
- * - Pull-to-refresh
- *
- * @param viewModel The ViewModel for this screen
- * @param onBackClick Callback when back is clicked
- * @param onEditClick Callback when edit is clicked
- * @param modifier Optional modifier
- */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecipeDetailScreen(
+    modifier: Modifier = Modifier,
     viewModel: RecipeDetailViewModel,
     onBackClick: () -> Unit,
     onEditClick: (String) -> Unit,
-    modifier: Modifier = Modifier
+    onBakeClick: (String) -> Unit,
+    onBakeSourdough: ((String) -> Unit)? = null,
+    onBrowseRecipes: ((RecipeType) -> Unit)? = null,
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val context = LocalContext.current
 
     LaunchedEffect(Unit) {
         viewModel.intent.collect { intent ->
             when (intent) {
                 is RecipeDetailIntent.NavigateBack -> onBackClick()
                 is RecipeDetailIntent.NavigateToEdit -> onEditClick(intent.recipeId)
-                is RecipeDetailIntent.NavigateToAuthorProfile -> {
-                    // TODO: Navigate to author profile
-                }
-                is RecipeDetailIntent.ShareRecipe -> {
-                    val sendIntent = Intent().apply {
-                        action = Intent.ACTION_SEND
-                        putExtra(Intent.EXTRA_TEXT, "Check out this recipe: ${intent.recipe.name}")
-                        type = "text/plain"
-                    }
-                    context.startActivity(Intent.createChooser(sendIntent, "Share recipe"))
-                }
+                is RecipeDetailIntent.NavigateToAuthorProfile -> {}
+                is RecipeDetailIntent.ShareRecipe -> {}
                 is RecipeDetailIntent.DeleteConfirmed -> onBackClick()
             }
         }
     }
 
-    val recipe = uiState.recipe
-
     Scaffold(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { Text(recipe?.name ?: "Recipe") },
+                title = { Text(uiState.recipe?.name ?: "Recipe") },
                 navigationIcon = {
                     TextButton(onClick = { viewModel.onEvent(RecipeDetailEvent.OnBackClick) }) {
-                        Text("<") // TODO: Replace with back arrow icon
+                        Text("<")
                     }
                 },
                 actions = {
-                    TextButton(onClick = { viewModel.onEvent(RecipeDetailEvent.OnEditClick) }) {
-                        Text("Edit")
-                    }
-                    TextButton(onClick = { viewModel.onEvent(RecipeDetailEvent.OnDeleteClick) }) {
-                        Text("Del")
-                    }
-                    TextButton(onClick = { viewModel.onEvent(RecipeDetailEvent.OnShareClick) }) {
-                        Text("Share")
+                    if (viewModel.isCurrentUserAuthor) {
+                        TextButton(
+                            onClick = { viewModel.onEvent(RecipeDetailEvent.OnEditClick) },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text("Edit")
+                        }
+                        TextButton(
+                            onClick = { viewModel.onEvent(RecipeDetailEvent.OnDeleteClick) },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text("Delete", color = MaterialTheme.colorScheme.error)
+                        }
                     }
                 }
             )
-        }
-    ) { paddingValues ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-        ) {
-            when {
-                uiState.isLoading && recipe == null -> {
-                    CircularProgressIndicator(
-                        modifier = Modifier.align(Alignment.Center)
-                    )
-                }
-                uiState.error != null && recipe == null -> {
-                    Text(
-                        text = uiState.error ?: "Error loading recipe",
-                        modifier = Modifier.align(Alignment.Center)
-                    )
-                }
-                recipe != null -> {
-                    RecipeDetailContent(
-                        recipe = recipe,
-                        currentImageIndex = uiState.currentImageIndex,
-                        onImagePageChanged = { viewModel.onEvent(RecipeDetailEvent.OnImagePageChanged(it)) },
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun RecipeDetailContent(
-    recipe: Recipe,
-    currentImageIndex: Int,
-    onImagePageChanged: (Int) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier.verticalScroll(rememberScrollState())
-    ) {
-        // Image carousel using HorizontalPager
-        if (recipe.images.isNotEmpty()) {
-            val pagerState = rememberPagerState(
-                initialPage = currentImageIndex,
-                pageCount = { recipe.images.size }
-            )
-            
-            LaunchedEffect(pagerState.currentPage) {
-                onImagePageChanged(pagerState.currentPage)
-            }
-
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(300.dp)
-            ) { page ->
-                // TODO: Load image with Coil/AsyncImage
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
+        },
+        bottomBar = {
+            uiState.recipe?.let { recipe ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(16.dp)
                 ) {
-                    Text("Image ${page + 1}")
-                }
-            }
+                    if (onBrowseRecipes != null) {
+                        OutlinedButton(
+                            onClick = { onBrowseRecipes(recipe.recipeType) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Browse ${recipe.recipeType.displayName()} recipes")
+                        }
+                    }
+                    Button(
+                        onClick = {
+                            when (recipe.recipeType) {
+                                RecipeType.SOURDOUGH -> {
+                                    onBakeSourdough?.invoke(recipe.id) ?: onBakeClick(recipe.id)
+                                }
 
-            if (recipe.images.size > 1) {
-                TabRow(
-                    selectedTabIndex = pagerState.currentPage
-                ) {
-                    repeat(recipe.images.size) { index ->
-                        Tab(
-                            selected = pagerState.currentPage == index,
-                            onClick = { /* pager handles this */ },
-                            text = null
+                                RecipeType.STARTER -> {}
+                                RecipeType.BREAD -> {
+                                    onBakeClick(recipe.id)
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            when (recipe.recipeType) {
+                                RecipeType.STARTER -> "Create starter"
+                                RecipeType.SOURDOUGH -> "Bake sourdough"
+                                RecipeType.BREAD -> "Bake bread"
+                            }
                         )
                     }
                 }
             }
         }
+    ) { paddingValues ->
+        val currentRecipe = uiState.recipe
+        val currentError = uiState.error
+        val currentImageIndex = uiState.currentImageIndex
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
+            when {
+                uiState.isLoading && currentRecipe == null -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                }
 
-        // Recipe title
-        Text(
-            text = recipe.name,
-            style = androidx.compose.material3.MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.padding(horizontal = 16.dp)
+                currentError != null && currentRecipe == null -> {
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = currentError,
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        TextButton(onClick = { viewModel.onEvent(RecipeDetailEvent.OnBackClick) }) {
+                            Text("Go Back")
+                        }
+                    }
+                }
+
+                currentRecipe != null -> {
+                    RecipeDetailHeader(
+                        recipe = currentRecipe,
+                        currentImageIndex = currentImageIndex,
+                        onImagePageChanged = {
+                            viewModel.onEvent(RecipeDetailEvent.OnImagePageChanged(it))
+                        }
+                    )
+                }
+            }
+        }
+    }
+
+    if (uiState.showDeleteConfirmation) {
+        AlertDialog(
+            onDismissRequest = { viewModel.onEvent(RecipeDetailEvent.OnCancelDelete) },
+            title = { Text("Delete Recipe") },
+            text = { Text("Are you sure you want to delete this recipe? This action cannot be undone.") },
+            confirmButton = {
+                TextButton(
+                    onClick = { viewModel.onEvent(RecipeDetailEvent.OnConfirmDelete) }
+                ) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.onEvent(RecipeDetailEvent.OnCancelDelete) }) {
+                    Text("Cancel")
+                }
+            }
         )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // Author chip
-        recipe.author?.let { author ->
-            val authorState = rememberRecipeAuthorChipState(
-                author = author,
-                onClick = { /* TODO: Navigate to author profile */ }
-            )
-            RecipeAuthorChip(
-                state = authorState,
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // Tags filter (for display)
-        if (recipe.tags.isNotEmpty()) {
-            val tagsFilterState = rememberRecipeTagsFilterState(
-                availableTags = recipe.tags,
-                selectedTags = emptySet(),
-                onTagToggle = { }
-            )
-            RecipeTagsFilter(
-                state = tagsFilterState,
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Description
-        recipe.description?.let { description ->
-            Text(
-                text = description,
-                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-        }
-
-        // Time info
-        if (recipe.totalTimeMinutes > 0) {
-            Text(
-                text = "Total time: ${recipe.totalTimeMinutes} min",
-                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-        }
-
-        // Yield
-        Text(
-            text = "Yield: ${recipe.baseYield}",
-            style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(horizontal = 16.dp)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Ingredients
-        if (recipe.ingredients.isNotEmpty()) {
-            IngredientList(
-                ingredients = recipe.ingredients,
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Steps
-        if (recipe.steps.isNotEmpty()) {
-            RecipeStepList(
-                steps = recipe.steps,
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(32.dp))
     }
 }

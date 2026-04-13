@@ -6,6 +6,9 @@ import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.concurrent.atomic.AtomicReference
 
+/**
+ * Data class for cached recipes
+ */
 data class CachedRecipes(
     val recipes: List<Recipe>,
     val filters: RecipeFilters?,
@@ -18,32 +21,37 @@ data class CachedRecipes(
 }
 
 class RecipeCache(
+    /**
+     * Time to live in milliseconds
+     */
     private val ttlMillis: Long = 60_000L
 ) {
     private val cache = AtomicReference<CachedRecipes?>(null)
 
     fun get(filters: RecipeFilters?): CachedRecipes? {
         val cached = cache.get() ?: return null
-        
+
         if (cached.isExpired(ttlMillis)) {
             invalidate()
             return null
         }
-        
+
         if (!filtersMatch(cached.filters, filters)) {
             return null
         }
-        
+
         return cached
     }
 
     fun set(recipes: List<Recipe>, filters: RecipeFilters?, nextCursor: String?) {
-        cache.set(CachedRecipes(
-            recipes = recipes,
-            filters = filters,
-            cachedAt = Instant.now(),
-            nextCursor = nextCursor
-        ))
+        cache.set(
+            CachedRecipes(
+                recipes = recipes,
+                filters = filters,
+                cachedAt = Instant.now(),
+                nextCursor = nextCursor
+            )
+        )
     }
 
     fun invalidate() {
@@ -53,10 +61,11 @@ class RecipeCache(
     private fun filtersMatch(cached: RecipeFilters?, requested: RecipeFilters?): Boolean {
         if (cached == null && requested == null) return true
         if (cached == null || requested == null) return false
-        
+
         return cached.tags == requested.tags &&
-               cached.isOfficial == requested.isOfficial &&
-               cached.searchQuery == requested.searchQuery
+                cached.isOfficial == requested.isOfficial &&
+                cached.searchQuery == requested.searchQuery &&
+                cached.recipeType == requested.recipeType
     }
 
     fun getNextCursor(): String? = cache.get()?.nextCursor
