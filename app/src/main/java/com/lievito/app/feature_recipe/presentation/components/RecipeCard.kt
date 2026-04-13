@@ -40,7 +40,6 @@ data class RecipeCardState(
     val recipe: Recipe,
     val isCurrentUserAuthor: Boolean = false,
     val onClick: () -> Unit,
-    val onEditClick: () -> Unit,
     val onFavoriteClick: () -> Unit
 )
 
@@ -49,13 +48,11 @@ fun rememberRecipeCardState(
     recipe: Recipe,
     isCurrentUserAuthor: Boolean = false,
     onClick: () -> Unit,
-    onEditClick: () -> Unit,
-    onFavoriteClick: () -> Unit
+    onFavoriteClick: () -> Unit = {}
 ): RecipeCardState = RecipeCardState(
     recipe = recipe,
     isCurrentUserAuthor = isCurrentUserAuthor,
     onClick = onClick,
-    onEditClick = onEditClick,
     onFavoriteClick = onFavoriteClick
 )
 
@@ -142,44 +139,6 @@ fun RecipeCard(
                     }
                 }
 
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    if (state.isCurrentUserAuthor) {
-                        TextButton(
-                            onClick = state.onEditClick,
-                            modifier = Modifier
-                                .background(
-                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.95f),
-                                    RoundedCornerShape(20.dp)
-                                )
-                                .padding(horizontal = 6.dp, vertical = 3.dp)
-                        ) {
-                            Text(
-                                text = "Edit",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
-                    }
-                }
-
-                Text(
-                    text = recipe.recipeType.displayName(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(8.dp)
-                        .background(
-                            MaterialTheme.colorScheme.primary,
-                            RoundedCornerShape(4.dp)
-                        )
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                )
             }
 
             Column(

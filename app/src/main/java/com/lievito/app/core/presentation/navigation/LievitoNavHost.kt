@@ -13,6 +13,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import androidx.navigation.navDeepLink
 import com.lievito.app.BuildConfig
 import com.lievito.app.core.debug.presentation.screens.DebugMenuScreen
 import com.lievito.app.core.debug.presentation.screens.ImagePickerTestScreen
@@ -355,9 +356,6 @@ fun LievitoNavHost(
                         navController.navigate(Screen.RecipeDetail.createRoute(recipeId))
                     },
                     onCreateClick = { navController.navigate(Screen.CreateRecipe.route) },
-                    onEditClick = { recipeId ->
-                        navController.navigate(Screen.EditRecipe.createRoute(recipeId))
-                    },
                     onBackClick = { navController.popBackStack() },
                     initialRecipeType = recipeType,
                     viewModel = viewModel
@@ -366,13 +364,20 @@ fun LievitoNavHost(
 
             composable(
                 route = Screen.RecipeDetail.route,
-                arguments = listOf(navArgument("recipeId") { type = NavType.StringType })
+                arguments = listOf(navArgument("recipeId") { type = NavType.StringType }),
+                deepLinks = listOf(
+                    navDeepLink { uriPattern = "lievito://recipe/{recipeId}" }
+                )
             ) { backStackEntry ->
                 val recipeId = backStackEntry.arguments?.getString("recipeId") ?: return@composable
                 val viewModel: RecipeDetailViewModel = hiltViewModel()
                 RecipeDetailScreen(
                     viewModel = viewModel,
-                    onBackClick = { navController.popBackStack() },
+                    onBackClick = {
+                        navController.navigate(Screen.RecipeList.route) {
+                            popUpTo(Screen.RecipeList.route) { inclusive = true }
+                        }
+                    },
                     onEditClick = { id -> navController.navigate(Screen.EditRecipe.createRoute(id)) },
                     onBakeClick = { /* TODO: Navigate to bake mode */ },
                     onBakeSourdough = { id -> /* TODO: Navigate to sourdough bake with starter selection */ },
@@ -405,7 +410,9 @@ fun LievitoNavHost(
                     onNavigateBack = { navController.popBackStack() },
                     onSaveSuccess = { recipeId ->
                         navController.popBackStack()
-                        navController.navigate(Screen.RecipeDetail.createRoute(recipeId))
+                        navController.navigate(Screen.RecipeDetail.createRoute(recipeId)) {
+                            popUpTo(Screen.RecipeList.route)
+                        }
                     },
                     cameraState = cameraState,
                     galleryState = galleryState

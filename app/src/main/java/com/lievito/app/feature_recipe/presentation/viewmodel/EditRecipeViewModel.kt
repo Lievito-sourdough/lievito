@@ -220,7 +220,7 @@ class EditRecipeViewModel @Inject constructor(
                 flourType = state.flourType,
                 prepTimeMinutes = state.calculatedPrepTime.takeIf { it > 0 },
                 bakeTimeMinutes = state.calculatedBakeTime.takeIf { it > 0 },
-                restTimeMinutes = state.calculatedFermentTime.takeIf { it > 0 },
+                restTimeMinutes = state.calculatedRestTime.takeIf { it > 0 },
                 baseYield = state.baseYield,
                 ingredients = state.ingredients,
                 steps = stepsWithImages,
