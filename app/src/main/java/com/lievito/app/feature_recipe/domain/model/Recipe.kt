@@ -10,6 +10,8 @@ import java.time.Instant
  * @param description description of the recipe
  * @param images list of images for the recipe
  * @param isOfficial flag indicating if the recipe is official, can not be set by a user.
+ * @param recipeType type of recipe (STARTER, SOURDOUGH, BREAD)
+ * @param flourType type of flour used in the recipe
  * @param prepTimeMinutes preparation time in minutes
  * @param bakeTimeMinutes bake time in minutes
  * @param restTimeMinutes rest time in minutes
@@ -27,10 +29,13 @@ data class Recipe(
     val description: String?,
     val images: List<RecipeImage>,
     val isOfficial: Boolean,
+    val recipeType: RecipeType,
+    val flourType: FlourType?,
     val prepTimeMinutes: Int?,
     val bakeTimeMinutes: Int?,
     val restTimeMinutes: Int?,
     val baseYield: Int,
+    val rating: Float?,
     val ingredients: List<Ingredient>,
     val steps: List<RecipeStep>,
     val tags: List<Tag>,
@@ -51,7 +56,7 @@ data class Recipe(
         get() = images.sortedBy { it.displayOrder }
 
     val primaryImage: RecipeImage?
-        get() = images.find { it.isPrimary } ?: images.sortedBy { it.displayOrder }.firstOrNull()
+        get() = images.find { it.isPrimary } ?: images.minByOrNull { it.displayOrder }
 
     val imageUrls: List<String>
         get() = sortedImages.map { it.imageUrl }

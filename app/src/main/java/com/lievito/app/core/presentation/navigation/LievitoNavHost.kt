@@ -9,15 +9,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import androidx.navigation.NavType
 import com.lievito.app.BuildConfig
+import com.lievito.app.core.debug.presentation.screens.DebugMenuScreen
+import com.lievito.app.core.debug.presentation.screens.ImagePickerTestScreen
+import com.lievito.app.core.presentation.home.HomeScreen
+import com.lievito.app.feature_imagepicker.presentation.components.rememberCameraLauncher
+import com.lievito.app.feature_imagepicker.presentation.components.rememberGalleryLauncher
 import com.lievito.app.feature_onboarding.domain.usecase.SessionValidationResult
 import com.lievito.app.feature_onboarding.domain.usecase.ValidateSessionUseCase
-import com.lievito.app.core.presentation.home.HomeScreen
 import com.lievito.app.feature_onboarding.presentation.screens.ForgotPasswordScreen
 import com.lievito.app.feature_onboarding.presentation.screens.LoginScreen
 import com.lievito.app.feature_onboarding.presentation.screens.RegisterCredentialsScreen
@@ -25,19 +28,16 @@ import com.lievito.app.feature_onboarding.presentation.screens.RegisterUsernameS
 import com.lievito.app.feature_onboarding.presentation.screens.ResetPasswordScreen
 import com.lievito.app.feature_onboarding.presentation.screens.WelcomeScreen
 import com.lievito.app.feature_onboarding.presentation.viewmodels.RegisterViewModel
-import com.lievito.app.feature_imagepicker.presentation.components.rememberCameraLauncher
-import com.lievito.app.feature_imagepicker.presentation.components.rememberGalleryLauncher
-import com.lievito.app.core.debug.presentation.screens.CreateRecipeScreen
-import com.lievito.app.core.debug.presentation.screens.CreateRecipeViewModel
-import com.lievito.app.core.debug.presentation.screens.DebugMenuScreen
-import com.lievito.app.core.debug.presentation.screens.ImagePickerTestScreen
-import com.lievito.app.core.debug.presentation.screens.RecipeDetailScreen
-import com.lievito.app.core.debug.presentation.screens.RecipeDetailViewModel
-import com.lievito.app.core.debug.presentation.screens.RecipeTestScreen
-import com.lievito.app.core.debug.presentation.screens.RecipeTestViewModel
 import com.lievito.app.feature_preferences.presentation.screen.DebugPreferenceScreen
 import com.lievito.app.feature_onboarding.presentation.screens.AboutYouScreen
 import com.lievito.app.feature_onboarding.presentation.screens.PreferencesScreen
+import com.lievito.app.feature_recipe.presentation.screens.CreateRecipeScreen
+import com.lievito.app.feature_recipe.presentation.screens.EditRecipeScreen
+import com.lievito.app.feature_recipe.presentation.screens.RecipeDetailScreen
+import com.lievito.app.feature_recipe.presentation.screens.RecipeListScreen
+import com.lievito.app.feature_recipe.presentation.viewmodel.CreateRecipeViewModel
+import com.lievito.app.feature_recipe.presentation.viewmodel.RecipeDetailViewModel
+import com.lievito.app.feature_recipe.presentation.viewmodel.RecipeListViewModel
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.status.SessionStatus
@@ -59,14 +59,59 @@ sealed class Screen(val route: String) {
     data object DebugMenu : Screen("debug_menu")
     data object ImagePickerTest : Screen("image_picker_test")
     data object DebugPreference : Screen("debug_preference")
-    data object RecipeTest : Screen("recipe_test")
+    data object RecipeList : Screen("recipe_list")
     data object CreateRecipe : Screen("create_recipe")
     data object RecipeDetail : Screen("recipe_detail/{recipeId}") {
         fun createRoute(recipeId: String) = "recipe_detail/$recipeId"
     }
+
+    data object EditRecipe : Screen("edit_recipe/{recipeId}") {
+        fun createRoute(recipeId: String) = "edit_recipe/$recipeId"
+    }
 }
 
 private const val TAG = "LievitoNavHost"
+
+private class SessionNavigationState {
+    private var _isFirstEmission = true
+    private var _hasNavigatedFromPicker = false
+
+    val isFirstEmission: Boolean get() = _isFirstEmission
+    val hasNavigatedFromPicker: Boolean get() = _hasNavigatedFromPicker
+
+    fun markHandled() {
+        _isFirstEmission = false
+    }
+
+    fun markNavigatedFromPicker() {
+        _hasNavigatedFromPicker = true
+    }
+
+    fun resetPickerFlag() {
+        _hasNavigatedFromPicker = false
+    }
+}
+
+@Composable
+private fun rememberSessionNavigationState(): SessionNavigationState {
+    return remember { SessionNavigationState() }
+}
+
+private val protectedRoutes = setOf(
+    Screen.CreateRecipe.route,
+    Screen.RecipeList.route,
+    "recipe_detail/",
+    "edit_recipe/",
+    Screen.DebugMenu.route,
+    Screen.ImagePickerTest.route
+)
+
+private fun isOnProtectedRoute(currentRoute: String?): Boolean {
+    if (currentRoute == null) return false
+    return protectedRoutes.any { protected ->
+        currentRoute == protected || currentRoute.startsWith(protected)
+    }
+}
 
 @Composable
 fun LievitoNavHost(
@@ -127,12 +172,20 @@ fun LievitoNavHost(
     }
 
     // Check the session is valid, and handle changes if needed
+    val sessionNavigationState = rememberSessionNavigationState()
+
     LaunchedEffect(Unit) {
-        var isFirstEmission = true
         supabaseClient.auth.sessionStatus.collectLatest { status ->
-            // Skip navigation on first emission to avoid navigating away from debug screens
-            if (isFirstEmission) {
-                isFirstEmission = false
+            // Skip navigation on first emission to avoid navigating away from protected screens
+            if (sessionNavigationState.isFirstEmission) {
+                sessionNavigationState.markHandled()
+                return@collectLatest
+            }
+
+            // Skip navigation if we're on a protected route (like recipe creation)
+            val currentRoute = navController.currentDestination?.route
+            if (isOnProtectedRoute(currentRoute)) {
+                Log.d(TAG, "On protected route ($currentRoute), skipping session change navigation")
                 return@collectLatest
             }
 
@@ -170,7 +223,7 @@ fun LievitoNavHost(
         composable(Screen.Preferences.route) {
             PreferencesScreen(
                 onNavigateToAboutYouScreen = {navController.navigate(Screen.AboutYou.route)},
-                onNavigateToRegister = {navController.navigate(Screen.RegisterCredentials.route)}
+                onNavigateToRegister = { navController.navigate(Screen.RegisterCredentials.route) }
             )
         }
 
@@ -267,8 +320,8 @@ fun LievitoNavHost(
                 DebugMenuScreen(
                     onNavigateToImagePickerTest = { navController.navigate(Screen.ImagePickerTest.route) },
                     onNavigateToDebugPreference = { navController.navigate(Screen.DebugPreference.route) },
-                    onNavigateToRecipeTest = { navController.navigate(Screen.RecipeTest.route) },
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateToRecipeList = { navController.navigate(Screen.RecipeList.route) },
+                    onNavigateToHome = { navController.navigate(Screen.Home.route) }
                 )
             }
 
@@ -278,22 +331,36 @@ fun LievitoNavHost(
                 )
             }
 
-            composable(Screen.RecipeTest.route) {
-                val viewModel: RecipeTestViewModel = hiltViewModel()
-                val cameraState = rememberCameraLauncher()
-                val galleryState = rememberGalleryLauncher()
-                RecipeTestScreen(
-                    onNavigateBack = { navController.popBackStack() },
-                    onNavigateToCreateRecipe = { navController.navigate(Screen.CreateRecipe.route) },
-                    onNavigateToRecipeDetail = { recipeId ->
+            composable(
+                route = Screen.RecipeList.route + "?recipeType={recipeType}",
+                arguments = listOf(
+                    navArgument("recipeType") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    }
+                )
+            ) { backStackEntry ->
+                val recipeTypeString = backStackEntry.arguments?.getString("recipeType")
+                val recipeType = recipeTypeString?.let {
+                    try {
+                        com.lievito.app.feature_recipe.domain.model.RecipeType.valueOf(it)
+                    } catch (e: Exception) {
+                        null
+                    }
+                }
+                val viewModel: RecipeListViewModel = hiltViewModel()
+                RecipeListScreen(
+                    onRecipeClick = { recipeId ->
                         navController.navigate(Screen.RecipeDetail.createRoute(recipeId))
                     },
-                    getRecipesUseCase = viewModel.useCases.getRecipesUseCase,
-                    createRecipeUseCase = viewModel.useCases.createRecipeUseCase,
-                    deleteRecipeUseCase = viewModel.useCases.deleteRecipeUseCase,
-                    getTagsUseCase = viewModel.useCases.getTagsUseCase,
-                    cameraState = cameraState,
-                    galleryState = galleryState
+                    onCreateClick = { navController.navigate(Screen.CreateRecipe.route) },
+                    onEditClick = { recipeId ->
+                        navController.navigate(Screen.EditRecipe.createRoute(recipeId))
+                    },
+                    onBackClick = { navController.popBackStack() },
+                    initialRecipeType = recipeType,
+                    viewModel = viewModel
                 )
             }
 
@@ -304,9 +371,14 @@ fun LievitoNavHost(
                 val recipeId = backStackEntry.arguments?.getString("recipeId") ?: return@composable
                 val viewModel: RecipeDetailViewModel = hiltViewModel()
                 RecipeDetailScreen(
-                    recipeId = recipeId,
-                    onNavigateBack = { navController.popBackStack() },
-                    getRecipeDetailUseCase = viewModel.getRecipeDetailUseCase
+                    viewModel = viewModel,
+                    onBackClick = { navController.popBackStack() },
+                    onEditClick = { id -> navController.navigate(Screen.EditRecipe.createRoute(id)) },
+                    onBakeClick = { /* TODO: Navigate to bake mode */ },
+                    onBakeSourdough = { id -> /* TODO: Navigate to sourdough bake with starter selection */ },
+                    onBrowseRecipes = { recipeType ->
+                        navController.navigate(Screen.RecipeList.route + "?recipeType=${recipeType.name}")
+                    }
                 )
             }
 
@@ -316,10 +388,25 @@ fun LievitoNavHost(
                 val galleryState = rememberGalleryLauncher()
                 CreateRecipeScreen(
                     onNavigateBack = { navController.popBackStack() },
-                    createRecipeUseCase = createViewModel.createRecipeUseCase,
-                    getTagsUseCase = createViewModel.getTagsUseCase,
-                    uploadImageUseCase = createViewModel.uploadImageUseCase,
-                    currentUser = createViewModel.currentUser,
+                    onSaveSuccess = { navController.popBackStack() },
+                    viewModel = createViewModel,
+                    cameraState = cameraState,
+                    galleryState = galleryState
+                )
+            }
+
+            composable(
+                route = Screen.EditRecipe.route,
+                arguments = listOf(navArgument("recipeId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val cameraState = rememberCameraLauncher()
+                val galleryState = rememberGalleryLauncher()
+                EditRecipeScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onSaveSuccess = { recipeId ->
+                        navController.popBackStack()
+                        navController.navigate(Screen.RecipeDetail.createRoute(recipeId))
+                    },
                     cameraState = cameraState,
                     galleryState = galleryState
                 )
@@ -338,11 +425,9 @@ private suspend fun handleSessionChange(
     navController: NavHostController,
     isPasswordResetFlow: Boolean = false
 ) {
-    val debugRoutes = setOf(Screen.DebugMenu.route, Screen.ImagePickerTest.route, Screen.RecipeTest.route)
-
     when (status) {
         is SessionStatus.Authenticated -> {
-            // Skip navigation if we're in password reset flow or on debug screens
+            // Skip navigation if we're in password reset flow or on protected screens
             if (isPasswordResetFlow) {
                 Log.d(TAG, "In password reset flow, skipping session change navigation")
                 return
@@ -351,9 +436,9 @@ private suspend fun handleSessionChange(
             val currentRoute = navController.currentDestination?.route
             Log.d(TAG, "Session authenticated, current route: $currentRoute")
 
-            // Skip navigation if we're on a debug screen
-            if (currentRoute in debugRoutes) {
-                Log.d(TAG, "On debug screen, skipping session change navigation")
+            // Skip navigation if we're on a protected route (recipe creation, debug screens, etc.)
+            if (isOnProtectedRoute(currentRoute)) {
+                Log.d(TAG, "On protected route ($currentRoute), skipping session change navigation")
                 return
             }
 
@@ -406,8 +491,8 @@ private suspend fun handleSessionChange(
 
         is SessionStatus.NotAuthenticated -> {
             val currentRoute = navController.currentDestination?.route
-            if (currentRoute in debugRoutes) {
-                Log.d(TAG, "On debug screen, skipping session change navigation")
+            if (isOnProtectedRoute(currentRoute)) {
+                Log.d(TAG, "On protected route ($currentRoute), skipping session change navigation")
                 return
             }
 
@@ -429,8 +514,8 @@ private suspend fun handleSessionChange(
 
         is SessionStatus.RefreshFailure -> {
             val currentRoute = navController.currentDestination?.route
-            if (currentRoute in debugRoutes) {
-                Log.d(TAG, "On debug screen, skipping session change navigation")
+            if (isOnProtectedRoute(currentRoute)) {
+                Log.d(TAG, "On protected route ($currentRoute), skipping session change navigation")
                 return
             }
 

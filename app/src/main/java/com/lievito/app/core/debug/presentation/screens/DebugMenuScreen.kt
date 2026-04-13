@@ -20,8 +20,8 @@ import androidx.compose.ui.unit.dp
 fun DebugMenuScreen(
     onNavigateToImagePickerTest: () -> Unit,
     onNavigateToDebugPreference: () -> Unit,
-    onNavigateToRecipeTest: () -> Unit,
-    onNavigateBack: () -> Unit,
+    onNavigateToRecipeList: () -> Unit,
+    onNavigateToHome: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -48,12 +48,12 @@ fun DebugMenuScreen(
             Text("Debug Preference Test")
         }
 
-        Button(onClick = onNavigateToRecipeTest) {
-            Text("Recipe Test")
+        Button(onClick = onNavigateToRecipeList) {
+            Text("Browse Recipes")
         }
 
-        Button(onClick = onNavigateBack) {
-            Text("Back")
+        Button(onClick = onNavigateToHome) {
+            Text("Back to Home")
         }
     }
 }

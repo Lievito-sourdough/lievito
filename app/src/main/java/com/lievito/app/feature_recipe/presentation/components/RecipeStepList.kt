@@ -1,86 +1,117 @@
 package com.lievito.app.feature_recipe.presentation.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import com.lievito.app.feature_recipe.domain.model.RecipeStep
 
-/**
- * State holder for a single recipe step item.
- *
- * @property step The step to display
- * @property stepNumber The step number (1-indexed)
- * @property isActive Whether this step is currently being viewed/edited
- */
-data class RecipeStepItemState(
-    val step: RecipeStep,
-    val stepNumber: Int,
-    val isActive: Boolean = false
-)
-
-/**
- * Creates a RecipeStepItemState.
- *
- * @param step The step to display
- * @param stepNumber The step number
- * @param isActive Whether this step is active
- */
-@Composable
-fun rememberRecipeStepItemState(
-    step: RecipeStep,
-    stepNumber: Int,
-    isActive: Boolean = false
-): RecipeStepItemState = RecipeStepItemState(
-    step = step,
-    stepNumber = stepNumber,
-    isActive = isActive
-)
-
-/**
- * Composable for displaying a single recipe step.
- *
- * TODO: Implement design
- * - Step number badge/circle
- * - Step title if available
- * - Step description/instructions
- * - Optional duration/timer display
- * - Active state styling
- *
- * @param state The step item state
- * @param modifier Optional modifier
- */
-@Composable
-fun RecipeStepItem(
-    state: RecipeStepItemState,
-    modifier: Modifier = Modifier
-) {
-    // TODO: Implement design
-    // - Card or row layout
-    // - Step number in circle/badge
-    // - Title text if step.title != null
-    // - Description text
-    // - Timer button if step.duration != null
-    // - Highlight if isActive
-}
-
-/**
- * Composable for displaying a list of recipe steps.
- *
- * TODO: Implement design
- * - Section header "Instructions" or "Steps"
- * - Step counter (e.g., "Step 1 of 5")
- * - List of RecipeStepItem composables
- * - Optional progress indicator
- *
- * @param steps List of recipe steps
- * @param modifier Optional modifier
- */
 @Composable
 fun RecipeStepList(
     steps: List<RecipeStep>,
     modifier: Modifier = Modifier
 ) {
-    // TODO: Implement design
-    // - LazyColumn for steps
-    // - Visual numbering
-    // - Optional: timer integration per step
+    Column(modifier = modifier) {
+        Text(
+            text = "Instructions",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold
+        )
+
+        if (steps.isEmpty()) {
+            Text(
+                text = "No steps added yet",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 12.dp)
+            )
+        } else {
+            steps.sortedBy { it.stepNumber }.forEachIndexed { index, step ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .background(
+                                MaterialTheme.colorScheme.primary,
+                                MaterialTheme.shapes.small
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "${index + 1}",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            step.title?.let {
+                                Text(
+                                    text = it,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            step.durationMinutes?.let {
+                                Text(
+                                    text = "${it}min",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier
+                                        .background(
+                                            MaterialTheme.colorScheme.primaryContainer,
+                                            MaterialTheme.shapes.small
+                                        )
+                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = step.instruction,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        step.imageUrl?.let { imageUrl ->
+                            Spacer(modifier = Modifier.height(8.dp))
+                            AsyncImage(
+                                model = imageUrl,
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(150.dp)
+                                    .clip(MaterialTheme.shapes.small),
+                                contentScale = ContentScale.Crop
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

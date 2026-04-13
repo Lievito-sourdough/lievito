@@ -13,10 +13,13 @@ data class RecipeDto(
     val name: String,
     val description: String? = null,
     @SerialName("is_official") val isOfficial: Boolean = false,
+    @SerialName("recipe_type") val recipeType: String = "BREAD",
+    @SerialName("flour_type") val flourType: String? = null,
     @SerialName("prep_time_minutes") val prepTimeMinutes: Int? = null,
     @SerialName("bake_time_minutes") val bakeTimeMinutes: Int? = null,
     @SerialName("rest_time_minutes") val restTimeMinutes: Int? = null,
     @SerialName("base_yield") val baseYield: Int = 1,
+    @SerialName("rating") val rating: Float? = null,
     @SerialName("created_at") val createdAt: String,
     @SerialName("updated_at") val updatedAt: String,
     val ingredients: List<IngredientDto> = emptyList(),
@@ -35,6 +38,8 @@ data class RecipeInsertDto(
     val name: String,
     val description: String? = null,
     @SerialName("is_official") val isOfficial: Boolean = false,
+    @SerialName("recipe_type") val recipeType: String = "BREAD",
+    @SerialName("flour_type") val flourType: String? = null,
     @SerialName("prep_time_minutes") val prepTimeMinutes: Int? = null,
     @SerialName("bake_time_minutes") val bakeTimeMinutes: Int? = null,
     @SerialName("rest_time_minutes") val restTimeMinutes: Int? = null,
@@ -113,15 +118,6 @@ data class TagDto(
 data class RecipeTagDto(
     @SerialName("recipe_id") val recipeId: String,
     @SerialName("tag_id") val tagId: String
-)
-
-/**
- * Data transfer object for a tag with a name.
- */
-@Serializable
-data class RecipeTagWithTagDto(
-    val id: String,
-    val name: String
 )
 
 /**

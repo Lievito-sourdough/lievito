@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lievito.app.core.domain.model.Resource
 import com.lievito.app.feature_recipe.domain.usecase.DeleteRecipeUseCase
+import com.lievito.app.feature_recipe.domain.usecase.GetCurrentUserProfileUseCase
 import com.lievito.app.feature_recipe.domain.usecase.GetRecipeDetailUseCase
 import com.lievito.app.feature_recipe.presentation.contract.RecipeDetailEvent
 import com.lievito.app.feature_recipe.presentation.contract.RecipeDetailIntent
@@ -23,7 +24,8 @@ import javax.inject.Inject
 class RecipeDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val getRecipeDetailUseCase: GetRecipeDetailUseCase,
-    private val deleteRecipeUseCase: DeleteRecipeUseCase
+    private val deleteRecipeUseCase: DeleteRecipeUseCase,
+    private val getCurrentUserProfileUseCase: GetCurrentUserProfileUseCase
 ) : ViewModel() {
 
     private val recipeId: String = checkNotNull(savedStateHandle["recipeId"])
@@ -34,9 +36,25 @@ class RecipeDetailViewModel @Inject constructor(
     private val _intent = Channel<RecipeDetailIntent>(Channel.BUFFERED)
     val intent = _intent.receiveAsFlow()
 
+    private var currentUserId: String? = null
+
     init {
         loadRecipe()
+        loadCurrentUser()
     }
+
+    private fun loadCurrentUser() {
+        viewModelScope.launch {
+            getCurrentUserProfileUseCase().collect { result ->
+                if (result is Resource.Success) {
+                    currentUserId = result.data?.userId
+                }
+            }
+        }
+    }
+
+    val isCurrentUserAuthor: Boolean
+        get() = currentUserId != null && _uiState.value.recipe?.author?.userId == currentUserId
 
     fun onEvent(event: RecipeDetailEvent) {
         when (event) {
@@ -51,7 +69,13 @@ class RecipeDetailViewModel @Inject constructor(
                 }
             }
             is RecipeDetailEvent.OnDeleteClick -> {
-                // TODO: Show confirmation dialog
+                _uiState.update { it.copy(showDeleteConfirmation = true) }
+            }
+            is RecipeDetailEvent.OnConfirmDelete -> {
+                performDelete()
+            }
+            is RecipeDetailEvent.OnCancelDelete -> {
+                _uiState.update { it.copy(showDeleteConfirmation = false) }
             }
             is RecipeDetailEvent.OnShareClick -> {
                 _uiState.value.recipe?.let { recipe ->
@@ -64,10 +88,8 @@ class RecipeDetailViewModel @Inject constructor(
                 _uiState.update { it.copy(currentImageIndex = event.index) }
             }
             is RecipeDetailEvent.OnStepComplete -> {
-                // TODO: Implement step completion tracking
             }
             is RecipeDetailEvent.OnFavoriteClick -> {
-                // TODO: Toggle favorite
             }
             is RecipeDetailEvent.OnAuthorClick -> {
                 viewModelScope.launch {
@@ -77,9 +99,9 @@ class RecipeDetailViewModel @Inject constructor(
         }
     }
 
-    fun confirmDelete() {
+    private fun performDelete() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
+            _uiState.update { it.copy(isLoading = true, showDeleteConfirmation = false) }
             deleteRecipeUseCase(recipeId).collect { result ->
                 when (result) {
                     is Resource.Success -> {

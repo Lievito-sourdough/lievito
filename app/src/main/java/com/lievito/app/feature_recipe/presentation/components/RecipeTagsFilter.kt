@@ -1,29 +1,25 @@
 package com.lievito.app.feature_recipe.presentation.components
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.lievito.app.feature_recipe.domain.model.Tag
 
-/**
- * State holder for tags filter component.
- *
- * @property availableTags All available tags
- * @property selectedTags Currently selected tags
- * @property onTagToggle Callback when a tag is toggled
- */
 data class RecipeTagsFilterState(
     val availableTags: List<Tag> = emptyList(),
     val selectedTags: Set<String> = emptySet(),
     val onTagToggle: (String) -> Unit
 )
 
-/**
- * Creates a RecipeTagsFilterState.
- *
- * @param availableTags All available tags
- * @param selectedTags Currently selected tags
- * @param onTagToggle Callback when a tag is toggled
- */
 @Composable
 fun rememberRecipeTagsFilterState(
     availableTags: List<Tag> = emptyList(),
@@ -35,24 +31,30 @@ fun rememberRecipeTagsFilterState(
     onTagToggle = onTagToggle
 )
 
-/**
- * Composable for displaying tag filter chips.
- *
- * TODO: Implement design
- * - Horizontal scrollable row of chips
- * - Selected vs unselected states
- * - Optional "Clear all" button
- *
- * @param state The tags filter state
- * @param modifier Optional modifier
- */
 @Composable
 fun RecipeTagsFilter(
     state: RecipeTagsFilterState,
     modifier: Modifier = Modifier
 ) {
-    // TODO: Implement design
-    // - Row with horizontal scroll (LazyRow)
-    // - FilterChip components
-    // - Selected state styling
+    if (state.availableTags.isEmpty()) return
+
+    Row(
+        modifier = modifier
+            .horizontalScroll(rememberScrollState())
+            .padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        state.availableTags.forEach { tag ->
+            val isSelected = state.selectedTags.contains(tag.id)
+            FilterChip(
+                selected = isSelected,
+                onClick = { state.onTagToggle(tag.id) },
+                label = { Text(tag.name) },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            )
+        }
+    }
 }
