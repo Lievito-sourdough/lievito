@@ -1,279 +1,363 @@
 package com.lievito.app.feature_recipe.presentation.screens
 
+import android.net.Uri
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.lievito.app.feature_recipe.presentation.components.ImageUpload
-import com.lievito.app.feature_recipe.presentation.components.IngredientInputList
-import com.lievito.app.feature_recipe.presentation.components.StepInputList
-import com.lievito.app.feature_recipe.presentation.components.TagSelector
-import com.lievito.app.feature_recipe.presentation.components.rememberImageUploadState
-import com.lievito.app.feature_recipe.presentation.components.rememberTagSelectorState
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lievito.app.core.domain.model.Resource
+import com.lievito.app.feature_imagepicker.domain.model.ImagePickerResult
+import com.lievito.app.feature_imagepicker.presentation.components.CameraPickerState
+import com.lievito.app.feature_imagepicker.presentation.components.GalleryPickerState
+import com.lievito.app.feature_imagepicker.presentation.components.ImagePickerDialog
+import com.lievito.app.feature_recipe.domain.model.Ingredient
+import com.lievito.app.feature_recipe.domain.model.RecipeStep
+import com.lievito.app.feature_recipe.presentation.components.ImagesStep
+import com.lievito.app.feature_recipe.presentation.components.InfoStep
+import com.lievito.app.feature_recipe.presentation.components.IngredientsStep
+import com.lievito.app.feature_recipe.presentation.components.PreviewStep
+import com.lievito.app.feature_recipe.presentation.components.StepNavigation
+import com.lievito.app.feature_recipe.presentation.components.StepProgressIndicator
+import com.lievito.app.feature_recipe.presentation.components.StepsStep
+import com.lievito.app.feature_recipe.presentation.components.TypeSelectionStep
 import com.lievito.app.feature_recipe.presentation.contract.RecipeFormEvent
 import com.lievito.app.feature_recipe.presentation.contract.RecipeFormIntent
+import com.lievito.app.feature_recipe.presentation.contract.RecipeFormStep
 import com.lievito.app.feature_recipe.presentation.contract.RecipeFormUiState
 import com.lievito.app.feature_recipe.presentation.viewmodel.CreateRecipeViewModel
+import kotlinx.coroutines.flow.Flow
 
-/**
- * Screen for creating a new recipe.
- *
- * TODO: Implement actual design
- * - Form fields for all recipe properties
- * - Image upload section
- * - Ingredients editor
- * - Steps editor
- * - Tag selector
- * - Save/Cancel buttons
- *
- * @param viewModel The ViewModel for this screen
- * @param onNavigateBack Callback when navigation back
- * @param onSaveSuccess Callback when recipe is saved successfully
- * @param modifier Optional modifier
- */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreateRecipeScreen(
-    viewModel: CreateRecipeViewModel,
     onNavigateBack: () -> Unit,
     onSaveSuccess: (String) -> Unit,
-    modifier: Modifier = Modifier
+    viewModel: CreateRecipeViewModel = hiltViewModel(),
+    cameraState: CameraPickerState? = null,
+    galleryState: GalleryPickerState? = null
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    LaunchedEffect(Unit) {
-        viewModel.intent.collect { intent ->
-            when (intent) {
-                is RecipeFormIntent.NavigateBack -> onNavigateBack()
-                is RecipeFormIntent.SaveSuccess -> onSaveSuccess(intent.recipeId)
-                is RecipeFormIntent.ShowError -> {
-                    // TODO: Show error snackbar
-                }
-            }
-        }
-    }
-
-    RecipeFormScreen(
+    CreateRecipeScreenContent(
         uiState = uiState,
         onEvent = viewModel::onEvent,
-        title = "Create Recipe",
-        modifier = modifier
+        onIntent = viewModel.intent,
+        onNavigateBack = onNavigateBack,
+        onSaveSuccess = onSaveSuccess,
+        cameraState = cameraState,
+        galleryState = galleryState
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun RecipeFormScreen(
+fun CreateRecipeScreenContent(
+    modifier: Modifier = Modifier,
     uiState: RecipeFormUiState,
     onEvent: (RecipeFormEvent) -> Unit,
-    title: String,
-    modifier: Modifier = Modifier
+    onIntent: Flow<RecipeFormIntent>,
+    onNavigateBack: () -> Unit,
+    onSaveSuccess: (String) -> Unit,
+    initialStep: Int = 0,
+    cameraState: CameraPickerState? = null,
+    galleryState: GalleryPickerState? = null
 ) {
+    var currentStep by remember { mutableIntStateOf(initialStep) }
+    val steps = RecipeFormStep.entries
+    var showImagePicker by remember { mutableStateOf(false) }
+    var imagePickerTarget by remember { mutableStateOf<ImagePickerTarget?>(null) }
+    val pendingImageUris = remember { mutableStateListOf<Uri>() }
+    var selectedStepIndexForImage by remember { mutableIntStateOf(-1) }
+    var pendingStepImageUris by remember { mutableStateOf<Map<Int, Uri>>(emptyMap()) }
+
+    var ingredientsValid by remember { mutableStateOf(false) }
+    var stepsValid by remember { mutableStateOf(false) }
+    var ingredientsMessage by remember { mutableStateOf<String?>(null) }
+    var stepsMessage by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        onIntent.collect { intent ->
+            when (intent) {
+                is RecipeFormIntent.SaveSuccess -> onSaveSuccess(intent.recipeId)
+                is RecipeFormIntent.NavigateBack -> onNavigateBack()
+                is RecipeFormIntent.ShowError -> { /* Handle error */
+                }
+            }
+        }
+    }
+
+    if (showImagePicker && cameraState != null && galleryState != null) {
+        ImagePickerDialog(
+            cameraState = cameraState,
+            galleryState = galleryState,
+            onDismiss = { showImagePicker = false }
+        )
+    }
+
+    LaunchedEffect(Unit) {
+        cameraState?.flow?.collect { result ->
+            when (result) {
+                is Resource.Success -> {
+                    val uri = (result.data as? ImagePickerResult.Single)?.uri
+                    if (uri != null) {
+                        when (imagePickerTarget) {
+                            ImagePickerTarget.RECIPE_IMAGE -> pendingImageUris.add(uri)
+                            ImagePickerTarget.STEP_IMAGE -> {
+                                if (selectedStepIndexForImage >= 0) {
+                                    pendingStepImageUris =
+                                        pendingStepImageUris + (selectedStepIndexForImage to uri)
+                                }
+                            }
+
+                            ImagePickerTarget.INGREDIENT_IMAGE -> {}
+                            null -> pendingImageUris.add(uri)
+                        }
+                    }
+                    showImagePicker = false
+                }
+
+                is Resource.Error -> {
+                    showImagePicker = false
+                }
+
+                else -> {}
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        galleryState?.flow?.collect { result ->
+            when (result) {
+                is Resource.Success -> {
+                    val uri = (result.data as? ImagePickerResult.Single)?.uri
+                    if (uri != null) {
+                        when (imagePickerTarget) {
+                            ImagePickerTarget.RECIPE_IMAGE -> pendingImageUris.add(uri)
+                            ImagePickerTarget.STEP_IMAGE -> {
+                                if (selectedStepIndexForImage >= 0) {
+                                    pendingStepImageUris =
+                                        pendingStepImageUris + (selectedStepIndexForImage to uri)
+                                }
+                            }
+
+                            ImagePickerTarget.INGREDIENT_IMAGE -> {}
+                            null -> pendingImageUris.add(uri)
+                        }
+                    }
+                    showImagePicker = false
+                }
+
+                is Resource.Error -> {
+                    showImagePicker = false
+                }
+
+                else -> {}
+            }
+        }
+    }
+
     Scaffold(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { Text(title) }
+                title = { Text("Create Recipe") }
             )
         }
     ) { paddingValues ->
-        if (uiState.isLoading) {
-            CircularProgressIndicator(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .navigationBarsPadding()
+        ) {
+            StepProgressIndicator(
+                modifier = Modifier,
+                currentStep = currentStep,
+                totalSteps = steps.size,
+                stepTitles = steps.map { it.title }
             )
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-                    .padding(16.dp)
-                    .verticalScroll(rememberScrollState())
-            ) {
-                // Name
-                OutlinedTextField(
-                    value = uiState.name,
-                    onValueChange = { onEvent(RecipeFormEvent.OnNameChange(it)) },
-                    label = { Text("Recipe Name") },
-                    isError = uiState.nameError != null,
-                    supportingText = uiState.nameError?.let { { Text(it) } },
-                    modifier = Modifier.fillMaxWidth()
-                )
 
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Description
-                OutlinedTextField(
-                    value = uiState.description,
-                    onValueChange = { onEvent(RecipeFormEvent.OnDescriptionChange(it)) },
-                    label = { Text("Description") },
-                    minLines = 3,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Time fields
-                TimeFields(
-                    prepTime = uiState.prepTimeMinutes,
-                    bakeTime = uiState.bakeTimeMinutes,
-                    restTime = uiState.restTimeMinutes,
-                    onPrepTimeChange = { onEvent(RecipeFormEvent.OnPrepTimeChange(it)) },
-                    onBakeTimeChange = { onEvent(RecipeFormEvent.OnBakeTimeChange(it)) },
-                    onRestTimeChange = { onEvent(RecipeFormEvent.OnRestTimeChange(it)) }
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Yield
-                OutlinedTextField(
-                    value = uiState.baseYield.toString(),
-                    onValueChange = { it.toIntOrNull()?.let { yield -> onEvent(RecipeFormEvent.OnYieldChange(yield)) } },
-                    label = { Text("Yield") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Images
-                Text(
-                    text = "Images",
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                val imageUploadState = rememberImageUploadState(
-                    images = uiState.images,
-                    onImagesChange = { /* TODO */ },
-                    onPickFromGallery = { /* TODO */ },
-                    onTakePhoto = { /* TODO */ }
-                )
-                ImageUpload(state = imageUploadState)
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Tags
-                Text(
-                    text = "Tags",
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                val tagSelectorState = com.lievito.app.feature_recipe.presentation.components.rememberTagSelectorState(
-                    availableTags = uiState.availableTags,
-                    selectedTags = uiState.selectedTags,
-                    onTagToggle = { onEvent(RecipeFormEvent.OnTagToggle(it)) }
-                )
-                TagSelector(state = tagSelectorState)
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Ingredients
-                Text(
-                    text = "Ingredients",
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                IngredientInputList(
-                    ingredients = uiState.ingredients,
-                    onIngredientsChange = { onEvent(RecipeFormEvent.OnIngredientsChange(it)) }
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Steps
-                Text(
-                    text = "Steps",
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                StepInputList(
-                    steps = uiState.steps,
-                    onStepsChange = { onEvent(RecipeFormEvent.OnStepsChange(it)) }
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Error message
-                uiState.error?.let { error ->
-                    Text(
-                        text = error,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                }
-
-                // Save button
-                Button(
-                    onClick = { onEvent(RecipeFormEvent.OnSave) },
-                    enabled = !uiState.isSaving,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    if (uiState.isSaving) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.align(Alignment.CenterVertically)
-                        )
-                    } else {
-                        Text("Save Recipe")
+            StepContent(
+                modifier = Modifier.weight(1f),
+                currentStep = currentStep,
+                uiState = uiState,
+                onEvent = onEvent,
+                onSyncIngredients = { ingredientList ->
+                    onEvent(RecipeFormEvent.OnIngredientsChange(ingredientList))
+                },
+                onIngredientsValidationChange = { valid, message ->
+                    ingredientsValid = valid
+                    ingredientsMessage = message
+                },
+                onSyncSteps = { stepList ->
+                    val stepsWithPendingImages = stepList.mapIndexed { index, step ->
+                        val pendingUri = pendingStepImageUris[index]
+                        step.copy(imageUrl = pendingUri?.toString() ?: step.imageUrl)
                     }
-                }
+                    onEvent(RecipeFormEvent.OnStepsChange(stepsWithPendingImages))
+                    onEvent(
+                        RecipeFormEvent.OnSetPendingImages(
+                            pendingImageUris.toList(),
+                            pendingStepImageUris
+                        )
+                    )
+                },
+                onStepsValidationChange = { valid, message ->
+                    stepsValid = valid
+                    stepsMessage = message
+                },
+                onPickStepImage = { stepIndex ->
+                    selectedStepIndexForImage = stepIndex
+                    imagePickerTarget = ImagePickerTarget.STEP_IMAGE
+                    showImagePicker = true
+                },
+                pendingStepImageUris = pendingStepImageUris,
+                selectedStepIndexForImage = selectedStepIndexForImage,
+                onRemovePendingStepImage = { removedIndex ->
+                    pendingStepImageUris = pendingStepImageUris
+                        .filterKeys { it != removedIndex }
+                        .mapKeys { (key, _) ->
+                            if (key > removedIndex) key - 1 else key
+                        }
+                },
+                onPickRecipeImage = {
+                    imagePickerTarget = ImagePickerTarget.RECIPE_IMAGE
+                    showImagePicker = true
+                },
+                pendingImageUris = pendingImageUris,
+                onRemoveImage = { uri -> pendingImageUris.remove(uri) }
+            )
 
-                Spacer(modifier = Modifier.height(16.dp))
-            }
+            StepNavigation(
+                modifier = Modifier,
+                currentStep = currentStep,
+                totalSteps = steps.size,
+                canProceed = when (currentStep) {
+                    RecipeFormStep.INFO.ordinal -> uiState.isValid
+                    RecipeFormStep.INGREDIENTS.ordinal -> ingredientsValid
+                    RecipeFormStep.STEPS.ordinal -> stepsValid
+                    else -> true
+                },
+                validationMessage = when (currentStep) {
+                    RecipeFormStep.INFO.ordinal -> if (!uiState.isValid) "Please enter a recipe name" else null
+                    RecipeFormStep.INGREDIENTS.ordinal -> ingredientsMessage
+                    RecipeFormStep.STEPS.ordinal -> stepsMessage
+                    else -> null
+                },
+                isSaving = uiState.isSaving,
+                onBack = {
+                    if (currentStep > 0) {
+                        currentStep--
+                    } else {
+                        onNavigateBack()
+                    }
+                },
+                onNext = {
+                    if (currentStep < steps.size - 1) {
+                        currentStep++
+                    } else {
+                        onEvent(
+                            RecipeFormEvent.OnSetPendingImages(
+                                pendingImageUris.toList(),
+                                pendingStepImageUris
+                            )
+                        )
+                        onEvent(RecipeFormEvent.OnSave)
+                    }
+                },
+                isLastStep = currentStep == steps.size - 1
+            )
         }
     }
 }
 
+enum class ImagePickerTarget {
+    RECIPE_IMAGE,
+    STEP_IMAGE,
+    INGREDIENT_IMAGE
+}
+
 @Composable
-private fun TimeFields(
-    prepTime: Int?,
-    bakeTime: Int?,
-    restTime: Int?,
-    onPrepTimeChange: (Int?) -> Unit,
-    onBakeTimeChange: (Int?) -> Unit,
-    onRestTimeChange: (Int?) -> Unit
+private fun StepContent(
+    modifier: Modifier = Modifier,
+    currentStep: Int,
+    uiState: RecipeFormUiState,
+    onEvent: (RecipeFormEvent) -> Unit,
+    onSyncIngredients: (List<Ingredient>) -> Unit,
+    onIngredientsValidationChange: (Boolean, String?) -> Unit,
+    onSyncSteps: (List<RecipeStep>) -> Unit,
+    onStepsValidationChange: (Boolean, String?) -> Unit,
+    onPickStepImage: (Int) -> Unit,
+    pendingStepImageUris: Map<Int, Uri>,
+    selectedStepIndexForImage: Int,
+    onRemovePendingStepImage: (Int) -> Unit,
+    onPickRecipeImage: () -> Unit,
+    pendingImageUris: List<Uri>,
+    onRemoveImage: (Uri) -> Unit
 ) {
-    OutlinedTextField(
-        value = prepTime?.toString() ?: "",
-        onValueChange = { onPrepTimeChange(it.toIntOrNull()) },
-        label = { Text("Prep Time (min)") },
-        modifier = Modifier.fillMaxWidth()
-    )
-    
-    Spacer(modifier = Modifier.height(8.dp))
-    
-    OutlinedTextField(
-        value = bakeTime?.toString() ?: "",
-        onValueChange = { onBakeTimeChange(it.toIntOrNull()) },
-        label = { Text("Bake Time (min)") },
-        modifier = Modifier.fillMaxWidth()
-    )
-    
-    Spacer(modifier = Modifier.height(8.dp))
-    
-    OutlinedTextField(
-        value = restTime?.toString() ?: "",
-        onValueChange = { onRestTimeChange(it.toIntOrNull()) },
-        label = { Text("Rest/Proof Time (min)") },
-        modifier = Modifier.fillMaxWidth()
-    )
+    Box(modifier = modifier) {
+        when (currentStep) {
+            RecipeFormStep.TYPE.ordinal -> TypeSelectionStep(
+                modifier = Modifier,
+                uiState = uiState,
+                onEvent = onEvent,
+                onNext = { }
+            )
+
+            RecipeFormStep.INFO.ordinal -> InfoStep(
+                modifier = Modifier,
+                uiState = uiState,
+                onEvent = onEvent
+            )
+
+            RecipeFormStep.INGREDIENTS.ordinal -> IngredientsStep(
+                modifier = Modifier,
+                uiState = uiState,
+                onEvent = onEvent,
+                onSyncToViewModel = onSyncIngredients,
+                onValidationChange = onIngredientsValidationChange
+            )
+
+            RecipeFormStep.STEPS.ordinal -> StepsStep(
+                modifier = Modifier,
+                uiState = uiState,
+                onEvent = onEvent,
+                onSyncToViewModel = onSyncSteps,
+                onValidationChange = onStepsValidationChange,
+                onPickStepImage = onPickStepImage,
+                pendingStepImageUri = pendingStepImageUris,
+                onStepImagePicked = { },
+                selectedStepIndexForImage = selectedStepIndexForImage,
+                onRemovePendingStepImage = onRemovePendingStepImage
+            )
+
+            RecipeFormStep.IMAGES.ordinal -> ImagesStep(
+                modifier = Modifier,
+                onPickImage = onPickRecipeImage,
+                pendingImageUris = pendingImageUris,
+                onRemoveImage = onRemoveImage
+            )
+
+            RecipeFormStep.PREVIEW.ordinal -> PreviewStep(
+                modifier = Modifier,
+                uiState = uiState,
+                pendingImageUris = pendingImageUris
+            )
+        }
+    }
 }

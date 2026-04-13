@@ -9,13 +9,16 @@ fun createRecipe(
     description: String? = null,
     images: List<RecipeImage> = emptyList(),
     isOfficial: Boolean = false,
+    recipeType: RecipeType = RecipeType.BREAD,
+    flourType: FlourType? = null,
     prepTimeMinutes: Int? = null,
     bakeTimeMinutes: Int? = null,
     restTimeMinutes: Int? = null,
     baseYield: Int = 1,
     ingredients: List<Ingredient> = emptyList(),
     steps: List<RecipeStep> = emptyList(),
-    tags: List<Tag> = emptyList()
+    tags: List<Tag> = emptyList(),
+    rating: Float? = null
 ): Recipe = Recipe(
     id = id,
     author = author,
@@ -23,6 +26,8 @@ fun createRecipe(
     description = description,
     images = images,
     isOfficial = isOfficial,
+    recipeType = recipeType,
+    flourType = flourType,
     prepTimeMinutes = prepTimeMinutes,
     bakeTimeMinutes = bakeTimeMinutes,
     restTimeMinutes = restTimeMinutes,
@@ -30,8 +35,9 @@ fun createRecipe(
     ingredients = ingredients,
     steps = steps,
     tags = tags,
+    rating = rating,
     createdAt = Instant.now(),
-    updatedAt = Instant.now()
+    updatedAt = Instant.now(),
 )
 
 fun createIngredient(

@@ -9,12 +9,14 @@ import com.lievito.app.feature_recipe.domain.model.Recipe
  * @property isLoading Whether recipe is being loaded
  * @property error Error message if any
  * @property currentImageIndex Currently viewed image index (for carousel)
+ * @property showDeleteConfirmation Whether to show delete confirmation dialog
  */
 data class RecipeDetailUiState(
     val recipe: Recipe? = null,
     val isLoading: Boolean = false,
     val error: String? = null,
-    val currentImageIndex: Int = 0
+    val currentImageIndex: Int = 0,
+    val showDeleteConfirmation: Boolean = false
 )
 
 /**
@@ -24,6 +26,8 @@ sealed class RecipeDetailEvent {
     data object OnBackClick : RecipeDetailEvent()
     data object OnEditClick : RecipeDetailEvent()
     data object OnDeleteClick : RecipeDetailEvent()
+    data object OnConfirmDelete : RecipeDetailEvent()
+    data object OnCancelDelete : RecipeDetailEvent()
     data object OnShareClick : RecipeDetailEvent()
     data class OnImagePageChanged(val index: Int) : RecipeDetailEvent()
     data class OnStepComplete(val stepIndex: Int) : RecipeDetailEvent()

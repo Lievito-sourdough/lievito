@@ -11,10 +11,12 @@ import com.lievito.app.feature_recipe.data.remote.dto.RecipeStepInsertDto
 import com.lievito.app.feature_recipe.data.remote.dto.RecipeTagInsertDto
 import com.lievito.app.feature_recipe.data.remote.dto.TagDto
 import com.lievito.app.feature_recipe.data.remote.dto.UserRefDto
+import com.lievito.app.feature_recipe.domain.model.FlourType
 import com.lievito.app.feature_recipe.domain.model.Ingredient
 import com.lievito.app.feature_recipe.domain.model.Recipe
 import com.lievito.app.feature_recipe.domain.model.RecipeImage
 import com.lievito.app.feature_recipe.domain.model.RecipeStep
+import com.lievito.app.feature_recipe.domain.model.RecipeType
 import com.lievito.app.feature_recipe.domain.model.Tag
 import com.lievito.app.feature_recipe.domain.model.UserRef
 import java.time.Instant
@@ -32,10 +34,13 @@ fun RecipeDto.toDomain(): Recipe = Recipe(
     description = description,
     images = images.map { it.toDomain() },
     isOfficial = isOfficial,
+    recipeType = RecipeType.valueOf(recipeType),
+    flourType = flourType?.let { FlourType.valueOf(it) },
     prepTimeMinutes = prepTimeMinutes,
     bakeTimeMinutes = bakeTimeMinutes,
     restTimeMinutes = restTimeMinutes,
     baseYield = baseYield,
+    rating = rating,
     ingredients = ingredients.map { it.toDomain() },
     steps = steps.map { it.toDomain() },
     tags = tags.map { it.toDomain() },
@@ -86,6 +91,8 @@ fun Recipe.toInsertDto(userId: String): RecipeInsertDto = RecipeInsertDto(
     name = name,
     description = description,
     isOfficial = isOfficial,
+    recipeType = recipeType.name,
+    flourType = flourType?.name,
     prepTimeMinutes = prepTimeMinutes,
     bakeTimeMinutes = bakeTimeMinutes,
     restTimeMinutes = restTimeMinutes,
@@ -98,6 +105,8 @@ fun Recipe.toUpdateDto(preserveUserId: String, preserveIsOfficial: Boolean): Rec
         name = name,
         description = description,
         isOfficial = preserveIsOfficial,
+        recipeType = recipeType.name,
+        flourType = flourType?.name,
         prepTimeMinutes = prepTimeMinutes,
         bakeTimeMinutes = bakeTimeMinutes,
         restTimeMinutes = restTimeMinutes,

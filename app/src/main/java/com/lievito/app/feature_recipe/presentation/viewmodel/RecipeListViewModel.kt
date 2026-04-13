@@ -1,16 +1,20 @@
 package com.lievito.app.feature_recipe.presentation.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lievito.app.core.domain.model.Resource
 import com.lievito.app.feature_recipe.domain.model.RecipeFilters
+import com.lievito.app.feature_recipe.domain.usecase.GetCurrentUserProfileUseCase
 import com.lievito.app.feature_recipe.domain.usecase.GetRecipesUseCase
 import com.lievito.app.feature_recipe.domain.usecase.GetTagsUseCase
 import com.lievito.app.feature_recipe.presentation.contract.RecipeListEvent
 import com.lievito.app.feature_recipe.presentation.contract.RecipeListIntent
 import com.lievito.app.feature_recipe.presentation.contract.RecipeListUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,8 +26,13 @@ import javax.inject.Inject
 @HiltViewModel
 class RecipeListViewModel @Inject constructor(
     private val getRecipesUseCase: GetRecipesUseCase,
-    private val getTagsUseCase: GetTagsUseCase
+    private val getTagsUseCase: GetTagsUseCase,
+    private val getCurrentUserProfileUseCase: GetCurrentUserProfileUseCase
 ) : ViewModel() {
+
+    companion object {
+        private const val TAG = "RecipeListViewModel"
+    }
 
     private val _uiState = MutableStateFlow(RecipeListUiState())
     val uiState: StateFlow<RecipeListUiState> = _uiState.asStateFlow()
@@ -32,10 +41,25 @@ class RecipeListViewModel @Inject constructor(
     val intent = _intent.receiveAsFlow()
 
     private var nextCursor: String? = null
+    private var currentUserId: String? = null
+    private var searchJob: Job? = null
 
     init {
+        loadCurrentUser()
         loadRecipes()
         loadTags()
+    }
+
+    private fun loadCurrentUser() {
+        viewModelScope.launch {
+            getCurrentUserProfileUseCase().collect { result ->
+                if (result is Resource.Success) {
+                    currentUserId = result.data?.userId
+                    Log.d(TAG, "Current user ID: $currentUserId")
+                    _uiState.update { it.copy(currentUserId = currentUserId) }
+                }
+            }
+        }
     }
 
     fun onEvent(event: RecipeListEvent) {
@@ -54,7 +78,7 @@ class RecipeListViewModel @Inject constructor(
 
             is RecipeListEvent.OnRefresh -> {
                 nextCursor = null
-                loadRecipes()
+                loadRecipes(isRefresh = true)
             }
 
             is RecipeListEvent.OnLoadMore -> {
@@ -62,7 +86,11 @@ class RecipeListViewModel @Inject constructor(
             }
 
             is RecipeListEvent.OnSearchQueryChange -> {
-                updateFilters(_uiState.value.filters.copy(searchQuery = event.query))
+                searchJob?.cancel()
+                searchJob = viewModelScope.launch {
+                    delay(300) // Debounce search
+                    updateFilters(_uiState.value.filters.copy(searchQuery = event.query))
+                }
             }
 
             is RecipeListEvent.OnTagToggle -> {
@@ -83,17 +111,31 @@ class RecipeListViewModel @Inject constructor(
             is RecipeListEvent.OnOfficialFilterToggle -> {
                 updateFilters(_uiState.value.filters.copy(isOfficial = event.isOfficial))
             }
+
+            is RecipeListEvent.OnRecipeTypeToggle -> {
+                updateFilters(_uiState.value.filters.copy(recipeType = event.recipeType))
+            }
         }
     }
 
-    private fun loadRecipes() {
+    fun isCurrentUserAuthor(authorId: String?): Boolean {
+        return authorId != null && authorId == currentUserId
+    }
+
+    private fun loadRecipes(isRefresh: Boolean = false) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, error = null) }
+            _uiState.update {
+                it.copy(
+                    isLoading = !isRefresh,
+                    isRefreshing = isRefresh,
+                    error = null
+                )
+            }
 
             getRecipesUseCase(_uiState.value.filters).collect { result ->
                 when (result) {
                     is Resource.Loading -> {
-                        _uiState.update { it.copy(isLoading = true) }
+                        // Already handled above
                     }
 
                     is Resource.Success -> {
@@ -102,6 +144,7 @@ class RecipeListViewModel @Inject constructor(
                             it.copy(
                                 recipes = result.data.recipes,
                                 isLoading = false,
+                                isRefreshing = false,
                                 hasMore = result.data.hasMore,
                                 error = null
                             )
@@ -112,6 +155,7 @@ class RecipeListViewModel @Inject constructor(
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
+                                isRefreshing = false,
                                 error = result.message
                             )
                         }

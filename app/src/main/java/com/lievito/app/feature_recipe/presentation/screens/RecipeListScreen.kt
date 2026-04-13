@@ -5,57 +5,136 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lievito.app.feature_recipe.domain.model.Recipe
+import com.lievito.app.feature_recipe.domain.model.RecipeFilters
+import com.lievito.app.feature_recipe.domain.model.RecipeType
+import com.lievito.app.feature_recipe.domain.model.Tag
 import com.lievito.app.feature_recipe.presentation.components.RecipeCard
-import com.lievito.app.feature_recipe.presentation.components.RecipeListEmpty
 import com.lievito.app.feature_recipe.presentation.components.RecipeListError
-import com.lievito.app.feature_recipe.presentation.components.RecipeListLoading
 import com.lievito.app.feature_recipe.presentation.components.RecipeSearchBar
 import com.lievito.app.feature_recipe.presentation.components.RecipeTagsFilter
+import com.lievito.app.feature_recipe.presentation.components.RecipeTypeFilter
 import com.lievito.app.feature_recipe.presentation.components.rememberRecipeCardState
-import com.lievito.app.feature_recipe.presentation.components.rememberRecipeSearchBarState
 import com.lievito.app.feature_recipe.presentation.components.rememberRecipeTagsFilterState
+import com.lievito.app.feature_recipe.presentation.components.rememberRecipeTypeFilterState
 import com.lievito.app.feature_recipe.presentation.contract.RecipeListEvent
 import com.lievito.app.feature_recipe.presentation.contract.RecipeListIntent
+import com.lievito.app.feature_recipe.presentation.contract.RecipeListUiState
 import com.lievito.app.feature_recipe.presentation.viewmodel.RecipeListViewModel
+import java.time.Instant
 
-/**
- * Screen for displaying a list of recipes with search and filtering.
- *
- * TODO: Implement actual design
- * - AppBar with title "Recipes"
- * - Pull-to-refresh
- *
- * @param viewModel The ViewModel for this screen
- * @param onRecipeClick Callback when a recipe is clicked
- * @param onCreateClick Callback when create button is clicked
- * @param modifier Optional modifier
- */
+private fun createPreviewRecipe(
+    id: String = "preview-id",
+    name: String = "Preview Recipe",
+    recipeType: RecipeType = RecipeType.BREAD
+): Recipe = Recipe(
+    id = id,
+    author = null,
+    name = name,
+    description = null,
+    images = emptyList(),
+    isOfficial = false,
+    recipeType = recipeType,
+    flourType = null,
+    prepTimeMinutes = null,
+    bakeTimeMinutes = null,
+    restTimeMinutes = null,
+    baseYield = 1,
+    rating = null,
+    ingredients = emptyList(),
+    steps = emptyList(),
+    tags = emptyList(),
+    createdAt = Instant.now(),
+    updatedAt = Instant.now()
+)
+
+private class RecipeListUiStateProvider :
+    androidx.compose.ui.tooling.preview.PreviewParameterProvider<RecipeListUiState> {
+    override val values: Sequence<RecipeListUiState> = sequenceOf(
+        RecipeListUiState(),
+        RecipeListUiState(isLoading = true),
+        RecipeListUiState(
+            recipes = listOf(
+                createPreviewRecipe(
+                    id = "1",
+                    name = "Sourdough Bread",
+                    recipeType = RecipeType.SOURDOUGH
+                ),
+                createPreviewRecipe(id = "2", name = "Rye Bread", recipeType = RecipeType.BREAD)
+            ),
+            filters = RecipeFilters()
+        ),
+        RecipeListUiState(error = "Failed to load recipes"),
+        RecipeListUiState(
+            recipes = listOf(
+                createPreviewRecipe(id = "1", name = "My Starter", recipeType = RecipeType.STARTER)
+            ),
+            filters = RecipeFilters(recipeType = RecipeType.STARTER),
+            availableTags = listOf(Tag("1", "Whole Grain"), Tag("2", "Sourdough"))
+        )
+    )
+}
+
+@androidx.compose.ui.tooling.preview.PreviewLightDark
+@Composable
+private fun PreviewStates(
+    @androidx.compose.ui.tooling.preview.PreviewParameter(RecipeListUiStateProvider::class) uiState: RecipeListUiState
+) {
+    com.lievito.app.core.util.Preview {
+        RecipeListScreenContent(
+            uiState = uiState,
+            onRecipeClick = {},
+            onCreateClick = {},
+            onEvent = {},
+            onEditClick = {}
+        )
+    }
+}
+
 @Composable
 fun RecipeListScreen(
-    viewModel: RecipeListViewModel,
     onRecipeClick: (String) -> Unit,
     onCreateClick: () -> Unit,
-    modifier: Modifier = Modifier
+    onEditClick: (String) -> Unit,
+    onBackClick: (() -> Unit)? = null,
+    initialRecipeType: RecipeType? = null,
+    viewModel: RecipeListViewModel = hiltViewModel()
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(initialRecipeType) {
+        initialRecipeType?.let {
+            viewModel.onEvent(RecipeListEvent.OnRecipeTypeToggle(it))
+        }
+    }
+
+    LaunchedEffect(viewModel) {
         viewModel.intent.collect { intent ->
             when (intent) {
                 is RecipeListIntent.NavigateToDetail -> onRecipeClick(intent.recipeId)
@@ -64,15 +143,44 @@ fun RecipeListScreen(
         }
     }
 
-    val searchBarState = rememberRecipeSearchBarState(
-        initialQuery = uiState.filters.searchQuery ?: "",
-        onQueryChange = { viewModel.onEvent(RecipeListEvent.OnSearchQueryChange(it)) }
+    RecipeListScreenContent(
+        uiState = uiState,
+        onRecipeClick = { viewModel.onEvent(RecipeListEvent.OnRecipeClick(it)) },
+        onCreateClick = { viewModel.onEvent(RecipeListEvent.OnCreateClick) },
+        onEvent = viewModel::onEvent,
+        onEditClick = onEditClick,
+        onBackClick = onBackClick,
+        isCurrentUserAuthor = { viewModel.isCurrentUserAuthor(it) }
     )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RecipeListScreenContent(
+    modifier: Modifier = Modifier,
+    uiState: RecipeListUiState,
+    onRecipeClick: (String) -> Unit,
+    onCreateClick: () -> Unit,
+    onEvent: (RecipeListEvent) -> Unit,
+    onEditClick: (String) -> Unit,
+    onBackClick: (() -> Unit)? = null,
+    isCurrentUserAuthor: ((String?) -> Boolean)? = null,
+) {
+    val searchQuery = uiState.filters.searchQuery ?: ""
 
     val tagsFilterState = rememberRecipeTagsFilterState(
         availableTags = uiState.availableTags,
         selectedTags = uiState.filters.tags.toSet(),
-        onTagToggle = { viewModel.onEvent(RecipeListEvent.OnTagToggle(it)) }
+        onTagToggle = { tagId ->
+            onEvent(RecipeListEvent.OnTagToggle(tagId))
+        }
+    )
+
+    val typeFilterState = rememberRecipeTypeFilterState(
+        selectedType = uiState.filters.recipeType,
+        onTypeToggle = { type ->
+            onEvent(RecipeListEvent.OnRecipeTypeToggle(type))
+        }
     )
 
     val listState = rememberLazyListState()
@@ -87,73 +195,126 @@ fun RecipeListScreen(
 
     LaunchedEffect(shouldLoadMore) {
         if (shouldLoadMore) {
-            viewModel.onEvent(RecipeListEvent.OnLoadMore)
+            onEvent(RecipeListEvent.OnLoadMore)
         }
     }
 
     Scaffold(
         modifier = modifier,
+        topBar = {
+            TopAppBar(
+                title = { Text("Recipes") },
+                navigationIcon = {
+                    if (onBackClick != null) {
+                        TextButton(onClick = onBackClick) {
+                            Text("<")
+                        }
+                    }
+                }
+            )
+        },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = { viewModel.onEvent(RecipeListEvent.OnCreateClick) }
-            ) {
-                Text("+") // TODO: Replace with Add icon
+            FloatingActionButton(onClick = onCreateClick) {
+                Text("+")
             }
         }
     ) { paddingValues ->
-        Box(
+        PullToRefreshBox(
+            isRefreshing = uiState.isRefreshing,
+            onRefresh = { onEvent(RecipeListEvent.OnRefresh) },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            when {
-                uiState.isLoading && uiState.recipes.isEmpty() -> {
-                    RecipeListLoading()
-                }
-                uiState.error != null && uiState.recipes.isEmpty() -> {
-                    RecipeListError(
-                        message = uiState.error ?: "Unknown error",
-                        onRetry = { viewModel.onEvent(RecipeListEvent.OnRefresh) }
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                item {
+                    RecipeSearchBar(
+                        query = searchQuery,
+                        onQueryChange = { onEvent(RecipeListEvent.OnSearchQueryChange(it)) },
+                        onSearch = { onEvent(RecipeListEvent.OnSearchQueryChange(searchQuery)) }
                     )
                 }
-                uiState.recipes.isEmpty() -> {
-                    RecipeListEmpty()
+
+                item {
+                    RecipeTypeFilter(state = typeFilterState)
                 }
-                else -> {
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        item {
-                            RecipeSearchBar(state = searchBarState)
-                        }
 
-                        item {
-                            RecipeTagsFilter(state = tagsFilterState)
-                        }
+                item {
+                    RecipeTagsFilter(state = tagsFilterState)
+                }
 
-                        item {
-                            Spacer(modifier = Modifier.height(8.dp))
-                        }
+                item {
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
 
-                        items(
-                            items = uiState.recipes,
-                            key = { it.id }
-                        ) { recipe ->
-                            val cardState = rememberRecipeCardState(
-                                recipe = recipe,
-                                onClick = { viewModel.onEvent(RecipeListEvent.OnRecipeClick(recipe.id)) },
-                                onFavoriteClick = { /* TODO: Toggle favorite */ }
+                if (uiState.error != null) {
+                    item {
+                        RecipeListError(
+                            message = uiState.error,
+                            onRetry = { onEvent(RecipeListEvent.OnRefresh) }
+                        )
+                    }
+                } else if (uiState.isLoading) {
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 48.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(32.dp)
                             )
-                            RecipeCard(state = cardState)
                         }
+                    }
+                } else if (uiState.recipes.isEmpty()) {
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 48.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "No recipes found",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                } else {
+                    items(
+                        items = uiState.recipes,
+                        key = { it.id }
+                    ) { recipe ->
+                        val isAuthor = isCurrentUserAuthor?.invoke(recipe.author?.userId) ?: false
+                        val cardState = rememberRecipeCardState(
+                            recipe = recipe,
+                            isCurrentUserAuthor = isAuthor,
+                            onClick = { onRecipeClick(recipe.id) },
+                            onEditClick = { onEditClick(recipe.id) },
+                            onFavoriteClick = { /* TODO: Toggle favorite */ }
+                        )
+                        RecipeCard(state = cardState)
+                    }
+                }
 
-                        if (uiState.isLoadingMore) {
-                            item {
-                                RecipeListLoading()
-                            }
+                if (uiState.isLoadingMore) {
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 16.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp)
+                            )
                         }
                     }
                 }

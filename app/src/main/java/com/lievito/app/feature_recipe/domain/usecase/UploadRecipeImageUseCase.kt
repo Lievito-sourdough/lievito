@@ -5,6 +5,8 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Log
+import androidx.core.graphics.scale
+import com.lievito.app.core.domain.model.UploadImageResult
 import com.lievito.app.feature_imagepicker.domain.model.ImageConfig
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.storage.storage
@@ -15,12 +17,7 @@ import kotlinx.coroutines.flow.flowOn
 import java.io.ByteArrayOutputStream
 import java.util.UUID
 import javax.inject.Inject
-import androidx.core.graphics.scale
 
-/**
- * Use case for uploading a recipe image to Supabase Storage.
- *
- */
 class UploadRecipeImageUseCase @Inject constructor(
     private val supabaseClient: SupabaseClient,
     private val context: Context
@@ -54,13 +51,12 @@ class UploadRecipeImageUseCase @Inject constructor(
             Log.d(TAG, "WebP image size: ${webpBytes.size} bytes")
 
             val fileName = "${recipeId ?: UUID.randomUUID()}.webp"
-            val filePath = fileName
 
-            supabaseClient.storage[BUCKET_NAME].upload(filePath, webpBytes) {
+            supabaseClient.storage[BUCKET_NAME].upload(fileName, webpBytes) {
                 upsert = true
             }
 
-            val publicUrl = supabaseClient.storage[BUCKET_NAME].publicUrl(filePath)
+            val publicUrl = supabaseClient.storage[BUCKET_NAME].publicUrl(fileName)
             Log.d(TAG, "Uploaded to: $publicUrl")
 
             resizedBitmap.recycle()
@@ -75,9 +71,6 @@ class UploadRecipeImageUseCase @Inject constructor(
         }
     }.flowOn(Dispatchers.IO)
 
-    /**
-     * Resizes the given bitmap if it exceeds the maximum dimensions specified in [ImageConfig].
-     */
     private fun resizeBitmap(bitmap: Bitmap): Pair<Bitmap, Boolean> {
         val ratio = minOf(
             ImageConfig.MAX_WIDTH.toFloat() / bitmap.width,
@@ -95,23 +88,10 @@ class UploadRecipeImageUseCase @Inject constructor(
         return Pair(scaledBitmap, true)
     }
 
-    /**
-     * Converts the given bitmap to WebP bytes with quality=100.
-     */
     private fun bitmapToWebPBytes(bitmap: Bitmap): ByteArray {
         val outputStream = ByteArrayOutputStream()
         @Suppress("DEPRECATION")
         bitmap.compress(Bitmap.CompressFormat.WEBP, 100, outputStream)
         return outputStream.toByteArray()
     }
-}
-
-/**
- * Sealed class representing the result of an image upload.
- * // TODO: shouldnt live here relaly
- */
-sealed class UploadImageResult {
-    object Loading : UploadImageResult()
-    data class Success(val url: String) : UploadImageResult()
-    data class Error(val message: String) : UploadImageResult()
 }
