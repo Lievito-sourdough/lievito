@@ -12,9 +12,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -23,11 +28,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.lievito.app.feature_recipe.domain.model.Recipe
+import com.lievito.app.feature_recipe.domain.model.RecipeImage
 import com.lievito.app.feature_recipe.domain.model.RecipeStep
 import com.lievito.app.feature_recipe.presentation.contract.RecipeFormUiState
 import java.time.Instant
@@ -51,7 +58,7 @@ fun PreviewStep(
             flourType = uiState.flourType,
             prepTimeMinutes = uiState.calculatedPrepTime.takeIf { it > 0 },
             bakeTimeMinutes = uiState.calculatedBakeTime.takeIf { it > 0 },
-            restTimeMinutes = uiState.calculatedFermentTime.takeIf { it > 0 },
+            restTimeMinutes = uiState.calculatedRestTime.takeIf { it > 0 },
             baseYield = uiState.baseYield,
             rating = null,
             ingredients = uiState.ingredients,
@@ -176,7 +183,7 @@ fun PreviewStep(
 
         TimeChipsRow(
             prepMinutes = uiState.calculatedPrepTime.takeIf { it > 0 },
-            restMinutes = uiState.calculatedFermentTime.takeIf { it > 0 },
+            restMinutes = uiState.calculatedRestTime.takeIf { it > 0 },
             bakeMinutes = uiState.calculatedBakeTime.takeIf { it > 0 },
             totalMinutes = uiState.calculatedTotalTime
         )
@@ -339,9 +346,11 @@ fun PreviewStepItem(stepNumber: Int, step: RecipeStep) {
 @Composable
 fun ImagesStep(
     modifier: Modifier = Modifier,
+    existingImages: List<RecipeImage> = emptyList(),
+    pendingImageUris: List<Uri> = emptyList(),
     onPickImage: () -> Unit,
-    pendingImageUris: List<Uri>,
-    onRemoveImage: (Uri) -> Unit
+    onRemoveExistingImage: (RecipeImage) -> Unit = {},
+    onRemovePendingImage: (Uri) -> Unit = {}
 ) {
     Column(
         modifier = modifier
@@ -359,22 +368,110 @@ fun ImagesStep(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(16.dp))
+
+        val totalImages = existingImages.size + pendingImageUris.size
+
+        if (existingImages.isNotEmpty()) {
+            Text(
+                text = "Current photos (${existingImages.size})",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(existingImages, key = { it.id }) { image ->
+                    ImageThumbnailItem(
+                        imageUrl = image.imageUrl,
+                        isPrimary = image.isPrimary,
+                        onRemove = { onRemoveExistingImage(image) }
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+        }
 
         if (pendingImageUris.isNotEmpty()) {
             Text(
-                text = "${pendingImageUris.size} photo(s) added",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary
+                text = "New photos (${pendingImageUris.size})",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(8.dp))
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(pendingImageUris, key = { it.toString() }) { uri ->
+                    ImageThumbnailItem(
+                        imageUri = uri,
+                        isPrimary = false,
+                        onRemove = { onRemovePendingImage(uri) }
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(16.dp))
         }
 
         OutlinedButton(
             onClick = onPickImage,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(if (pendingImageUris.isEmpty()) "Add Photo" else "Add Another Photo")
+            Text(if (totalImages == 0) "Add Photo" else "Add Another Photo")
+        }
+    }
+}
+
+@Composable
+private fun ImageThumbnailItem(
+    imageUrl: String? = null,
+    imageUri: Uri? = null,
+    isPrimary: Boolean,
+    onRemove: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .size(100.dp)
+            .clip(MaterialTheme.shapes.small)
+    ) {
+        AsyncImage(
+            model = imageUri ?: imageUrl,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(6.dp)
+                .size(28.dp)
+                .background(
+                    MaterialTheme.colorScheme.errorContainer,
+                    CircleShape
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "×",
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                style = MaterialTheme.typography.titleLarge
+            )
+        }
+        if (isPrimary) {
+            Text(
+                text = "Primary",
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(6.dp)
+                    .background(
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                        MaterialTheme.shapes.small
+                    )
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
+            )
         }
     }
 }

@@ -106,7 +106,7 @@ class CreateRecipeViewModel @Inject constructor(
             }
 
             is RecipeFormEvent.OnAddImage -> {
-                // TODO: Handle image picking
+                // Image picking is handled in the screen, not the ViewModel
             }
 
             is RecipeFormEvent.OnRemoveImage -> {
@@ -199,7 +199,7 @@ class CreateRecipeViewModel @Inject constructor(
                 flourType = state.flourType,
                 prepTimeMinutes = state.calculatedPrepTime.takeIf { it > 0 },
                 bakeTimeMinutes = state.calculatedBakeTime.takeIf { it > 0 },
-                restTimeMinutes = state.calculatedFermentTime.takeIf { it > 0 },
+                restTimeMinutes = state.calculatedRestTime.takeIf { it > 0 },
                 baseYield = state.baseYield,
                 rating = null,
                 ingredients = state.ingredients,

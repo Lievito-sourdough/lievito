@@ -111,8 +111,7 @@ private fun PreviewStates(
             uiState = uiState,
             onRecipeClick = {},
             onCreateClick = {},
-            onEvent = {},
-            onEditClick = {}
+            onEvent = {}
         )
     }
 }
@@ -121,7 +120,6 @@ private fun PreviewStates(
 fun RecipeListScreen(
     onRecipeClick: (String) -> Unit,
     onCreateClick: () -> Unit,
-    onEditClick: (String) -> Unit,
     onBackClick: (() -> Unit)? = null,
     initialRecipeType: RecipeType? = null,
     viewModel: RecipeListViewModel = hiltViewModel()
@@ -148,7 +146,6 @@ fun RecipeListScreen(
         onRecipeClick = { viewModel.onEvent(RecipeListEvent.OnRecipeClick(it)) },
         onCreateClick = { viewModel.onEvent(RecipeListEvent.OnCreateClick) },
         onEvent = viewModel::onEvent,
-        onEditClick = onEditClick,
         onBackClick = onBackClick,
         isCurrentUserAuthor = { viewModel.isCurrentUserAuthor(it) }
     )
@@ -162,7 +159,6 @@ fun RecipeListScreenContent(
     onRecipeClick: (String) -> Unit,
     onCreateClick: () -> Unit,
     onEvent: (RecipeListEvent) -> Unit,
-    onEditClick: (String) -> Unit,
     onBackClick: (() -> Unit)? = null,
     isCurrentUserAuthor: ((String?) -> Boolean)? = null,
 ) {
@@ -297,7 +293,6 @@ fun RecipeListScreenContent(
                             recipe = recipe,
                             isCurrentUserAuthor = isAuthor,
                             onClick = { onRecipeClick(recipe.id) },
-                            onEditClick = { onEditClick(recipe.id) },
                             onFavoriteClick = { /* TODO: Toggle favorite */ }
                         )
                         RecipeCard(state = cardState)

@@ -2,7 +2,7 @@ package com.lievito.app.feature_recipe.domain.model
 
 enum class StepType(val displayName: String) {
     PREP("Prep"),
-    FERMENT("Ferment"),
+    REST("Rest"),
     BAKE("Bake"),
     OTHER("Other")
 }
