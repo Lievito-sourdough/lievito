@@ -1,5 +1,7 @@
 package com.lievito.app.feature_recipe.presentation.screens
 
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +26,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.lievito.app.feature_recipe.domain.model.RecipeType
 import com.lievito.app.feature_recipe.presentation.components.RecipeDetailHeader
@@ -42,8 +45,10 @@ fun RecipeDetailScreen(
     onBakeClick: (String) -> Unit,
     onBakeSourdough: ((String) -> Unit)? = null,
     onBrowseRecipes: ((RecipeType) -> Unit)? = null,
+    onShare: ((String) -> Unit)? = null,
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
 
     LaunchedEffect(Unit) {
         viewModel.intent.collect { intent ->
@@ -51,7 +56,21 @@ fun RecipeDetailScreen(
                 is RecipeDetailIntent.NavigateBack -> onBackClick()
                 is RecipeDetailIntent.NavigateToEdit -> onEditClick(intent.recipeId)
                 is RecipeDetailIntent.NavigateToAuthorProfile -> {}
-                is RecipeDetailIntent.ShareRecipe -> {}
+                is RecipeDetailIntent.ShareRecipe -> {
+                    uiState.recipe?.let { recipe ->
+                        // TODO: Update to use https://lievito.app/recipe/{id} once hosting is set up for App Links
+                        val shareUrl = "lievito://recipe/${recipe.id}"
+                        val shareText = "Check out this ${recipe.recipeType.displayName()} recipe: ${recipe.name}\n$shareUrl"
+                        val sendIntent = Intent().apply {
+                            action = Intent.ACTION_SEND
+                            putExtra(Intent.EXTRA_TEXT, shareText)
+                            type = "text/plain"
+                        }
+                        val shareIntent = Intent.createChooser(sendIntent, "Share Recipe")
+                        shareIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        context.startActivity(shareIntent)
+                    }
+                }
                 is RecipeDetailIntent.DeleteConfirmed -> onBackClick()
             }
         }
@@ -68,6 +87,14 @@ fun RecipeDetailScreen(
                     }
                 },
                 actions = {
+                    uiState.recipe?.let { recipe ->
+                        TextButton(
+                            onClick = { viewModel.onEvent(RecipeDetailEvent.OnShareClick) },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text("Share")
+                        }
+                    }
                     if (viewModel.isCurrentUserAuthor) {
                         TextButton(
                             onClick = { viewModel.onEvent(RecipeDetailEvent.OnEditClick) },

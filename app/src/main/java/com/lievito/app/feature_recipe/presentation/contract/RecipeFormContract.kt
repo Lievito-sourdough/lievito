@@ -62,8 +62,8 @@ data class RecipeFormUiState(
     val calculatedPrepTime: Int
         get() = steps.filter { it.stepType == StepType.PREP }.sumOf { it.durationMinutes ?: 0 }
 
-    val calculatedFermentTime: Int
-        get() = steps.filter { it.stepType == StepType.FERMENT }.sumOf { it.durationMinutes ?: 0 }
+    val calculatedRestTime: Int
+        get() = steps.filter { it.stepType == StepType.REST }.sumOf { it.durationMinutes ?: 0 }
 
     val calculatedBakeTime: Int
         get() = steps.filter { it.stepType == StepType.BAKE }.sumOf { it.durationMinutes ?: 0 }
