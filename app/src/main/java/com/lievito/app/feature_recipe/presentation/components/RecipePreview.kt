@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -30,9 +31,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.lievito.app.R.drawable.ic_delete
 import com.lievito.app.feature_recipe.domain.model.Recipe
 import com.lievito.app.feature_recipe.domain.model.RecipeImage
 import com.lievito.app.feature_recipe.domain.model.RecipeStep
@@ -81,7 +84,7 @@ fun PreviewStep(
             if (imageUri != null) {
                 AsyncImage(
                     model = imageUri,
-                    contentDescription = null,
+                    contentDescription = "Recipe image",
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(250.dp)
@@ -140,7 +143,7 @@ fun PreviewStep(
             if (avatarUrl != null && avatarUrl.isNotBlank()) {
                 AsyncImage(
                     model = avatarUrl,
-                    contentDescription = null,
+                    contentDescription = "Author avatar",
                     modifier = Modifier
                         .size(32.dp)
                         .clip(MaterialTheme.shapes.small)
@@ -331,7 +334,7 @@ fun PreviewStepItem(stepNumber: Int, step: RecipeStep) {
                 Spacer(modifier = Modifier.height(8.dp))
                 AsyncImage(
                     model = imageUrl,
-                    contentDescription = null,
+                    contentDescription = "Step image",
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(150.dp)
@@ -437,7 +440,7 @@ private fun ImageThumbnailItem(
     ) {
         AsyncImage(
             model = imageUri ?: imageUrl,
-            contentDescription = null,
+            contentDescription = "Recipe image",
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
         )
@@ -445,17 +448,18 @@ private fun ImageThumbnailItem(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(6.dp)
-                .size(28.dp)
+                .size(36.dp)
                 .background(
                     MaterialTheme.colorScheme.errorContainer,
                     CircleShape
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = "×",
-                color = MaterialTheme.colorScheme.onErrorContainer,
-                style = MaterialTheme.typography.titleLarge
+            Icon(
+                painter = painterResource(ic_delete),
+                contentDescription = "Remove image",
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.onErrorContainer
             )
         }
         if (isPrimary) {

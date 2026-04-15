@@ -15,10 +15,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,11 +29,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.lievito.app.R
 import com.lievito.app.feature_recipe.domain.model.Recipe
 import com.lievito.app.feature_recipe.domain.model.UserRef
+
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -48,7 +54,7 @@ fun RecipeDetailHeader(
             .padding(16.dp)
     ) {
         if (recipe.images.isNotEmpty()) {
-            val pagerState = androidx.compose.foundation.pager.rememberPagerState(
+            val pagerState = rememberPagerState(
                 initialPage = currentImageIndex,
                 pageCount = { recipe.images.size }
             )
@@ -76,18 +82,7 @@ fun RecipeDetailHeader(
                 fontWeight = FontWeight.Bold
             )
             if (recipe.isOfficial) {
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "✓ Official",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .background(
-                            MaterialTheme.colorScheme.primaryContainer,
-                            MaterialTheme.shapes.small
-                        )
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                )
+                RecipeBadge()
             }
         }
 
@@ -185,7 +180,7 @@ private fun RecipeImageCarousel(
             if (imageUri != null) {
                 AsyncImage(
                     model = imageUri,
-                    contentDescription = null,
+                    contentDescription = "Recipe image",
                     modifier = Modifier
                         .fillMaxSize()
                         .clip(MaterialTheme.shapes.medium),
@@ -230,7 +225,7 @@ private fun AuthorInfo(author: UserRef?) {
             if (a.avatarUrl != null) {
                 AsyncImage(
                     model = a.avatarUrl,
-                    contentDescription = null,
+                    contentDescription = "Author avatar",
                     modifier = Modifier
                         .size(32.dp)
                         .clip(MaterialTheme.shapes.small)

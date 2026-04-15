@@ -9,11 +9,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -29,10 +32,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.lievito.app.R.drawable.ic_delete
 import com.lievito.app.feature_recipe.domain.model.Ingredient
 import com.lievito.app.feature_recipe.domain.model.RecipeStep
 import com.lievito.app.feature_recipe.domain.model.StepType
@@ -170,8 +175,15 @@ fun IngredientCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("Ingredient", style = MaterialTheme.typography.labelMedium)
-                OutlinedButton(onClick = onRemove, modifier = Modifier.height(28.dp)) {
-                    Text("X", style = MaterialTheme.typography.labelSmall)
+                OutlinedButton(
+                    onClick = onRemove,
+                    modifier = Modifier.height(28.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(ic_delete),
+                        contentDescription = "Remove ingredient",
+                        modifier = Modifier.size(16.dp)
+                    )
                 }
             }
 
@@ -390,8 +402,15 @@ fun StepCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("Step ${stepIndex + 1}", style = MaterialTheme.typography.labelMedium)
-                OutlinedButton(onClick = onRemove, modifier = Modifier.height(28.dp)) {
-                    Text("X", style = MaterialTheme.typography.labelSmall)
+                OutlinedButton(
+                    onClick = onRemove,
+                    modifier = Modifier.height(28.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(ic_delete),
+                        contentDescription = "Remove step",
+                        modifier = Modifier.size(16.dp)
+                    )
                 }
             }
 
@@ -400,7 +419,7 @@ fun StepCard(
             if (step.imageUri != null) {
                 AsyncImage(
                     model = step.imageUri,
-                    contentDescription = null,
+                    contentDescription = "Step image",
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(150.dp)

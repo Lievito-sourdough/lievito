@@ -14,13 +14,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.lievito.app.R.drawable.ic_error
 
 @Composable
 fun RecipeListEmpty(
@@ -67,7 +71,9 @@ fun RecipeListEmpty(
 @Composable
 fun EmptyStateIllustration(
     modifier: Modifier = Modifier,
-    emoji: String,
+    emoji: String? = null,
+    iconPainter: androidx.compose.ui.graphics.painter.Painter? = null,
+    iconTint: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
     backgroundColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceVariant
 ) {
     Box(
@@ -76,10 +82,19 @@ fun EmptyStateIllustration(
             .background(backgroundColor, RoundedCornerShape(24.dp)),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = emoji,
-            style = MaterialTheme.typography.displayMedium
-        )
+        if (iconPainter != null) {
+            Icon(
+                painter = iconPainter,
+                contentDescription = null,
+                modifier = Modifier.size(56.dp),
+                tint = iconTint
+            )
+        } else if (emoji != null) {
+            Text(
+                text = emoji,
+                style = MaterialTheme.typography.displayMedium
+            )
+        }
     }
 }
 
@@ -127,7 +142,8 @@ fun RecipeListError(
             verticalArrangement = Arrangement.Center
         ) {
             EmptyStateIllustration(
-                emoji = "⚠️",
+                iconPainter = painterResource(ic_error),
+                iconTint = MaterialTheme.colorScheme.error,
                 backgroundColor = MaterialTheme.colorScheme.errorContainer
             )
             Spacer(modifier = Modifier.height(24.dp))
