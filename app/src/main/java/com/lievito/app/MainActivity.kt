@@ -74,7 +74,7 @@ class MainActivity : ComponentActivity() {
 
                     DebugOverlay(
                         onNavigateToDebugMenu = {
-                            pendingDebugRoute = Screen.DebugMenu.route
+                            pendingDebugRoute = Screen.Debug.MENU
                         }
                     )
                 }

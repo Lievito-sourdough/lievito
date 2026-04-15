@@ -1,0 +1,37 @@
+package com.lievito.app.core.presentation.navigation.routes
+
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.composable
+import com.lievito.app.core.debug.presentation.screens.DebugMenuScreen
+import com.lievito.app.core.debug.presentation.screens.ImagePickerTestScreen
+import com.lievito.app.core.presentation.navigation.Screen
+import com.lievito.app.core.presentation.navigation.components.rememberImagePickerConfig
+import com.lievito.app.feature_preferences.presentation.screen.DebugPreferenceScreen
+
+fun NavGraphBuilder.debugNavigation(navController: NavHostController) {
+    composable(Screen.Debug.MENU) {
+        DebugMenuScreen(
+            onNavigateToImagePickerTest = { navController.navigate(Screen.Debug.IMAGEPICKERTEST) },
+            onNavigateToDebugPreference = { navController.navigate(Screen.Debug.PREFERENCES) },
+            onNavigateToRecipeList = { navController.navigate(Screen.Recipe.LIST) },
+            onNavigateToHome = { navController.navigate(Screen.Home.MAIN) }
+        )
+    }
+
+    composable(Screen.Debug.IMAGEPICKERTEST) {
+        val imagePickerConfig = rememberImagePickerConfig()
+
+        ImagePickerTestScreen(
+            onNavigateBack = { navController.popBackStack() },
+            cameraState = imagePickerConfig.cameraState,
+            galleryState = imagePickerConfig.galleryState
+        )
+    }
+
+    composable(Screen.Debug.PREFERENCES) {
+        DebugPreferenceScreen(
+            onNavigateBack = { navController.popBackStack() }
+        )
+    }
+}
