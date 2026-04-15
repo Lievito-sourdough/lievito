@@ -1,0 +1,35 @@
+package com.lievito.app.core.presentation.navigation
+
+object Screen {
+    object Auth {
+        const val WELCOME = "welcome"
+        const val ABOUTYOU = "about_you"
+        const val PREFERENCES = "preferences"
+        const val LOGIN = "login"
+        const val REGISTERCREDENTIALS = "register_credentials"
+        const val REGISTERUSERNAME = "register_username"
+        const val FORGOTPASSWORD = "forgot_password"
+        const val RESETPASSWORD = "reset_password"
+        const val COMPLETEPROFILE = "complete_profile"
+    }
+
+    object Home {
+        const val MAIN = "home"
+    }
+
+    object Recipe {
+        const val LIST = "recipe_list"
+        const val CREATE = "create_recipe"
+        const val DETAIL = "recipe_detail/{recipeId}"
+        const val EDIT = "edit_recipe/{recipeId}"
+
+        fun detailRoute(recipeId: String) = "recipe_detail/$recipeId"
+        fun editRoute(recipeId: String) = "edit_recipe/$recipeId"
+    }
+
+    object Debug {
+        const val MENU = "debug_menu"
+        const val IMAGEPICKERTEST = "image_picker_test"
+        const val PREFERENCES = "debug_preference"
+    }
+}
