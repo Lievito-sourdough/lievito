@@ -15,6 +15,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -28,7 +31,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import com.lievito.app.R.drawable.ic_add
+import com.lievito.app.R.drawable.ic_arrow_back
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lievito.app.feature_recipe.domain.model.Recipe
@@ -202,8 +208,16 @@ fun RecipeListScreenContent(
                 title = { Text("Recipes") },
                 navigationIcon = {
                     if (onBackClick != null) {
-                        TextButton(onClick = onBackClick) {
-                            Text("<")
+                        IconButton(
+                            onClick = onBackClick,
+                            colors = IconButtonDefaults.filledIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.onPrimary
+                            )
+                        ) {
+                            Icon(
+                                painter = painterResource(ic_arrow_back),
+                                contentDescription = "Navigate back"
+                            )
                         }
                     }
                 }
@@ -211,7 +225,10 @@ fun RecipeListScreenContent(
         },
         floatingActionButton = {
             FloatingActionButton(onClick = onCreateClick) {
-                Text("+")
+                Icon(
+                    painter = painterResource(ic_add),
+                    contentDescription = "Create recipe"
+                )
             }
         }
     ) { paddingValues ->

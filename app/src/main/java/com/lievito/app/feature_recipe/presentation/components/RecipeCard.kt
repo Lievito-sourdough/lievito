@@ -89,7 +89,7 @@ fun RecipeCard(
                     ) { page ->
                         AsyncImage(
                             model = images[page].imageUrl,
-                            contentDescription = null,
+                            contentDescription = "Recipe image",
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(160.dp),
@@ -156,18 +156,7 @@ fun RecipeCard(
                         modifier = Modifier.weight(1f, fill = false)
                     )
                     if (recipe.isOfficial) {
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "✓ Official",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier
-                                .background(
-                                    MaterialTheme.colorScheme.primaryContainer,
-                                    RoundedCornerShape(4.dp)
-                                )
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
+                        RecipeBadge()
                     }
                 }
 
@@ -191,7 +180,7 @@ fun RecipeCard(
                         if (author.avatarUrl != null) {
                             AsyncImage(
                                 model = author.avatarUrl,
-                                contentDescription = null,
+                                contentDescription = "Author avatar",
                                 modifier = Modifier
                                     .size(24.dp)
                                     .clip(CircleShape)

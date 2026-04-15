@@ -15,13 +15,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import com.lievito.app.R.drawable.ic_arrow_back
 
 @Composable
 fun BackButton(
@@ -38,10 +42,10 @@ fun BackButton(
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = "<",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onPrimaryContainer
+        Icon(
+            painter = painterResource(ic_arrow_back),
+            contentDescription = "Navigate back",
+            tint = MaterialTheme.colorScheme.onPrimaryContainer
         )
     }
 }
@@ -121,12 +125,14 @@ fun StepNavigation(
                     .clickable(onClick = onBack)
                     .padding(horizontal = 12.dp, vertical = 8.dp)
             ) {
-                Text(
-                    text = "<",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-                Spacer(modifier = Modifier.size(4.dp))
+                if (currentStep != 0) {
+                    Icon(
+                        painter = painterResource(ic_arrow_back),
+                        contentDescription = "Go back",
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    Spacer(modifier = Modifier.size(4.dp))
+                }
                 Text(
                     text = if (currentStep == 0) "Cancel" else "Back",
                     style = MaterialTheme.typography.bodyMedium,

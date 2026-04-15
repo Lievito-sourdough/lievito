@@ -34,17 +34,17 @@ class GetCurrentUserProfileUseCase @Inject constructor(
             val profile = supabaseClient.postgrest["profiles"]
                 .select()
                 .decodeList<ProfileData>()
-                .find { it.user_id == userId }
+                .find { it.userId == userId }
 
             if (profile != null) {
                 val userRef = UserRef(
-                    userId = profile.user_id,
+                    userId = profile.userId,
                     username = profile.username,
-                    displayName = profile.display_name,
-                    avatarUrl = profile.profile_picture
+                    displayName = profile.displayName,
+                    avatarUrl = profile.profilePicture
                 )
                 Log.d(TAG, "Profile found: ${userRef.displayName}")
-                Log.d(TAG, "Avatar URL: ${profile.profile_picture}")
+                Log.d(TAG, "Avatar URL: ${profile.profilePicture}")
                 emit(Resource.Success(userRef))
             } else {
                 Log.d(TAG, "Profile not found")
