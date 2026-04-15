@@ -101,7 +101,7 @@ fun RecipeStepList(
                             Spacer(modifier = Modifier.height(8.dp))
                             AsyncImage(
                                 model = imageUrl,
-                                contentDescription = null,
+                                contentDescription = "Step image",
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(150.dp)

@@ -5,11 +5,14 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class ProfileData(
-    val user_id: String,
+    @SerialName("user_id")
+    val userId: String,
+    @SerialName("username")
     val username: String,
-    val display_name: String,
+    @SerialName("display_name")
+    val displayName: String,
     @SerialName("profile_picture")
-    val profile_picture: String? = null
+    val profilePicture: String? = null
 )
 
 sealed class UploadImageResult {
