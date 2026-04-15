@@ -124,15 +124,18 @@ fun CreateRecipeScreenContent(
                                             pendingStepImageUris + (selectedStepIndexForImage to uri)
                                     }
                                 }
+
                                 ImagePickerTarget.INGREDIENT_IMAGE -> {}
                                 null -> pendingImageUris.add(uri)
                             }
                         }
                         showImagePicker = false
                     }
+
                     is Resource.Error -> {
                         showImagePicker = false
                     }
+
                     else -> {}
                 }
             }
@@ -144,25 +147,48 @@ fun CreateRecipeScreenContent(
             galleryState.flow.collect { result ->
                 when (result) {
                     is Resource.Success -> {
-                        val uri = (result.data as? ImagePickerResult.Single)?.uri
-                        if (uri != null) {
-                            when (imagePickerTarget) {
-                                ImagePickerTarget.RECIPE_IMAGE -> pendingImageUris.add(uri)
-                                ImagePickerTarget.STEP_IMAGE -> {
-                                    if (selectedStepIndexForImage >= 0) {
-                                        pendingStepImageUris =
-                                            pendingStepImageUris + (selectedStepIndexForImage to uri)
+                        when (val data = result.data) {
+                            is ImagePickerResult.Single -> {
+                                data.uri.let { uri ->
+                                    when (imagePickerTarget) {
+                                        ImagePickerTarget.RECIPE_IMAGE -> pendingImageUris.add(uri)
+                                        ImagePickerTarget.STEP_IMAGE -> {
+                                            if (selectedStepIndexForImage >= 0) {
+                                                pendingStepImageUris =
+                                                    pendingStepImageUris + (selectedStepIndexForImage to uri)
+                                            }
+                                        }
+
+                                        ImagePickerTarget.INGREDIENT_IMAGE -> {}
+                                        null -> pendingImageUris.add(uri)
                                     }
                                 }
-                                ImagePickerTarget.INGREDIENT_IMAGE -> {}
-                                null -> pendingImageUris.add(uri)
+                            }
+
+                            is ImagePickerResult.Multiple -> {
+                                data.uris.forEach { uri ->
+                                    when (imagePickerTarget) {
+                                        ImagePickerTarget.RECIPE_IMAGE -> pendingImageUris.add(uri)
+                                        ImagePickerTarget.STEP_IMAGE -> {
+                                            if (selectedStepIndexForImage >= 0) {
+                                                pendingStepImageUris =
+                                                    pendingStepImageUris + (selectedStepIndexForImage to uri)
+                                            }
+                                        }
+
+                                        ImagePickerTarget.INGREDIENT_IMAGE -> {}
+                                        null -> pendingImageUris.add(uri)
+                                    }
+                                }
                             }
                         }
                         showImagePicker = false
                     }
+
                     is Resource.Error -> {
                         showImagePicker = false
                     }
+
                     else -> {}
                 }
             }
@@ -345,7 +371,6 @@ private fun StepContent(
             )
 
             RecipeFormStep.IMAGES.ordinal -> {
-                val imageList = pendingImageUris
                 ImagesStep(
                     modifier = Modifier,
                     existingImages = uiState.images,
@@ -353,11 +378,8 @@ private fun StepContent(
                     onRemoveExistingImage = { image ->
                         onEvent(RecipeFormEvent.OnRemoveImage(image))
                     },
-                    pendingImageUris = imageList.toList(),
-                    onRemovePendingImage = { uri ->
-                        val mutableList = imageList as java.util.ArrayList<Uri>
-                        mutableList.remove(uri)
-                    }
+                    pendingImageUris = pendingImageUris.toList(),
+                    onRemovePendingImage = onRemoveImage
                 )
             }
 

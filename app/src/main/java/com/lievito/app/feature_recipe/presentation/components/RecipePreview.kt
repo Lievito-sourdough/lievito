@@ -2,6 +2,7 @@ package com.lievito.app.feature_recipe.presentation.components
 
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -452,13 +453,13 @@ private fun ImageThumbnailItem(
                 .background(
                     MaterialTheme.colorScheme.errorContainer,
                     CircleShape
-                ),
+                )
+                .clickable(onClick = onRemove),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 painter = painterResource(ic_delete),
                 contentDescription = "Remove image",
-                modifier = Modifier.size(20.dp),
                 tint = MaterialTheme.colorScheme.onErrorContainer
             )
         }
