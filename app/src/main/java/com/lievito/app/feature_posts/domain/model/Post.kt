@@ -9,7 +9,8 @@ data class Post(
     val author: User,
     val commentsCount: Int,
     val likesCount: Int,
-    val images: List<String>
+    val images: List<String>,
+    val isLikedByMe: Boolean = false,
 )
 
 data class DetailedPost(

@@ -17,8 +17,8 @@ class PostTestViewModel @Inject constructor(
     private val getPostsUseCase: GetPostsUseCase,
     private val getDetailedPostUseCase: GetDetailedPostUseCase,
     private val getRepliesUseCase: GetRepliesUseCase,
-    private val createCommentUseCase: CreateCommentUseCase,
-    private val createReplyUseCase: CreateReplyUseCase,
+    private val upsertCommentUseCase: UpsertCommentUseCase,
+    private val upsertReplyUseCase: UpsertReplyUseCase,
     private val likePostUseCase: LikePostUseCase,
     private val likeCommentUseCase: LikeCommentUseCase
 ) : ViewModel() {
@@ -89,7 +89,7 @@ class PostTestViewModel @Inject constructor(
     fun createComment(postId: String, content: String) {
         viewModelScope.launch {
             try {
-                createCommentUseCase(postId, content)
+                upsertCommentUseCase(postId, content)
                 fetchComments(postId) // Refresh
             } catch (e: Exception) {
                 _state.value = _state.value.copy(error = e.localizedMessage)
@@ -105,7 +105,7 @@ class PostTestViewModel @Inject constructor(
                 
                 val postId = parentComment?.postId ?: return@launch
                 
-                createReplyUseCase(commentId, postId, content)
+                upsertReplyUseCase(commentId, postId, content)
                 fetchReplies(commentId) // Refresh
             } catch (e: Exception) {
                 _state.value = _state.value.copy(error = e.localizedMessage)

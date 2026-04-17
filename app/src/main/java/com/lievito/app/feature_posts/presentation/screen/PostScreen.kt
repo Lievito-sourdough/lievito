@@ -9,45 +9,38 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.lievito.app.R
 import com.lievito.app.core.presentation.theme.LievitoTheme
 import com.lievito.app.feature_posts.domain.model.Post
 import com.lievito.app.feature_posts.domain.model.User
 import com.lievito.app.feature_posts.presentation.component.CommentSheet
 import com.lievito.app.feature_posts.presentation.component.SocialPost
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import com.lievito.app.feature_posts.presentation.viewmodel.PostSortOrder
 import com.lievito.app.feature_posts.presentation.viewmodel.PostUiState
 import com.lievito.app.feature_posts.presentation.viewmodel.PostViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PostScreen(
-    viewModel: PostViewModel = hiltViewModel()
+    viewModel: PostViewModel = hiltViewModel(),
+    onNewPostClick: () -> Unit,
+    onEditPostClick: (postId: String) -> Unit,
+    refreshTrigger: Boolean = false,
+    onRefreshHandled: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val pullToRefreshState = rememberPullToRefreshState()
 
-    PostScreenContent(
-        uiState = uiState,
-        onLikePost = viewModel::likePost,
-        onCommentClick = viewModel::selectPost,
-        onDismissComments = { viewModel.selectPost(null) },
-        onLikeComment = viewModel::likeComment,
-        onToggleReplies = viewModel::toggleReplies,
-        onReplyClick = viewModel::setReplyingTo,
-        onSendComment = viewModel::submitCommentOrReply
-    )
-}
+    LaunchedEffect(refreshTrigger) {
+        if (refreshTrigger) {
+            viewModel.fetchPosts()
+            onRefreshHandled()
+        }
+    }
 
-@Composable
-fun PostScreenContent(
-    uiState: PostUiState,
-    onLikePost: (String) -> Unit,
-    onCommentClick: (Post) -> Unit,
-    onDismissComments: () -> Unit,
-    onLikeComment: (String) -> Unit,
-    onToggleReplies: (String) -> Unit,
-    onReplyClick: (com.lievito.app.feature_posts.domain.model.Comment?) -> Unit,
-    onSendComment: (String) -> Unit
-) {
     Scaffold(
         bottomBar = {
             NavigationBar {
@@ -78,15 +71,53 @@ fun PostScreenContent(
             }
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { /* TODO */ }) {
+            FloatingActionButton(onClick = onNewPostClick) {
                 Text("+", style = MaterialTheme.typography.headlineSmall)
             }
         }
     ) { padding ->
-        LazyColumn(
+        PullToRefreshBox(
+            isRefreshing = uiState.isLoading,
+            onRefresh = {
+                viewModel.fetchPosts()
+            },
+            state = pullToRefreshState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+        ) {
+            PostScreenContent(
+                uiState = uiState,
+                onLikePost = viewModel::toggleLikePost,
+                onCommentClick = viewModel::selectPost,
+                onDismissComments = { viewModel.selectPost(null) },
+                onLikeComment = viewModel::likeComment,
+                onToggleReplies = viewModel::toggleReplies,
+                onReplyClick = viewModel::setReplyingTo,
+                onSendComment = viewModel::submitCommentOrReply,
+                onSortOrderChange = viewModel::onSortOrderChange,
+                onEditPostClick = onEditPostClick
+            )
+        }
+    }
+}
+
+@Composable
+fun PostScreenContent(
+    uiState: PostUiState,
+    onLikePost: (String) -> Unit,
+    onCommentClick: (Post) -> Unit,
+    onDismissComments: () -> Unit,
+    onLikeComment: (String) -> Unit,
+    onToggleReplies: (String) -> Unit,
+    onReplyClick: (com.lievito.app.feature_posts.domain.model.Comment?) -> Unit,
+    onSendComment: (String) -> Unit,
+    onSortOrderChange: (PostSortOrder) -> Unit = {},
+    onEditPostClick: (postId: String) -> Unit = {},
+) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize()
         ) {
             item {
                 // Filter chips/labels as seen in Figma
@@ -97,31 +128,33 @@ fun PostScreenContent(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     FilterChip(
-                        selected = true,
-                        onClick = {},
+                        selected = uiState.sortOrder == PostSortOrder.NEWEST,
+                        onClick = { onSortOrderChange(PostSortOrder.NEWEST) },
                         label = { Text("Newest") },
-                        leadingIcon = { Text("✓") }
+                        leadingIcon = if (uiState.sortOrder == PostSortOrder.NEWEST) {
+                            { Text("✓") }
+                        } else null
                     )
                     FilterChip(
-                        selected = false,
-                        enabled = false,
-                        onClick = {},
-                        label = { Text("Popular") }
-                    )
-                    FilterChip(
-                        selected = false,
-                        onClick = {},
-                        label = { Text("Follows") },
-                        leadingIcon = { Text("✓") }
+                        selected = uiState.sortOrder == PostSortOrder.POPULAR,
+                        onClick = { onSortOrderChange(PostSortOrder.POPULAR) },
+                        label = { Text("Popular") },
+                        leadingIcon = if (uiState.sortOrder == PostSortOrder.POPULAR) {
+                            { Text("✓") }
+                        } else null
                     )
                 }
             }
 
             items(uiState.posts) { post ->
+                val isOwnPost = post.author.userId == uiState.currentUserId
                 SocialPost(
                     post = post,
                     onLikeClick = { onLikePost(post.id) },
-                    onCommentClick = { onCommentClick(post) }
+                    onCommentClick = { onCommentClick(post) },
+                    onEditClick = if (isOwnPost) {
+                        { onEditPostClick(post.id) }
+                    } else null
                 )
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
             }
@@ -148,13 +181,14 @@ fun PostScreenContent(
     }
 }
 
+
 @Preview(showBackground = true)
 @Composable
 fun PostScreenPreview() {
     val mockUser = User("1", "morten", "Morten Andreas Myrstad", "")
     val mockPost = Post(
         id = "1",
-        title = "My tenth attemt at a sourdough! <3",
+        title = "My tenth attempt at a sourdough! Whap happens for long titless <3",
         content = "For the third time i have finally gotten a good sourdough and just had to share you know? This is a huge step for me and a huge step for sourdough kind....",
         createdAt = "2 weeks ago",
         updatedAt = "",

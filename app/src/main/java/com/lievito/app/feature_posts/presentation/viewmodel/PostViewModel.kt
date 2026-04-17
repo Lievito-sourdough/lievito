@@ -1,5 +1,6 @@
 package com.lievito.app.feature_posts.presentation.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lievito.app.feature_posts.domain.model.Comment
@@ -20,8 +21,14 @@ data class PostUiState(
     val selectedPost: Post? = null,
     val comments: List<CommentWithReplies> = emptyList(),
     val isCommentsLoading: Boolean = false,
-    val replyingTo: Comment? = null
+    val replyingTo: Comment? = null,
+    val currentUserId: String? = null,
+    val sortOrder: PostSortOrder = PostSortOrder.NEWEST
 )
+
+enum class PostSortOrder {
+    NEWEST, POPULAR
+}
 
 data class CommentWithReplies(
     val comment: Comment,
@@ -35,10 +42,12 @@ class PostViewModel @Inject constructor(
     private val getPostsUseCase: GetPostsUseCase,
     private val getDetailedPostUseCase: GetDetailedPostUseCase,
     private val getRepliesUseCase: GetRepliesUseCase,
-    private val createCommentUseCase: CreateCommentUseCase,
-    private val createReplyUseCase: CreateReplyUseCase,
+    private val upsertCommentUseCase: UpsertCommentUseCase,
+    private val upsertReplyUseCase: UpsertReplyUseCase,
     private val likePostUseCase: LikePostUseCase,
-    private val likeCommentUseCase: LikeCommentUseCase
+    private val unlikePostUseCase: UnlikePostUseCase,
+    private val likeCommentUseCase: LikeCommentUseCase,
+    private val unlikeCommentUseCase: UnlikeCommentUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PostUiState())
@@ -46,6 +55,18 @@ class PostViewModel @Inject constructor(
 
     init {
         fetchPosts()
+        fetchCurrentUserId()
+    }
+
+    private fun fetchCurrentUserId() {
+        viewModelScope.launch {
+            try {
+                val userId = getPostsUseCase.repository.getCurrentUserId()
+                _uiState.update { it.copy(currentUserId = userId) }
+            } catch (e: Exception) {
+                Log.e("PostViewModel", "Error fetching user id", e)
+            }
+        }
     }
 
     fun fetchPosts() {
@@ -53,11 +74,24 @@ class PostViewModel @Inject constructor(
             _uiState.update { it.copy(isLoading = true, error = null) }
             try {
                 val posts = getPostsUseCase()
-                _uiState.update { it.copy(posts = posts, isLoading = false) }
+                val sortedPosts = when (_uiState.value.sortOrder) {
+                    PostSortOrder.NEWEST -> posts.sortedByDescending { it.createdAt }
+                    PostSortOrder.POPULAR -> posts.sortedWith(
+                        compareByDescending<Post> { it.likesCount }
+                            .thenByDescending { it.createdAt }
+                    )
+                }
+                _uiState.update { it.copy(posts = sortedPosts, isLoading = false) }
             } catch (e: Exception) {
                 _uiState.update { it.copy(isLoading = false, error = e.localizedMessage) }
             }
         }
+    }
+
+    fun onSortOrderChange(sortOrder: PostSortOrder) {
+        if (_uiState.value.sortOrder == sortOrder) return
+        _uiState.update { it.copy(sortOrder = sortOrder) }
+        fetchPosts()
     }
 
     fun selectPost(post: Post?) {
@@ -81,7 +115,7 @@ class PostViewModel @Inject constructor(
                         isExpanded = existing?.isExpanded ?: false,
                         isLoadingReplies = existing?.isLoadingReplies ?: false
                     )
-                }
+                }.sortedBy { it.comment.createdAt }
                 _uiState.update { it.copy(comments = commentsWithReplies, isCommentsLoading = false) }
             } catch (e: Exception) {
                 _uiState.update { it.copy(isCommentsLoading = false, error = e.localizedMessage) }
@@ -97,7 +131,7 @@ class PostViewModel @Inject constructor(
         val commentWithReplies = currentComments[commentIndex]
         val isExpanding = !commentWithReplies.isExpanded
 
-        if (isExpanding && (commentWithReplies.replies.isEmpty() || true) && commentWithReplies.comment.repliesCount > 0) {
+        if (isExpanding && commentWithReplies.comment.repliesCount > 0) {
             // Always refresh when expanding to get latest likes/content
             fetchReplies(commentId)
         } else {
@@ -116,7 +150,7 @@ class PostViewModel @Inject constructor(
                 })
             }
             try {
-                val replies = getRepliesUseCase(commentId)
+                val replies = getRepliesUseCase(commentId).sortedBy { it.createdAt }
                 _uiState.update { state ->
                     state.copy(comments = state.comments.map { 
                         if (it.comment.id == commentId) it.copy(
@@ -139,13 +173,21 @@ class PostViewModel @Inject constructor(
         }
     }
 
-    fun likePost(postId: String) {
+    fun toggleLikePost(postId: String) {
+        val post = _uiState.value.posts.find { it.id == postId }?: _uiState.value.selectedPost
+        ?: return
+        Log.d("", "$post")
+
         viewModelScope.launch {
             try {
-                likePostUseCase(postId)
+                if (post.isLikedByMe) {
+                    unlikePostUseCase(postId)
+                } else {
+                    likePostUseCase(postId)
+                }
+
                 // Refresh specific post in list to get new like count
-                val posts = getPostsUseCase()
-                _uiState.update { it.copy(posts = posts) }
+                fetchPosts()
             } catch (e: Exception) {
                 _uiState.update { it.copy(error = e.localizedMessage) }
             }
@@ -153,9 +195,20 @@ class PostViewModel @Inject constructor(
     }
 
     fun likeComment(commentId: String) {
+        val state = _uiState.value
+
+        // Find the comment in top-level or replies
+        val comment = state.comments.map { it.comment }.find { it.id == commentId }
+            ?: state.comments.flatMap { it.replies }.find { it.id == commentId }
+            ?: return
+
         viewModelScope.launch {
             try {
-                likeCommentUseCase(commentId)
+                if (comment.isLikedByMe) {
+                    unlikeCommentUseCase(commentId)
+                } else {
+                    likeCommentUseCase(commentId)
+                }
                 val state = _uiState.value
                 
                 // If it's a top-level comment, refresh all comments (preserving state)
@@ -191,10 +244,10 @@ class PostViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 if (state.replyingTo != null) {
-                    createReplyUseCase(state.replyingTo.id, postId, content)
+                    upsertReplyUseCase(state.replyingTo.id, postId, content)
                     fetchReplies(state.replyingTo.id)
                 } else {
-                    createCommentUseCase(postId, content)
+                    upsertCommentUseCase(postId, content)
                     fetchComments(postId)
                 }
                 _uiState.update { it.copy(replyingTo = null) }

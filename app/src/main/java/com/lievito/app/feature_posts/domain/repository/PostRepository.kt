@@ -10,13 +10,22 @@ interface PostRepository {
 
     suspend fun fetchDetailedPost(postId: String): DetailedPost
 
+    suspend fun upsertPost(post: Post)
+
+    suspend fun deletePost(postId: String)
+
+    suspend fun getCurrentUserId(): String?
+
     suspend fun fetchReplies(commentId: String): List<Comment>
 
-    suspend fun createComment(postId: String, content: String)
+    suspend fun upsertComment(postId: String, content: String)
 
-    suspend fun createReply(commentId: String, postId: String, content: String)
-
+    suspend fun upsertReply(commentId: String, postId: String, content: String)
     suspend fun likePost(postId: String)
 
+    suspend fun unlikePost(postId: String)
+
     suspend fun likeComment(commentId: String)
+
+    suspend fun unlikeComment(commentId: String)
 }

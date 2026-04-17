@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class CreatePostDto(
+    val id: String? = null,
     val title: String,
     val content: String,
     @SerialName("user_id")

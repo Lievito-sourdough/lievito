@@ -2,11 +2,12 @@ package com.lievito.app.feature_posts.domain.usecase
 
 import com.lievito.app.feature_posts.domain.repository.PostRepository
 
-class CreateCommentUseCase (
+class UpsertReplyUseCase (
     private val repository: PostRepository
 ) {
     suspend operator fun invoke(
+        commentId: String,
         postId: String,
         content: String
-    ) = repository.createComment(postId, content)
+    ) = repository.upsertReply(commentId, postId, content)
 }

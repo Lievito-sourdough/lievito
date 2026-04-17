@@ -95,17 +95,24 @@ fun CommentItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (isReply) Modifier.padding(start = 40.dp) else Modifier)
+            .then(if (isReply) Modifier.padding(start = 0.dp) else Modifier)
     ) {
-        AsyncImage(
-            model = comment.author.profilePicture,
-            contentDescription = null,
-            modifier = Modifier
-                .size(if (isReply) 32.dp else 40.dp)
-                .clip(CircleShape),
-            contentScale = ContentScale.Crop,
-            placeholder = painterResource(R.drawable.ic_account_circle)
-        )
+        if (comment.author.profilePicture.isNotEmpty())
+            AsyncImage(
+                model = comment.author.profilePicture,
+                contentDescription = null,
+                modifier = Modifier
+                    .size(if (isReply) 32.dp else 40.dp)
+                    .clip(CircleShape),
+                contentScale = ContentScale.Crop,
+                placeholder = painterResource(R.drawable.ic_account_circle)
+            )
+        else
+            Icon(
+                painter = painterResource(R.drawable.ic_account_circle),
+                contentDescription = null,
+                modifier = Modifier.size(if (isReply) 32.dp else 40.dp)
+            )
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -130,8 +137,10 @@ fun CommentItem(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = { onLikeClick(comment.id) }, modifier = Modifier.size(20.dp)) {
+                    val icon = if (comment.isLikedByMe) R.drawable.ic_favorite_filled
+                        else R.drawable.ic_favorite_border
                     Icon(
-                        painter = painterResource(R.drawable.ic_favorite_border),
+                        painter = painterResource(icon),
                         contentDescription = "Like",
                         modifier = Modifier.size(16.dp)
                     )
@@ -286,7 +295,8 @@ fun CommentSheetPreview() {
         repliesCount = 0,
         likes = 3,
         parentId = "1",
-        postId = "post1"
+        postId = "post1",
+        isLikedByMe = true
     )
     
     val comments = listOf(

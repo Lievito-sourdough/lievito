@@ -11,6 +11,9 @@ import dagger.hilt.components.SingletonComponent
 import io.github.jan.supabase.SupabaseClient
 import javax.inject.Singleton
 
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
+
 @Module
 @InstallIn(SingletonComponent::class)
 object PostModule {
@@ -26,9 +29,10 @@ object PostModule {
     @Provides
     @Singleton
     fun providePostRepository(
+        @ApplicationContext context: Context,
         remoteDataSource: PostRemoteDataSource
     ): PostRepository {
-        return PostRepositoryImpl(remoteDataSource)
+        return PostRepositoryImpl(context, remoteDataSource)
     }
 
     @Provides
@@ -59,16 +63,16 @@ object PostModule {
     @Singleton
     fun provideCreateCommentUseCase(
         repository: PostRepository
-    ): CreateCommentUseCase {
-        return CreateCommentUseCase(repository)
+    ): UpsertCommentUseCase {
+        return UpsertCommentUseCase(repository)
     }
 
     @Provides
     @Singleton
     fun provideCreateReplyUseCase(
         repository: PostRepository
-    ): CreateReplyUseCase {
-        return CreateReplyUseCase(repository)
+    ): UpsertReplyUseCase {
+        return UpsertReplyUseCase(repository)
     }
 
     @Provides
@@ -81,9 +85,33 @@ object PostModule {
 
     @Provides
     @Singleton
+    fun provideUnlikeCommentUseCase(
+        repository: PostRepository
+    ): UnlikeCommentUseCase {
+        return UnlikeCommentUseCase(repository)
+    }
+
+    @Provides
+    @Singleton
     fun provideLikePostUseCase(
         repository: PostRepository
     ): LikePostUseCase {
         return LikePostUseCase(repository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideUnlikePostUseCase(
+        repository: PostRepository
+    ): UnlikePostUseCase {
+        return UnlikePostUseCase(repository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideUpsertUseCase(
+        repository: PostRepository
+    ): UpsertPostUseCase {
+        return UpsertPostUseCase(repository)
     }
 }

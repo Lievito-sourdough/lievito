@@ -9,7 +9,8 @@ data class Comment(
     val repliesCount: Int,
     val likes: Int,
     val parentId: String?,
-    val postId: String
+    val postId: String,
+    val isLikedByMe: Boolean = false,
 )
 
 data class CommentReplies(
