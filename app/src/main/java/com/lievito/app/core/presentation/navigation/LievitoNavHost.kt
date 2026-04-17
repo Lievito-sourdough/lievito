@@ -5,6 +5,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import com.lievito.app.BuildConfig
 import com.lievito.app.core.presentation.navigation.routes.authNavigation
+import com.lievito.app.core.presentation.navigation.routes.bakingNavigation
 import com.lievito.app.core.presentation.navigation.routes.debugNavigation
 import com.lievito.app.core.presentation.navigation.routes.homeNavigation
 import com.lievito.app.core.presentation.navigation.routes.recipeNavigation
@@ -34,6 +35,7 @@ fun LievitoNavHost(
         homeNavigation(navController)
         recipeNavigation(navController)
         postsNavigation(navController)
+        bakingNavigation(navController)
 
         if (BuildConfig.DEBUG) {
             debugNavigation(navController)

@@ -39,5 +39,17 @@ object Screen {
         const val MENU = "debug_menu"
         const val IMAGEPICKERTEST = "image_picker_test"
         const val PREFERENCES = "debug_preference"
+        const val BAKING = "debug_baking"
+    }
+
+    object Baking {
+        const val LIST = "baking_list"
+        const val SESSION = "baking_session/{bakingId}"
+        const val OVERVIEW = "baking_overview/{bakingId}"
+
+        fun listRoute() = "baking_list"
+        fun sessionRoute(bakingId: String) = "baking_session/$bakingId"
+        fun sessionNewRoute(recipeId: String) = "baking_session/new:$recipeId"
+        fun overviewRoute(bakingId: String) = "baking_overview/$bakingId"
     }
 }

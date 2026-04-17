@@ -73,18 +73,11 @@ fun RecipeDetailHeader(
             Spacer(modifier = Modifier.height(16.dp))
         }
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = recipe.name,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold
-            )
-            if (recipe.isOfficial) {
-                RecipeBadge()
-            }
-        }
+        Text(
+            text = recipe.name,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold
+        )
 
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -116,6 +109,9 @@ fun RecipeDetailHeader(
                         )
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 )
+            }
+            if (recipe.isOfficial) {
+                RecipeBadge()
             }
             Spacer(modifier = Modifier.weight(1f))
             recipe.rating?.let { rating ->

@@ -128,6 +128,7 @@ fun RecipeListScreen(
     onCreateClick: () -> Unit,
     onBackClick: (() -> Unit)? = null,
     initialRecipeType: RecipeType? = null,
+    onBakeClick: ((String) -> Unit)? = null,
     viewModel: RecipeListViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -153,6 +154,7 @@ fun RecipeListScreen(
         onCreateClick = { viewModel.onEvent(RecipeListEvent.OnCreateClick) },
         onEvent = viewModel::onEvent,
         onBackClick = onBackClick,
+        onBakeClick = onBakeClick,
         isCurrentUserAuthor = { viewModel.isCurrentUserAuthor(it) }
     )
 }
@@ -167,6 +169,7 @@ fun RecipeListScreenContent(
     onEvent: (RecipeListEvent) -> Unit,
     onBackClick: (() -> Unit)? = null,
     isCurrentUserAuthor: ((String?) -> Boolean)? = null,
+    onBakeClick: ((String) -> Unit)? = null,
 ) {
     val searchQuery = uiState.filters.searchQuery ?: ""
 
@@ -310,7 +313,8 @@ fun RecipeListScreenContent(
                             recipe = recipe,
                             isCurrentUserAuthor = isAuthor,
                             onClick = { onRecipeClick(recipe.id) },
-                            onFavoriteClick = { /* TODO: Toggle favorite */ }
+                            onFavoriteClick = { /* TODO: Toggle favorite */ },
+                            onBakeClick = { onBakeClick?.invoke(recipe.id) }
                         )
                         RecipeCard(state = cardState)
                     }
