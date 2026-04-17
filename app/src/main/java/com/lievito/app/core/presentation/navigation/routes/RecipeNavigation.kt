@@ -36,7 +36,10 @@ fun NavGraphBuilder.recipeNavigation(navController: NavHostController) {
             onRecipeClick = { navController.navigate(Screen.Recipe.detailRoute(it)) },
             onCreateClick = { navController.navigate(Screen.Recipe.CREATE) },
             onBackClick = { navController.popBackStack() },
-            initialRecipeType = recipeType
+            initialRecipeType = recipeType,
+            onBakeClick = { recipeId ->
+                navController.navigate(Screen.Baking.sessionNewRoute(recipeId))
+            }
         )
     }
 
@@ -74,8 +77,12 @@ fun NavGraphBuilder.recipeNavigation(navController: NavHostController) {
                 }
             },
             onEditClick = { navController.navigate(Screen.Recipe.editRoute(it)) },
-            onBakeClick = { /* TODO */ },
-            onBakeSourdough = { /* TODO */ },
+            onBakeClick = { recipeId ->
+                navController.navigate(Screen.Baking.sessionNewRoute(recipeId))
+            },
+            onBakeSourdough = { recipeId ->
+                navController.navigate(Screen.Baking.sessionNewRoute(recipeId))
+            },
             onBrowseRecipes = { type ->
                 navController.navigate("${Screen.Recipe.LIST}?recipeType=${type.name}")
             }

@@ -19,6 +19,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -40,7 +41,8 @@ data class RecipeCardState(
     val recipe: Recipe,
     val isCurrentUserAuthor: Boolean = false,
     val onClick: () -> Unit,
-    val onFavoriteClick: () -> Unit
+    val onFavoriteClick: () -> Unit,
+    val onBakeClick: () -> Unit = {}
 )
 
 @Composable
@@ -48,12 +50,14 @@ fun rememberRecipeCardState(
     recipe: Recipe,
     isCurrentUserAuthor: Boolean = false,
     onClick: () -> Unit,
-    onFavoriteClick: () -> Unit = {}
+    onFavoriteClick: () -> Unit = {},
+    onBakeClick: () -> Unit = {}
 ): RecipeCardState = RecipeCardState(
     recipe = recipe,
     isCurrentUserAuthor = isCurrentUserAuthor,
     onClick = onClick,
-    onFavoriteClick = onFavoriteClick
+    onFavoriteClick = onFavoriteClick,
+    onBakeClick = onBakeClick
 )
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -261,6 +265,12 @@ fun RecipeCard(
                     Spacer(modifier = Modifier.weight(1f))
                     recipe.rating?.let { rating ->
                         RatingStarsSmall(rating = rating)
+                    }
+                    Button(
+                        onClick = state.onBakeClick,
+                        modifier = Modifier.padding(start = 8.dp)
+                    ) {
+                        Text("Bake")
                     }
                 }
             }

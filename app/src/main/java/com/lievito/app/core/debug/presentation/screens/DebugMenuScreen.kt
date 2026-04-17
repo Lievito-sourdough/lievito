@@ -22,6 +22,8 @@ fun DebugMenuScreen(
     onNavigateToDebugPreference: () -> Unit,
     onNavigateToRecipeList: () -> Unit,
     onNavigateToHome: () -> Unit,
+    onNavigateToDebugBaking: () -> Unit,
+    onNavigateToBakingList: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -54,6 +56,14 @@ fun DebugMenuScreen(
 
         Button(onClick = onNavigateToHome) {
             Text("Back to Home")
+        }
+
+        Button(onClick = onNavigateToDebugBaking) {
+            Text("Debug Baking")
+        }
+
+        Button(onClick = onNavigateToBakingList) {
+            Text("My Baking Sessions")
         }
     }
 }

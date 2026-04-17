@@ -142,4 +142,7 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     ksp(libs.androidx.room.compiler)
     testImplementation(libs.androidx.room.testing)
+
+    // WorkManager (background timer notifications)
+    implementation(libs.androidx.work.runtime)
 }

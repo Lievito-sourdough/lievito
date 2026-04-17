@@ -3,6 +3,7 @@ package com.lievito.app.core.presentation.navigation.routes
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
+import com.lievito.app.core.debug.presentation.screens.DebugBakingScreen
 import com.lievito.app.core.debug.presentation.screens.DebugMenuScreen
 import com.lievito.app.core.debug.presentation.screens.ImagePickerTestScreen
 import com.lievito.app.core.presentation.navigation.Screen
@@ -15,7 +16,18 @@ fun NavGraphBuilder.debugNavigation(navController: NavHostController) {
             onNavigateToImagePickerTest = { navController.navigate(Screen.Debug.IMAGEPICKERTEST) },
             onNavigateToDebugPreference = { navController.navigate(Screen.Debug.PREFERENCES) },
             onNavigateToRecipeList = { navController.navigate(Screen.Recipe.LIST) },
-            onNavigateToHome = { navController.navigate(Screen.Home.MAIN) }
+            onNavigateToHome = { navController.navigate(Screen.Home.MAIN) },
+            onNavigateToDebugBaking = { navController.navigate(Screen.Debug.BAKING) },
+            onNavigateToBakingList = { navController.navigate(Screen.Baking.listRoute()) }
+        )
+    }
+
+    composable(Screen.Debug.BAKING) {
+        DebugBakingScreen(
+            onNavigateBack = { navController.popBackStack() },
+            onStartBaking = { recipeId ->
+                navController.navigate(Screen.Baking.sessionNewRoute(recipeId))
+            }
         )
     }
 
