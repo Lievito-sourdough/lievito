@@ -46,14 +46,25 @@ private class StartersUiStateProvider: PreviewParameterProvider<StartersUiState>
                     name = "Min første starter",
                     imageUrl = "",
                     lastTimeFed = System.currentTimeMillis() - (3_600_000L / 10), // Matet for 30 min siden
-                    feedInterval = 12 // timer
+                    feedInterval = 12,
+                    feedCount = 8,
+                    flourType = "Rye",
+                    defaultRatio = "1:2:2",
+                    status = "active",
+                    note = ""
+
                 ),
                 Starter(
                     id = "2",
                     name = "Min andre starter",
                     imageUrl = "",
                     lastTimeFed = System.currentTimeMillis() - (3_600_000L * 5),
-                    feedInterval = 8 // timer
+                    feedInterval = 8,
+                    feedCount = 3,
+                    flourType = "Whole wheate",
+                    defaultRatio = "1:5:5",
+                    status = "active",
+                    note = ""
                 )
             )
         )

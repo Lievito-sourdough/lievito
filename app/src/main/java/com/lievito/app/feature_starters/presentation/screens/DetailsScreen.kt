@@ -13,14 +13,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -31,6 +37,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lievito.app.core.util.Preview
 import com.lievito.app.feature_starters.presentation.viewmodels.DetailsViewModel
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +49,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.lievito.app.feature_starters.domain.model.Starter
+import com.lievito.app.feature_starters.domain.model.formatLastFed
+
 
 private class DetailsUiStateProvider: PreviewParameterProvider<DetailsUiState>{
 
@@ -50,7 +61,12 @@ private class DetailsUiStateProvider: PreviewParameterProvider<DetailsUiState>{
                 name = "Min første starter",
                 imageUrl = "",
                 lastTimeFed = System.currentTimeMillis() - (3_600_000L * 5),
-                feedInterval = 12
+                feedInterval = 12,
+                feedCount = 18,
+                flourType = "white",
+                defaultRatio = "1:1:1",
+                status = "refrigerated",
+                note = "",
             )
         )
     )
@@ -92,6 +108,7 @@ private fun DetailsScreenContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
             .imePadding()
             .padding(top = 16.dp, bottom = 34.dp, start = 16.dp, end = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -127,7 +144,7 @@ private fun DetailsScreenContent(
                     style = MaterialTheme.typography.headlineLarge
                 )
 
-                Button(onClick = onNavigateBack, shape = RoundedCornerShape(8.dp)) {
+                Button(onClick = {/*naviger til side for feeding*/ }, shape = RoundedCornerShape(8.dp)) {
                     Text(text = "Feed now")
                 }
 
@@ -139,7 +156,7 @@ private fun DetailsScreenContent(
 
                 Row(
                     modifier = Modifier
-                        .fillMaxWidth().padding(16.dp),
+                        .fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Card(
@@ -163,7 +180,7 @@ private fun DetailsScreenContent(
                                 color = MaterialTheme.colorScheme.onSecondary
                             )
                             Text(
-                                text = "1 hours ago",
+                                text = starter.formatLastFed(starter.lastTimeFed),
                                 style = MaterialTheme.typography.headlineSmall,
                                 modifier = Modifier.fillMaxWidth(),
                                 textAlign = TextAlign.Center
@@ -191,7 +208,7 @@ private fun DetailsScreenContent(
                                 color = MaterialTheme.colorScheme.onSecondary
                             )
                             Text(
-                                text = "13",
+                                text = starter.feedCount.toString(),
                                 style = MaterialTheme.typography.headlineSmall,
                                 modifier = Modifier.fillMaxWidth(),
                                 textAlign = TextAlign.Center
@@ -199,11 +216,45 @@ private fun DetailsScreenContent(
                         }
                     }
                 }
+
+                Spacer(modifier = Modifier.height(32.dp))
+
                 Text(
                     "Details", style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Left
                 )
+                Card(colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.secondary),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(150.dp))
+                {
+                    Text("Details here")
+                }
+
+                Spacer(modifier = Modifier.height(32.dp))
+
+                Text(
+                    "Notes", style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Left
+                )
+
+                var text by remember { mutableStateOf("") }
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = {text = it},
+                    label = {Text("Write here")},
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                TextButton(
+                    onClick = {/* lagre notatet*/ },
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.align(Alignment.End)
+                    ){Text("Save")}
             }
         }
     }

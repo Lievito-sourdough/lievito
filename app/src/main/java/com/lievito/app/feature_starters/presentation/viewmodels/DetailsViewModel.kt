@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import androidx.lifecycle.SavedStateHandle
+import com.lievito.app.feature_starters.data.local.entity.toEntity
+import com.lievito.app.feature_starters.domain.usecase.UpsertStarterUseCase
 
 data class DetailsUiState(
     val starter: Starter? = null,
@@ -21,6 +23,7 @@ data class DetailsUiState(
 @HiltViewModel
 class DetailsViewModel @Inject constructor(
     private val getStarterByIdUseCase: GetStarterByIdUseCase,
+    private val upsertStarterUseCase: UpsertStarterUseCase,
     savedStateHandle: SavedStateHandle
 ) : ViewModel(){
     private val _uiState = MutableStateFlow(DetailsUiState())
@@ -43,6 +46,12 @@ class DetailsViewModel @Inject constructor(
                 )
             }
         }
+    }
 
+    private fun saveNote(note: String){
+        viewModelScope.launch{
+            val updated = _uiState.value.starter?.copy(note = note) ?: return@launch
+            upsertStarterUseCase(updated.toEntity())
+        }
     }
 }

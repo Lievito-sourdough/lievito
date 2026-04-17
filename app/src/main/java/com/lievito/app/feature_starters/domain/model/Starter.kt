@@ -7,6 +7,11 @@ data class Starter(
     val imageUrl: String?,
     val lastTimeFed: Long,
     val feedInterval: Int,
+    val feedCount: Int,
+    val flourType: String,
+    val defaultRatio: String,
+    val status: String,
+    val note: String?,
 )
 
 fun Starter.feedProgress(atTime: Long): Float {
@@ -24,4 +29,19 @@ fun Starter.formatRemainingTime(atTime: Long): String{
     val minutes = (remainingMs % (1000 * 60 * 60))/(1000 * 60)
 
     return if(hours > 0) "Feed in ${hours}h ${minutes}m" else "Feed in ${minutes}m"
+}
+
+fun Starter.formatLastFed(atTime: Long): String {
+    val elapsedMs = atTime - lastTimeFed
+
+    val minutes = elapsedMs / (1000 * 60)
+    val hours = elapsedMs / (1000 * 60 * 60)
+    val days = elapsedMs / (1000 * 60 * 60 * 24)
+
+    return when {
+        minutes < 1  -> "Just now"
+        hours < 1    -> "${minutes}m ago"
+        days < 1     -> "${hours}h ago"
+        else         -> "${days}d ago"
+    }
 }
