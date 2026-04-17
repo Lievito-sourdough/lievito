@@ -1,0 +1,210 @@
+package com.lievito.app.feature_starters.presentation.screens
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.lievito.app.feature_starters.presentation.viewmodels.DetailsUiState
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lievito.app.core.util.Preview
+import com.lievito.app.feature_starters.presentation.viewmodels.DetailsViewModel
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import com.lievito.app.feature_starters.domain.model.Starter
+
+private class DetailsUiStateProvider: PreviewParameterProvider<DetailsUiState>{
+
+    private val uiStates = listOf(
+        DetailsUiState(
+            starter = Starter(
+                id = "1",
+                name = "Min første starter",
+                imageUrl = "",
+                lastTimeFed = System.currentTimeMillis() - (3_600_000L * 5),
+                feedInterval = 12
+            )
+        )
+    )
+    override val values = uiStates.asSequence()
+}
+
+@PreviewLightDark
+@Composable
+private fun PreviewStates(
+    @PreviewParameter(DetailsUiStateProvider::class) uiState: DetailsUiState
+){
+    Preview{
+        DetailsScreenContent(
+            uiState = uiState,
+            onNavigateBack = {}
+        )
+    }
+}
+
+@Composable
+fun DetailsScreen(
+    viewModel: DetailsViewModel = hiltViewModel(),
+    onNavigateBack: () -> Unit
+){
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    DetailsScreenContent(
+        uiState = uiState,
+        onNavigateBack
+    )
+}
+
+
+@Composable
+private fun DetailsScreenContent(
+    uiState: DetailsUiState,
+    onNavigateBack: () -> Unit
+){
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .imePadding()
+            .padding(top = 16.dp, bottom = 34.dp, start = 16.dp, end = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Top
+    ) {
+        if (uiState.isLoading) {
+            CircularProgressIndicator()
+        } else {
+            uiState.starter?.let { starter ->
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .aspectRatio(2f)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(MaterialTheme.colorScheme.onSurfaceVariant)
+
+                ) {
+                    AsyncImage(
+                        model = starter.imageUrl,
+                        contentDescription = starter.name,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Text(
+                    starter.name,
+                    modifier = Modifier.padding(top = 16.dp, bottom = 16.dp),
+                    style = MaterialTheme.typography.headlineLarge
+                )
+
+                Button(onClick = onNavigateBack, shape = RoundedCornerShape(8.dp)) {
+                    Text(text = "Feed now")
+                }
+
+                Text(
+                    "Stats", style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Left
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth().padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Card(
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.secondary
+                        ),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .height(100.dp)
+                            .weight(1f)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .padding(16.dp)
+                                .fillMaxSize(),
+                            verticalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "Last fed",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSecondary
+                            )
+                            Text(
+                                text = "1 hours ago",
+                                style = MaterialTheme.typography.headlineSmall,
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                    Card(
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.secondary
+                        ),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .height(100.dp)
+                            .weight(1f)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .padding(16.dp)
+                                .fillMaxSize(),
+                            verticalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "Total times fed",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSecondary
+                            )
+                            Text(
+                                text = "13",
+                                style = MaterialTheme.typography.headlineSmall,
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
+                Text(
+                    "Details", style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Left
+                )
+            }
+        }
+    }
+}
