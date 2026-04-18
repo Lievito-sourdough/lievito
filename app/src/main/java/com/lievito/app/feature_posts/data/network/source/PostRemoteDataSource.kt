@@ -99,7 +99,7 @@ class PostRemoteDataSource(
 
             val userId = getCurrentUserId() ?: return PostDto().toDomain()
 
-            val isLiked = if(userId != null) {
+            val isLiked = if(userId.isEmpty()) {
                 val likeCheck = supabase.from("post_likes")
                     .select {
                         filter {
@@ -334,6 +334,19 @@ class PostRemoteDataSource(
             Log.d("PostRemoteDataSource", "Unlike Comment Result: $result")
         } catch (e: Exception) {
             Log.e("PostRemoteDataSource", "Error unliking comment $commentId", e)
+        }
+    }
+
+    suspend fun deleteComment(commentId: String) {
+        try {
+            supabase.from("post_comments").delete {
+                filter {
+                    eq("id", commentId)
+                }
+            }
+        } catch (e: Exception) {
+            Log.e("PostRemoteDataSource", "Error deleting comment $commentId", e)
+            throw e
         }
     }
 }

@@ -1,26 +1,25 @@
 package com.lievito.app.feature_posts.presentation.component
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
-import com.lievito.app.R
-import com.lievito.app.core.util.DateUtils
 import com.lievito.app.feature_posts.domain.model.Comment
 import com.lievito.app.feature_posts.domain.model.User
 import com.lievito.app.feature_posts.presentation.viewmodel.CommentWithReplies
@@ -29,12 +28,16 @@ import com.lievito.app.feature_posts.presentation.viewmodel.CommentWithReplies
 @Composable
 fun CommentSheet(
     comments: List<CommentWithReplies>,
+    currentUserId: String?,
     onDismissRequest: () -> Unit,
     onLikeComment: (String) -> Unit,
     onToggleReplies: (String) -> Unit,
     onReplyClick: (Comment?) -> Unit,
+    onEditComment: (Comment?) -> Unit,
+    onDeleteComment: (String) -> Unit,
     onSendComment: (String) -> Unit,
     replyingTo: Comment? = null,
+    editingComment: Comment? = null,
     isLoading: Boolean = false
 ) {
     val sheetState = rememberModalBottomSheetState(
@@ -65,8 +68,11 @@ fun CommentSheet(
                         replies = commentWithReplies.replies,
                         isExpanded = commentWithReplies.isExpanded,
                         isLoadingReplies = commentWithReplies.isLoadingReplies,
+                        currentUserId = currentUserId,
                         onLikeClick = onLikeComment,
                         onReplyClick = { onReplyClick(it) },
+                        onEditClick = onEditComment,
+                        onDeleteClick = onDeleteComment,
                         onToggleReplies = onToggleReplies
                     )
                 }
@@ -75,201 +81,16 @@ fun CommentSheet(
             CommentInputArea(
                 onSendClick = onSendComment,
                 replyingTo = replyingTo,
-                onCancelReply = { onReplyClick(null) }
+                editingComment = editingComment,
+                onCancelReply = { onReplyClick(null) },
+                onCancelEdit = { onEditComment(null) }
             )
         }
     }
 }
 
-@Composable
-fun CommentItem(
-    comment: Comment,
-    replies: List<Comment>,
-    isExpanded: Boolean,
-    isLoadingReplies: Boolean,
-    onLikeClick: (String) -> Unit,
-    onReplyClick: (Comment) -> Unit,
-    onToggleReplies: (String) -> Unit,
-    isReply: Boolean = false
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(if (isReply) Modifier.padding(start = 0.dp) else Modifier)
-    ) {
-        if (comment.author.profilePicture.isNotEmpty())
-            AsyncImage(
-                model = comment.author.profilePicture,
-                contentDescription = null,
-                modifier = Modifier
-                    .size(if (isReply) 32.dp else 40.dp)
-                    .clip(CircleShape),
-                contentScale = ContentScale.Crop,
-                placeholder = painterResource(R.drawable.ic_account_circle)
-            )
-        else
-            Icon(
-                painter = painterResource(R.drawable.ic_account_circle),
-                contentDescription = null,
-                modifier = Modifier.size(if (isReply) 32.dp else 40.dp)
-            )
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = comment.author.displayName,
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = "• ${DateUtils.formatRelativeTime(comment.createdAt)}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Text(
-                text = comment.content,
-                style = MaterialTheme.typography.bodyMedium
-            )
-            
-            Row(
-                modifier = Modifier.padding(top = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = { onLikeClick(comment.id) }, modifier = Modifier.size(20.dp)) {
-                    val icon = if (comment.isLikedByMe) R.drawable.ic_favorite_filled
-                        else R.drawable.ic_favorite_border
-                    Icon(
-                        painter = painterResource(icon),
-                        contentDescription = "Like",
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-                Text(
-                    text = comment.likes.toString(),
-                    style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier.padding(start = 4.dp)
-                )
 
-                if (!isReply) {
-                    Spacer(modifier = Modifier.width(16.dp))
-                    
-                    IconButton(onClick = { onReplyClick(comment) }, modifier = Modifier.size(20.dp)) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_comment),
-                            contentDescription = "Reply",
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                    Text(
-                        text = comment.repliesCount.toString(),
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(start = 4.dp)
-                    )
-                }
-            }
 
-            if (!isReply && comment.repliesCount > 0) {
-                Text(
-                    text = if (isExpanded) "Hide replies" else "Show ${comment.repliesCount} replies",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    modifier = Modifier
-                        .padding(top = 8.dp)
-                        .clickable { onToggleReplies(comment.id) }
-                )
-            }
-
-            if (isExpanded && replies.isNotEmpty()) {
-                Column(modifier = Modifier.padding(top = 12.dp)) {
-                    replies.forEach { reply ->
-                        CommentItem(
-                            comment = reply,
-                            replies = emptyList(),
-                            isExpanded = false,
-                            isLoadingReplies = false,
-                            onLikeClick = onLikeClick,
-                            onReplyClick = { /* No nested replies from replies */ },
-                            onToggleReplies = { },
-                            isReply = true
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                    }
-                }
-            }
-            
-            if (isLoadingReplies) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(20.dp).padding(top = 8.dp),
-                    strokeWidth = 2.dp
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun CommentInputArea(
-    onSendClick: (String) -> Unit,
-    replyingTo: Comment? = null,
-    onCancelReply: () -> Unit
-) {
-    var text by remember { mutableStateOf("") }
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp)
-    ) {
-        OutlinedTextField(
-            value = text,
-            onValueChange = { text = it },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = {
-                Text(
-                    text = if (replyingTo != null) "Reply to ${replyingTo.author.displayName}..." else "Add a comment...",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            },
-            leadingIcon = if (replyingTo != null) {
-                {
-                    IconButton(onClick = onCancelReply) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_cancel),
-                            contentDescription = "Cancel reply",
-                            modifier = Modifier.size(20.dp),
-                            tint = MaterialTheme.colorScheme.error
-                        )
-                    }
-                }
-            } else null,
-            trailingIcon = {
-                IconButton(
-                    onClick = {
-                        if (text.isNotBlank()) {
-                            onSendClick(text)
-                            text = ""
-                        }
-                    },
-                    enabled = text.isNotBlank()
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_arrow_forward),
-                        contentDescription = "Send",
-                        tint = if (text.isNotBlank()) MaterialTheme.colorScheme.primary else Color.Gray
-                    )
-                }
-            },
-            shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-            )
-        )
-    }
-}
 
 @Preview(showBackground = true)
 @Composable
@@ -315,7 +136,7 @@ fun CommentSheetPreview() {
     MaterialTheme {
         Surface {
             // Since ModalBottomSheet is hard to preview, we preview the content
-            Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+            Column(modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 16.dp)) {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     items(comments) {
                         CommentItem(
@@ -323,14 +144,23 @@ fun CommentSheetPreview() {
                             replies = it.replies,
                             isExpanded = it.isExpanded,
                             isLoadingReplies = false,
-                            onLikeClick = {},
-                            onReplyClick = {},
-                            onToggleReplies = {}
+                            currentUserId = "1",
+                            onLikeClick = { _ -> },
+                            onReplyClick = { _ -> },
+                            onEditClick = { _ -> },
+                            onDeleteClick = { _ -> },
+                            onToggleReplies = { _ -> }
                         )
                     }
                 }
                 Spacer(modifier = Modifier.weight(1f))
-                CommentInputArea(onSendClick = {}, replyingTo = null, onCancelReply = {})
+                CommentInputArea(
+                    onSendClick = {},
+                    replyingTo = null,
+                    editingComment = null,
+                    onCancelReply = {},
+                    onCancelEdit = {}
+                )
             }
         }
     }

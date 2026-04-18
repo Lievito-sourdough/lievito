@@ -32,6 +32,8 @@ private val protectedRoutes = setOf(
     Screen.Recipe.LIST,
     "recipe_detail/",
     "edit_recipe/",
+    Screen.Post.FEED,
+    Screen.Post.NEW_EDIT,
     Screen.Debug.MENU,
     Screen.Debug.IMAGEPICKERTEST
 )

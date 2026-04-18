@@ -1,37 +1,59 @@
 package com.lievito.app.feature_posts.presentation.screen
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import android.util.Log
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListItemInfo
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import kotlinx.coroutines.launch
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import coil3.compose.AsyncImage
 import com.lievito.app.R
 import com.lievito.app.core.domain.model.Resource
 import com.lievito.app.core.presentation.theme.LievitoTheme
@@ -39,8 +61,12 @@ import com.lievito.app.feature_imagepicker.domain.model.ImagePickerResult
 import com.lievito.app.feature_imagepicker.presentation.components.ImagePickerDialog
 import com.lievito.app.feature_imagepicker.presentation.components.rememberCameraLauncher
 import com.lievito.app.feature_imagepicker.presentation.components.rememberGalleryLauncher
+import com.lievito.app.feature_posts.domain.model.Post
+import com.lievito.app.feature_posts.domain.model.User
+import com.lievito.app.feature_posts.presentation.component.PostImageItem
 import com.lievito.app.feature_posts.presentation.viewmodel.NewPostState
 import com.lievito.app.feature_posts.presentation.viewmodel.NewPostViewModel
+import kotlinx.coroutines.launch
 
 @Composable
 fun NewPostScreen(
@@ -48,8 +74,8 @@ fun NewPostScreen(
     onNavigateBack: (shouldRefresh: Boolean) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    var imagePickerIndex by remember { mutableStateOf<Int?>(null) }
-    var showImagePicker by remember { mutableStateOf(false) }
+    var imagePickerIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+    var showImagePicker by rememberSaveable { mutableStateOf(false) }
 
     val cameraState = rememberCameraLauncher()
     val galleryState = rememberGalleryLauncher()
@@ -63,8 +89,10 @@ fun NewPostScreen(
 
     LaunchedEffect(Unit) {
         cameraState.flow.collect { result ->
+            Log.d("NewPostScreen", "Camera result: $result")
             if (result is Resource.Success) {
                 val uri = (result.data as ImagePickerResult.Single).uri.toString()
+                Log.d("NewPostScreen", "Camera result URI: $uri")
                 val index = imagePickerIndex
                 if (index != null) {
                     viewModel.replaceImage(index, uri)
@@ -340,95 +368,22 @@ fun NewPostScreenContent(
     }
 }
 
-@Composable
-fun PostImageItem(
-    imageUrl: String,
-    onRemove: () -> Unit,
-    onEdit: () -> Unit,
-    modifier: Modifier = Modifier,
-    handleModifier: Modifier = Modifier
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .aspectRatio(1.6f)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color(0xFFD9D9D9))
-        ) {
-            if (imageUrl.isNotEmpty()) {
-                AsyncImage(
-                    model = imageUrl,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-            }
-            Row(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.errorContainer,
-                    modifier = Modifier.size(40.dp),
-                    onClick = onRemove
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_cancel),
-                            contentDescription = "Delete",
-                            tint = MaterialTheme.colorScheme.onErrorContainer,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.width(56.dp).height(40.dp),
-                    onClick = onEdit
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_comment),
-                            contentDescription = "Edit",
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.width(16.dp))
-
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.primaryContainer,
-            modifier = handleModifier.size(48.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(modifier = Modifier.width(20.dp).height(2.dp).background(MaterialTheme.colorScheme.onPrimaryContainer))
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Box(modifier = Modifier.width(20.dp).height(2.dp).background(MaterialTheme.colorScheme.onPrimaryContainer))
-                }
-            }
-        }
-    }
-}
-
 @Preview(showBackground = true)
 @Composable
 fun NewPostScreenPreview() {
     LievitoTheme {
-        NewPostScreenContent(uiState = NewPostState())
+        NewPostScreenContent(uiState = NewPostState(post = Post(
+            id = "1",
+            title = "Title",
+            content = "My first post!",
+            createdAt = "",
+            updatedAt = "",
+            author = User("hello", "ok", "ok", ""),
+            commentsCount = 0,
+            likesCount = 0,
+            images = listOf("1", "2"),
+            isLikedByMe = false,
+        ))
+        )
     }
 }

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lievito.app.feature_posts.domain.model.Comment
 import com.lievito.app.feature_posts.domain.model.Post
+import com.lievito.app.feature_posts.domain.model.User
 import com.lievito.app.feature_posts.domain.usecase.*
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +23,7 @@ data class PostUiState(
     val comments: List<CommentWithReplies> = emptyList(),
     val isCommentsLoading: Boolean = false,
     val replyingTo: Comment? = null,
+    val editingComment: Comment? = null,
     val currentUserId: String? = null,
     val sortOrder: PostSortOrder = PostSortOrder.NEWEST
 )
@@ -44,6 +46,7 @@ class PostViewModel @Inject constructor(
     private val getRepliesUseCase: GetRepliesUseCase,
     private val upsertCommentUseCase: UpsertCommentUseCase,
     private val upsertReplyUseCase: UpsertReplyUseCase,
+    private val deleteCommentUseCase: DeleteCommentUseCase,
     private val likePostUseCase: LikePostUseCase,
     private val unlikePostUseCase: UnlikePostUseCase,
     private val likeCommentUseCase: LikeCommentUseCase,
@@ -176,7 +179,6 @@ class PostViewModel @Inject constructor(
     fun toggleLikePost(postId: String) {
         val post = _uiState.value.posts.find { it.id == postId }?: _uiState.value.selectedPost
         ?: return
-        Log.d("", "$post")
 
         viewModelScope.launch {
             try {
@@ -234,7 +236,38 @@ class PostViewModel @Inject constructor(
     }
 
     fun setReplyingTo(comment: Comment?) {
-        _uiState.update { it.copy(replyingTo = comment) }
+        _uiState.update { it.copy(replyingTo = comment, editingComment = null) }
+    }
+
+    fun setEditingComment(comment: Comment?) {
+        _uiState.update { it.copy(editingComment = comment, replyingTo = null) }
+    }
+
+    fun deleteComment(commentId: String) {
+        val state = _uiState.value
+        val postId = state.selectedPost?.id ?: return
+
+        viewModelScope.launch {
+            try {
+                deleteCommentUseCase(commentId)
+                
+                // Refresh comments
+                fetchComments(postId)
+                
+                // If it was a reply, we might want to refresh replies of parent
+                // For simplicity, fetchComments(postId) might be enough if it returns the full tree
+                // But fetchComments currently doesn't fetch replies unless toggled.
+                // If we want to be precise:
+                val parent = state.comments.find { parent ->
+                    parent.replies.any { it.id == commentId }
+                }
+                if (parent != null) {
+                    fetchReplies(parent.comment.id)
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(error = e.localizedMessage) }
+            }
+        }
     }
 
     fun submitCommentOrReply(content: String) {
@@ -243,14 +276,38 @@ class PostViewModel @Inject constructor(
         
         viewModelScope.launch {
             try {
-                if (state.replyingTo != null) {
-                    upsertReplyUseCase(state.replyingTo.id, postId, content)
-                    fetchReplies(state.replyingTo.id)
+                val editingComment = state.editingComment
+                val replyingTo = state.replyingTo
+
+                val commentToUpsert = if (editingComment != null) {
+                    editingComment.copy(content = content)
                 } else {
-                    upsertCommentUseCase(postId, content)
+                    Comment(
+                        id = "",
+                        content = content,
+                        createdAt = "",
+                        updatedAt = "",
+                        author = User(
+                            userId = state.currentUserId ?: "",
+                            username = "",
+                            displayName = "",
+                            profilePicture = ""
+                        ),
+                        repliesCount = 0,
+                        likes = 0,
+                        parentId = replyingTo?.id,
+                        postId = postId
+                    )
+                }
+
+                if (commentToUpsert.parentId != null) {
+                    upsertReplyUseCase(commentToUpsert)
+                    fetchReplies(commentToUpsert.parentId)
+                } else {
+                    upsertCommentUseCase(commentToUpsert)
                     fetchComments(postId)
                 }
-                _uiState.update { it.copy(replyingTo = null) }
+                _uiState.update { it.copy(replyingTo = null, editingComment = null) }
             } catch (e: Exception) {
                 _uiState.update { it.copy(error = e.localizedMessage) }
             }

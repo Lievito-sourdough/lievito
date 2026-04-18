@@ -18,6 +18,7 @@ import com.lievito.app.feature_posts.presentation.component.CommentSheet
 import com.lievito.app.feature_posts.presentation.component.SocialPost
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import com.lievito.app.feature_posts.domain.model.Comment
 import com.lievito.app.feature_posts.presentation.viewmodel.PostSortOrder
 import com.lievito.app.feature_posts.presentation.viewmodel.PostUiState
 import com.lievito.app.feature_posts.presentation.viewmodel.PostViewModel
@@ -28,6 +29,7 @@ fun PostScreen(
     viewModel: PostViewModel = hiltViewModel(),
     onNewPostClick: () -> Unit,
     onEditPostClick: (postId: String) -> Unit,
+    onRecipesClick: () -> Unit,
     refreshTrigger: Boolean = false,
     onRefreshHandled: () -> Unit = {}
 ) {
@@ -46,20 +48,20 @@ fun PostScreen(
             NavigationBar {
                 NavigationBarItem(
                     selected = true,
-                    onClick = { },
-                    icon = { Icon(painterResource(R.drawable.ic_edit), "Feed") },
+                    onClick = {  },
+                    icon = { Icon(painterResource(R.drawable.ic_comment), "Feed") },
                     label = { Text("Feed") }
                 )
                 NavigationBarItem(
                     selected = false,
-                    onClick = { },
-                    icon = { Icon(painterResource(R.drawable.ic_visibility), "Recipes") },
+                    onClick = onRecipesClick,
+                    icon = { Icon(painterResource(R.drawable.ic_menu_book), "Recipes") },
                     label = { Text("Recipes") }
                 )
                 NavigationBarItem(
                     selected = false,
                     onClick = { },
-                    icon = { Icon(painterResource(R.drawable.ic_chevron_forward), "Starters") },
+                    icon = { Icon(painterResource(R.drawable.ic_star_outlined), "Starters") },
                     label = { Text("Starters") }
                 )
                 NavigationBarItem(
@@ -94,6 +96,8 @@ fun PostScreen(
                 onLikeComment = viewModel::likeComment,
                 onToggleReplies = viewModel::toggleReplies,
                 onReplyClick = viewModel::setReplyingTo,
+                onEditComment = viewModel::setEditingComment,
+                onDeleteComment = viewModel::deleteComment,
                 onSendComment = viewModel::submitCommentOrReply,
                 onSortOrderChange = viewModel::onSortOrderChange,
                 onEditPostClick = onEditPostClick
@@ -110,7 +114,9 @@ fun PostScreenContent(
     onDismissComments: () -> Unit,
     onLikeComment: (String) -> Unit,
     onToggleReplies: (String) -> Unit,
-    onReplyClick: (com.lievito.app.feature_posts.domain.model.Comment?) -> Unit,
+    onReplyClick: (Comment?) -> Unit,
+    onEditComment: (Comment?) -> Unit,
+    onDeleteComment: (String) -> Unit,
     onSendComment: (String) -> Unit,
     onSortOrderChange: (PostSortOrder) -> Unit = {},
     onEditPostClick: (postId: String) -> Unit = {},
@@ -156,7 +162,7 @@ fun PostScreenContent(
                         { onEditPostClick(post.id) }
                     } else null
                 )
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                Spacer(modifier = Modifier.height(16.dp))
             }
             item {
                 Spacer(
@@ -169,12 +175,16 @@ fun PostScreenContent(
         if (uiState.selectedPost != null) {
             CommentSheet(
                 comments = uiState.comments,
+                currentUserId = uiState.currentUserId,
                 onDismissRequest = onDismissComments,
                 onLikeComment = onLikeComment,
                 onToggleReplies = onToggleReplies,
                 onReplyClick = onReplyClick,
+                onEditComment = onEditComment,
+                onDeleteComment = onDeleteComment,
                 onSendComment = onSendComment,
                 replyingTo = uiState.replyingTo,
+                editingComment = uiState.editingComment,
                 isLoading = uiState.isCommentsLoading
             )
         }
@@ -207,6 +217,8 @@ fun PostScreenPreview() {
             onLikeComment = {},
             onToggleReplies = {},
             onReplyClick = {},
+            onEditComment = {},
+            onDeleteComment = {},
             onSendComment = {}
         )
     }

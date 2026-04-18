@@ -23,7 +23,7 @@ fun NavGraphBuilder.postsNavigation(navController: NavController) {
         val shouldRefresh = savedStateHandle?.get<Boolean>("refresh") ?: false
         if (shouldRefresh) {
             refreshTrigger = true
-            savedStateHandle?.remove<Boolean>("refresh")
+            savedStateHandle.remove<Boolean>("refresh")
         }
 
         PostScreen(
@@ -33,8 +33,11 @@ fun NavGraphBuilder.postsNavigation(navController: NavController) {
             onEditPostClick = { postId ->
                 navController.navigate(Screen.Post.editRoute(postId))
             },
+            onRecipesClick = {
+                navController.navigate(Screen.Recipe.LIST)
+            },
             refreshTrigger = refreshTrigger,
-            onRefreshHandled = { refreshTrigger = false }
+            onRefreshHandled = { refreshTrigger = false },
         )
     }
 

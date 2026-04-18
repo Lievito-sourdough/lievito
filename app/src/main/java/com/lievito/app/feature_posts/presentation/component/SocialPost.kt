@@ -1,17 +1,36 @@
 package com.lievito.app.feature_posts.presentation.component
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.*
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel
 import androidx.compose.material3.carousel.rememberCarouselState
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.VerticalAlignmentLine
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -32,155 +51,191 @@ fun SocialPost(
     modifier: Modifier = Modifier,
     onEditClick: ((postId: String) -> Unit)? = null,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(16.dp)
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = MaterialTheme.shapes.extraLarge,
+        modifier = modifier.padding(horizontal = 8.dp)
     ) {
-        Row(
-            modifier
-                .fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Top
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
         ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (post.author.profilePicture.isNotEmpty())
+                    AsyncImage(
+                        model = post.author.profilePicture,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape),
+                        contentScale = ContentScale.Crop,
+                        fallback = painterResource(R.drawable.ic_account_circle)
+                    )
+                else
+                    Icon(
+                        painter = painterResource(R.drawable.ic_account_circle),
+                        contentDescription = null,
+                        modifier = Modifier.size(40.dp)
+                    )
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = post.author.displayName,
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                    )
+                    Text(
+                        text = "${DateUtils.formatRelativeTime(post.createdAt)} by ${post.author.username}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (onEditClick != null) {
+                    IconButton(
+                        onClick = {
+                            onEditClick(post.id)
+                        },
+                        modifier = Modifier.size(32.dp),
+                        colors = IconButtonDefaults.filledTonalIconButtonColors()
+                    ) {
+                        Icon(
+                            painter = painterResource(
+                                R.drawable.ic_edit
+                            ),
+                            contentDescription = "edit",
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+
             Text(
                 text = post.title,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.onBackground,
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
+                    fontSize = 18.sp,
                 ),
             )
-            if (onEditClick != null) {
-                IconButton(
-                    onClick = {
-                        onEditClick(post.id)
-                    },
-                    modifier = Modifier.align(Alignment.Top).size(32.dp),
-                    colors = IconButtonDefaults.filledTonalIconButtonColors()
-                ) {
-                    Icon(
-                        painter = painterResource(
-                            R.drawable.ic_edit
+            Spacer(modifier = Modifier.height(8.dp))
+
+            var isExpanded by remember { mutableStateOf(false) }
+            var showViewMore by remember { mutableStateOf(false) }
+
+            Column {
+                Text(
+                    text = post.content,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = if (isExpanded) Int.MAX_VALUE else 3,
+                    onTextLayout = { textLayoutResult ->
+                        if (textLayoutResult.hasVisualOverflow || textLayoutResult.lineCount > 3) {
+                            showViewMore = true
+                        }
+                    }
+                )
+                if (showViewMore) {
+                    Text(
+                        text = if (isExpanded) "View less" else "View more",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold
                         ),
-                        contentDescription = "edit",
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier
+                            .clickable { isExpanded = isExpanded.not() }
+                            .padding(vertical = 4.dp)
                     )
                 }
             }
-        }
-        Spacer(modifier = Modifier.height(4.dp))
 
-        var isExpanded by remember { mutableStateOf(false) }
-        var showViewMore by remember { mutableStateOf(false) }
-
-        Column {
-            Text(
-                text = post.content,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = if (isExpanded) Int.MAX_VALUE else 3,
-                onTextLayout = { textLayoutResult ->
-                    if (textLayoutResult.hasVisualOverflow || textLayoutResult.lineCount > 3) {
-                        showViewMore = true
-                    }
-                }
-            )
-            if (showViewMore) {
-                Text(
-                    text = if (isExpanded) "View less" else "View more",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    modifier = Modifier
-                        .clickable { isExpanded = isExpanded.not() }
-                        .padding(vertical = 4.dp)
-                )
-            }
-        }
-        
-        if (post.images.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(12.dp))
-            HorizontalCenteredHeroCarousel(
-                state = rememberCarouselState { post.images.size },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(240.dp),
-                itemSpacing = 8.dp
-            ) { index ->
-                AsyncImage(
-                    model = post.images[index],
-                    contentDescription = null,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .maskClip(MaterialTheme.shapes.extraLarge),
-                    contentScale = ContentScale.Crop
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Author Info
-            if (post.author.profilePicture.isNotEmpty())
-                AsyncImage(
-                    model = post.author.profilePicture,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape),
-                    contentScale = ContentScale.Crop,
-                    fallback = painterResource(R.drawable.ic_account_circle)
-                )
-            else
-                Icon(
-                    painter = painterResource(R.drawable.ic_account_circle),
-                    contentDescription = null,
-                    modifier = Modifier.size(40.dp)
-                )
-            Spacer(modifier = Modifier.width(8.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = post.author.displayName,
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
-                )
-                Text(
-                    text = "${DateUtils.formatRelativeTime(post.createdAt)} by ${post.author.username}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            // Interactions
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onCommentClick) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_comment),
-                            contentDescription = "Comments",
-                            modifier = Modifier.size(20.dp)
+            if (post.images.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(12.dp))
+                if (post.images.size == 1) {
+                    AsyncImage(
+                        model = post.images[0],
+                        contentDescription = null,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(240.dp)
+                            .clip(MaterialTheme.shapes.extraLarge),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    HorizontalCenteredHeroCarousel(
+                        state = rememberCarouselState { post.images.size },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(240.dp),
+                        itemSpacing = 8.dp
+                    ) { index ->
+                        AsyncImage(
+                            model = post.images[index],
+                            contentDescription = null,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .maskClip(MaterialTheme.shapes.extraLarge),
+                            contentScale = ContentScale.Crop
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(text = post.commentsCount.toString(), style = MaterialTheme.typography.labelMedium)
                     }
                 }
-                
-                IconButton(onClick = onLikeClick) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        val icon = if (post.isLikedByMe) painterResource(R.drawable.ic_favorite_filled)
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.End
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    IconButton(
+                        onClick = onCommentClick,
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(),
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier.height(32.dp).widthIn(min = 48.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 8.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_comment),
+                                contentDescription = "Comments",
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(text = post.commentsCount.toString(), style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+
+                    IconButton(
+                        onClick = onLikeClick,
+                        colors = if (!post.isLikedByMe) IconButtonDefaults.filledTonalIconButtonColors() else IconButtonDefaults.filledIconButtonColors(),
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier.height(32.dp).widthIn(min = 64.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 8.dp)
+                        ) {
+                            val icon = if (post.isLikedByMe) painterResource(R.drawable.ic_favorite_filled)
                             else painterResource(R.drawable.ic_favorite_border)
-                        Icon(
-                            painter = icon,
-                            contentDescription = "Likes",
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(text = post.likesCount.toString(), style = MaterialTheme.typography.labelMedium)
+                            Icon(
+                                painter = icon,
+                                contentDescription = "Likes",
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(text = post.likesCount.toString(), style = MaterialTheme.typography.labelMedium)
+                        }
                     }
                 }
             }
@@ -206,7 +261,7 @@ fun SocialPostPreview() {
         author = mockUser,
         commentsCount = 8,
         likesCount = 44,
-        images = listOf("", "", "")
+        images = listOf()
     )
     
     MaterialTheme {

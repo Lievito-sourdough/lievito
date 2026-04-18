@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class CreateCommentDto(
+    val id: String? = null,
     @SerialName("post_id")
     val postId: String,
     @SerialName("user_id")

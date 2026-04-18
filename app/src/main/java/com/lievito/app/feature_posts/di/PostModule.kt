@@ -109,9 +109,25 @@ object PostModule {
 
     @Provides
     @Singleton
-    fun provideUpsertUseCase(
+    fun provideUpsertPostUseCase(
         repository: PostRepository
     ): UpsertPostUseCase {
         return UpsertPostUseCase(repository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideDeletePostUseCase(
+        repository: PostRepository
+    ): DeletePostUseCase {
+        return DeletePostUseCase(repository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideDeleteCommentUseCase(
+        repository: PostRepository
+    ): DeleteCommentUseCase {
+        return DeleteCommentUseCase(repository)
     }
 }

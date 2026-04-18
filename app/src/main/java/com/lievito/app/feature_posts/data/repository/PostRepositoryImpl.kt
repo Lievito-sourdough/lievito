@@ -1,18 +1,15 @@
 package com.lievito.app.feature_posts.data.repository
 
 import android.content.Context
-import android.net.Uri
+import androidx.core.net.toUri
 import com.lievito.app.feature_posts.data.mapper.toCreateDto
-import com.lievito.app.feature_posts.data.mapper.toDomain
-import com.lievito.app.feature_posts.data.mapper.toDto
-import com.lievito.app.feature_posts.data.network.dto.*
+import com.lievito.app.feature_posts.data.network.dto.CreateCommentDto
 import com.lievito.app.feature_posts.data.network.source.PostRemoteDataSource
 import com.lievito.app.feature_posts.domain.model.Comment
 import com.lievito.app.feature_posts.domain.model.DetailedPost
 import com.lievito.app.feature_posts.domain.model.Post
 import com.lievito.app.feature_posts.domain.repository.PostRepository
 import java.util.UUID
-import androidx.core.net.toUri
 
 class PostRepositoryImpl (
     private val context: Context,
@@ -77,23 +74,29 @@ class PostRepositoryImpl (
         return remoteDataSource.getReplies(commentId)
     }
 
-    override suspend fun upsertComment(postId: String, content: String) {
+    override suspend fun upsertComment(comment: Comment) {
         val userId = remoteDataSource.getCurrentUserId() ?: throw Exception("User not authenticated")
         val commentCreateDto = CreateCommentDto(
-            postId = postId,
+            id = comment.id.ifEmpty { null },
+            postId = comment.postId,
             userId = userId,
-            content = content,
+            content = comment.content,
         )
         remoteDataSource.upsertComment(commentCreateDto)
     }
 
-    override suspend fun upsertReply(commentId: String, postId: String, content: String) {
+    override suspend fun deleteComment(commentId: String) {
+        remoteDataSource.deleteComment(commentId)
+    }
+
+    override suspend fun upsertReply(reply: Comment) {
         val userId = remoteDataSource.getCurrentUserId() ?: throw Exception("User not authenticated")
         val replyCreateDto = CreateCommentDto(
-            parentId = commentId,
+            id = reply.id.ifEmpty { null },
+            parentId = reply.parentId,
             userId = userId,
-            content = content,
-            postId = postId,
+            content = reply.content,
+            postId = reply.postId,
         )
         remoteDataSource.upsertReply(replyCreateDto)
     }

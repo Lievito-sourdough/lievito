@@ -1,6 +1,5 @@
 package com.lievito.app.feature_posts.domain.repository
 
-import com.lievito.app.feature_posts.data.network.dto.CommentDto
 import com.lievito.app.feature_posts.domain.model.Comment
 import com.lievito.app.feature_posts.domain.model.DetailedPost
 import com.lievito.app.feature_posts.domain.model.Post
@@ -18,9 +17,11 @@ interface PostRepository {
 
     suspend fun fetchReplies(commentId: String): List<Comment>
 
-    suspend fun upsertComment(postId: String, content: String)
+    suspend fun upsertComment(comment: Comment)
 
-    suspend fun upsertReply(commentId: String, postId: String, content: String)
+    suspend fun deleteComment(commentId: String)
+
+    suspend fun upsertReply(reply: Comment)
     suspend fun likePost(postId: String)
 
     suspend fun unlikePost(postId: String)
