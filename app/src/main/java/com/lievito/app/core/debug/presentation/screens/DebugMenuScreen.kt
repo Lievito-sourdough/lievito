@@ -8,9 +8,16 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.lievito.app.core.domain.model.TemperatureResult
+import com.lievito.app.core.presentation.component.rememberTemperatureLauncher
+import androidx.compose.runtime.LaunchedEffect
 
 /**
  * Debug menu that shows on 5 times press on build menu.
@@ -50,6 +57,34 @@ fun DebugMenuScreen(
 
         Button(onClick = onNavigateToHome) {
             Text("Back to Home")
+        }
+
+        val temperatureLauncher = rememberTemperatureLauncher()
+        var lastTemperatureResult by remember { mutableStateOf<TemperatureResult?>(null) }
+
+        LaunchedEffect(Unit) {
+            temperatureLauncher.resultFlow.collect { result ->
+                lastTemperatureResult = result
+            }
+        }
+
+        Button(onClick = { temperatureLauncher.launch() }) {
+            Text("Temperature Dialog Test")
+        }
+
+        lastTemperatureResult?.let { result ->
+            val resultText = when (result) {
+                is TemperatureResult.Success -> "Success: ${result.temperature}°C"
+                is TemperatureResult.Battery -> "Battery (Unreliable): ${result.temperature}°C"
+                TemperatureResult.Cancelled -> "Cancelled"
+                is TemperatureResult.Error -> "Error: ${result.message}"
+                TemperatureResult.SensorNotAvailable -> "Sensor Not Available"
+            }
+            Text(
+                text = "Last Result: $resultText",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.secondary
+            )
         }
 
         Button(onClick = onNavigateToBakingList) {
