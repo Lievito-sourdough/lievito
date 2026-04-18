@@ -12,6 +12,9 @@ fun NavGraphBuilder.homeNavigation(navController: NavHostController) {
         HomeScreen(
             onNavigateToWelcome = {
                 navController.popUpToWelcome()
+            },
+            onNavigateToPosts = {
+                navController.navigate(Screen.Post.FEED)
             }
         )
     }

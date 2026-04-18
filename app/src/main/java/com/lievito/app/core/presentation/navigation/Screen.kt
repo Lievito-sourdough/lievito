@@ -27,6 +27,14 @@ object Screen {
         fun editRoute(recipeId: String) = "edit_recipe/$recipeId"
     }
 
+    object Post {
+        const val FEED = "post_feed"
+        const val NEW_EDIT = "edit_post?postId={postId}"
+
+        fun editRoute(postId: String) = "edit_post?postId=$postId"
+        fun newRoute() = "edit_post"
+    }
+
     object Debug {
         const val MENU = "debug_menu"
         const val IMAGEPICKERTEST = "image_picker_test"
