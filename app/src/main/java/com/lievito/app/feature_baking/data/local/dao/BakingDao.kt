@@ -6,6 +6,9 @@ import androidx.room.Upsert
 import com.lievito.app.feature_baking.data.local.entity.BakingEntity
 import kotlinx.coroutines.flow.Flow
 
+/**
+ * Data Access Object for the baking table.
+ */
 @Dao
 interface BakingDao {
     @Upsert

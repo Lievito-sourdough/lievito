@@ -23,6 +23,9 @@ import androidx.compose.ui.unit.dp
 import com.lievito.app.R.drawable.ic_delete
 import com.lievito.app.feature_baking.domain.model.Baking
 
+/**
+ * Composable function for displaying a baking list item.
+ */
 @Composable
 fun BakingListItem(
     baking: Baking,
@@ -58,7 +61,7 @@ fun BakingListItem(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 val stepInfo = "Step ${baking.currentStepIndex + 1}" +
-                    (if (baking.completedSteps.isNotEmpty()) " (${baking.completedSteps.size} done)" else "")
+                        (if (baking.completedSteps.isNotEmpty()) " (${baking.completedSteps.size} done)" else "")
                 Text(
                     text = if (baking.isCompleted) "Completed" else stepInfo,
                     style = MaterialTheme.typography.bodySmall,

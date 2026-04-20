@@ -44,34 +44,6 @@ fun PostScreen(
     }
 
     Scaffold(
-        bottomBar = {
-            NavigationBar {
-                NavigationBarItem(
-                    selected = true,
-                    onClick = {  },
-                    icon = { Icon(painterResource(R.drawable.ic_comment), "Feed") },
-                    label = { Text("Feed") }
-                )
-                NavigationBarItem(
-                    selected = false,
-                    onClick = onRecipesClick,
-                    icon = { Icon(painterResource(R.drawable.ic_menu_book), "Recipes") },
-                    label = { Text("Recipes") }
-                )
-                NavigationBarItem(
-                    selected = false,
-                    onClick = { },
-                    icon = { Icon(painterResource(R.drawable.ic_star_outlined), "Starters") },
-                    label = { Text("Starters") }
-                )
-                NavigationBarItem(
-                    selected = false,
-                    onClick = { },
-                    icon = { Icon(painterResource(R.drawable.ic_account_circle), "Profile") },
-                    label = { Text("Profile") }
-                )
-            }
-        },
         floatingActionButton = {
             FloatingActionButton(onClick = onNewPostClick) {
                 Text("+", style = MaterialTheme.typography.headlineSmall)

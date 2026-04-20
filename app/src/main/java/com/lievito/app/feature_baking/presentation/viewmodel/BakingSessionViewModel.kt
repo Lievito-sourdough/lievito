@@ -1,6 +1,5 @@
 package com.lievito.app.feature_baking.presentation.viewmodel
 
-import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -14,7 +13,6 @@ import com.lievito.app.feature_baking.presentation.contract.BakingSessionIntent
 import com.lievito.app.feature_baking.presentation.contract.BakingSessionUiState
 import com.lievito.app.feature_baking.presentation.timer.BakingTimerManager
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,10 +22,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/**
+ * Viewmodel for the baking session
+ */
 @HiltViewModel
 class BakingSessionViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
-    @ApplicationContext private val appContext: Context,
     private val getRecipeForBakingUseCase: GetRecipeForBakingUseCase,
     private val readBakingUseCase: ReadBakingUseCase,
     private val upsertBakingUseCase: UpsertBakingUseCase,
@@ -36,8 +36,10 @@ class BakingSessionViewModel @Inject constructor(
 
     private val rawBakingId: String = checkNotNull(savedStateHandle["bakingId"])
     private val isNew: Boolean = rawBakingId.startsWith("new:")
-    private val bakingId: String = if (isNew) java.util.UUID.randomUUID().toString() else rawBakingId
-    private val targetRecipeId: String = if (isNew) rawBakingId.removePrefix("new:") else rawBakingId
+    private val bakingId: String =
+        if (isNew) java.util.UUID.randomUUID().toString() else rawBakingId
+    private val targetRecipeId: String =
+        if (isNew) rawBakingId.removePrefix("new:") else rawBakingId
 
     private val _uiState = MutableStateFlow(BakingSessionUiState())
     val uiState: StateFlow<BakingSessionUiState> = _uiState.asStateFlow()
@@ -45,13 +47,22 @@ class BakingSessionViewModel @Inject constructor(
     private val _intent = Channel<BakingSessionIntent>(Channel.BUFFERED)
     val intent = _intent.receiveAsFlow()
 
-    val timerState: StateFlow<com.lievito.app.feature_baking.presentation.timer.TimerState>
-        get() = timerManager.timerState
-
     init {
         timerManager.setScope(viewModelScope)
         timerManager.setOnTimerComplete { }
         loadSession()
+
+        viewModelScope.launch {
+            timerManager.timerState.collect { timerState ->
+                _uiState.update {
+                    it.copy(
+                        timerSeconds = timerState.seconds,
+                        timerInitialSeconds = timerState.initialSeconds,
+                        isTimerRunning = timerState.isRunning
+                    )
+                }
+            }
+        }
     }
 
     private fun loadSession() {
@@ -81,12 +92,14 @@ class BakingSessionViewModel @Inject constructor(
                             timerManager.restoreFromTimestamp(
                                 bakingOrDefault.timerEndTimestamp,
                                 bakingOrDefault.timerStepIndex,
-                                null
+                                bakingOrDefault.timerInitialSeconds
                             )
                         }
+
                         is Resource.Error -> {
                             _uiState.update { it.copy(isLoading = false, error = result.message) }
                         }
+
                         is Resource.Loading -> {}
                     }
                 }
@@ -99,7 +112,7 @@ class BakingSessionViewModel @Inject constructor(
         timerManager.restoreFromTimestamp(
             baking.timerEndTimestamp,
             baking.timerStepIndex,
-            null
+            baking.timerInitialSeconds
         )
         timerManager.syncToStep(_uiState.value.currentStepIndex)
     }
@@ -111,19 +124,22 @@ class BakingSessionViewModel @Inject constructor(
             is BakingSessionEvent.OnResumeTimer -> timerManager.resume()
             is BakingSessionEvent.OnResetTimer -> {
                 timerManager.reset()
-                updateBakingTimer(null, null)
+                updateBakingTimer(null, null, null)
                 syncTimerToUi()
             }
+
             is BakingSessionEvent.OnNextStep -> nextStep()
             is BakingSessionEvent.OnPreviousStep -> previousStep()
             is BakingSessionEvent.OnCompleteBaking -> completeBaking()
             is BakingSessionEvent.OnViewOverview -> {
                 viewModelScope.launch { _intent.send(BakingSessionIntent.ShowOverview) }
             }
+
             is BakingSessionEvent.OnToggleStepComplete -> toggleStepComplete()
             is BakingSessionEvent.OnPortionsChanged -> updatePortions(event.portions)
             is BakingSessionEvent.OnTimerTick,
-            is BakingSessionEvent.OnTimerComplete -> {}
+            is BakingSessionEvent.OnTimerComplete -> {
+            }
         }
     }
 
@@ -135,7 +151,7 @@ class BakingSessionViewModel @Inject constructor(
 
         timerManager.start(seconds, stepIndex, recipeName, stepName)
         val endTimestamp = System.currentTimeMillis() + seconds * 1000L
-        updateBakingTimer(endTimestamp, stepIndex)
+        updateBakingTimer(endTimestamp, stepIndex, seconds)
         syncTimerToUi()
     }
 
@@ -195,7 +211,7 @@ class BakingSessionViewModel @Inject constructor(
 
     private fun persistAndSyncTimer(stepIndex: Int) {
         val timerState = timerManager.timerState.value
-        val baking = _uiState.value.baking ?: return
+        _uiState.value.baking ?: return
         val isTimerForThisStep = timerState.stepIndex == stepIndex
 
         _uiState.update {
@@ -205,19 +221,25 @@ class BakingSessionViewModel @Inject constructor(
                 isTimerRunning = if (isTimerForThisStep) timerState.isRunning else false,
                 baking = it.baking?.copy(
                     timerEndTimestamp = if (!isTimerForThisStep) null else timerState.endTimestamp,
-                    timerStepIndex = if (!isTimerForThisStep) null else stepIndex
+                    timerStepIndex = if (!isTimerForThisStep) null else stepIndex,
+                    timerInitialSeconds = if (!isTimerForThisStep) null else timerState.initialSeconds
                 )
             )
         }
         viewModelScope.launch { persistBaking() }
     }
 
-    private fun updateBakingTimer(endTimestamp: Long?, stepIndex: Int?) {
+    private fun updateBakingTimer(
+        endTimestamp: Long?,
+        stepIndex: Int?,
+        initialSeconds: Int? = null
+    ) {
         _uiState.update {
             it.copy(
                 baking = it.baking?.copy(
                     timerEndTimestamp = endTimestamp,
-                    timerStepIndex = stepIndex
+                    timerStepIndex = stepIndex,
+                    timerInitialSeconds = initialSeconds
                 )
             )
         }

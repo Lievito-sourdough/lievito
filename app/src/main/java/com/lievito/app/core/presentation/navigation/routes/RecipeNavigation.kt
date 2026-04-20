@@ -35,7 +35,6 @@ fun NavGraphBuilder.recipeNavigation(navController: NavHostController) {
             viewModel = hiltViewModel(),
             onRecipeClick = { navController.navigate(Screen.Recipe.detailRoute(it)) },
             onCreateClick = { navController.navigate(Screen.Recipe.CREATE) },
-            onBackClick = { navController.popBackStack() },
             initialRecipeType = recipeType,
             onBakeClick = { recipeId ->
                 navController.navigate(Screen.Baking.sessionNewRoute(recipeId))

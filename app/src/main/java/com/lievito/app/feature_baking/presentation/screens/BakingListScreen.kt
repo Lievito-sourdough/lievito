@@ -16,7 +16,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -27,7 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.lievito.app.R.drawable.ic_arrow_back
 import com.lievito.app.feature_baking.presentation.components.BakingListItem
 import com.lievito.app.feature_baking.presentation.contract.BakingFilter
@@ -35,6 +35,9 @@ import com.lievito.app.feature_baking.presentation.contract.BakingListEvent
 import com.lievito.app.feature_baking.presentation.contract.BakingListIntent
 import com.lievito.app.feature_baking.presentation.viewmodel.BakingListViewModel
 
+/**
+ * Composable function for displaying a baking list screen.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BakingListScreen(
@@ -73,8 +76,12 @@ fun BakingListScreen(
             )
         }
     ) { paddingValues ->
-        Column(modifier = Modifier.fillMaxSize().padding(paddingValues = paddingValues)) {
-            TabRow(selectedTabIndex = uiState.filter.ordinal, modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues = paddingValues)
+        ) {
+            PrimaryTabRow(selectedTabIndex = uiState.filter.ordinal, modifier = Modifier.fillMaxWidth()) {
                 BakingFilter.entries.forEach { filter ->
                     Tab(
                         selected = uiState.filter == filter,
@@ -98,11 +105,13 @@ fun BakingListScreen(
                         CircularProgressIndicator()
                     }
                 }
+
                 uiState.error != null -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(uiState.error ?: "Unknown error")
                     }
                 }
+
                 else -> {
                     val filtered = uiState.bakings.filter { baking ->
                         when (uiState.filter) {
@@ -113,7 +122,10 @@ fun BakingListScreen(
                     }
 
                     if (filtered.isEmpty()) {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
                             Text(
                                 text = "No baking sessions yet",
                                 style = MaterialTheme.typography.bodyLarge,
@@ -128,9 +140,16 @@ fun BakingListScreen(
                             items(items = filtered, key = { it.id }) { baking ->
                                 BakingListItem(
                                     baking = baking,
-                                    recipeName = uiState.recipeNames[baking.recipeId] ?: "Loading...",
+                                    recipeName = uiState.recipeNames[baking.recipeId]
+                                        ?: "Loading...",
                                     onClick = { viewModel.openBaking(baking.id) },
-                                    onDelete = { viewModel.onEvent(BakingListEvent.OnDeleteBaking(baking.id)) }
+                                    onDelete = {
+                                        viewModel.onEvent(
+                                            BakingListEvent.OnDeleteBaking(
+                                                baking.id
+                                            )
+                                        )
+                                    }
                                 )
                             }
                         }

@@ -10,6 +10,9 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlin.let
 
+/**
+ * Repository implementation for the baking feature.
+ */
 class BakingRepositoryImpl(
     private val dao: BakingDao
 ) : BakingRepository {

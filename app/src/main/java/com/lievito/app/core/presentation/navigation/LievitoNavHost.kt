@@ -1,6 +1,7 @@
 package com.lievito.app.core.presentation.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import com.lievito.app.BuildConfig
@@ -16,6 +17,7 @@ import io.github.jan.supabase.SupabaseClient
 @Composable
 fun LievitoNavHost(
     navController: NavHostController,
+    modifier: Modifier = Modifier,
     supabaseClient: SupabaseClient,
     validateSessionUseCase: ValidateSessionUseCase,
     pendingDeepLink: String? = null,
@@ -29,7 +31,8 @@ fun LievitoNavHost(
 
     NavHost(
         navController = navController,
-        startDestination = authSessionManager.initialDestination
+        startDestination = authSessionManager.initialDestination,
+        modifier = modifier
     ) {
         authNavigation(navController)
         homeNavigation(navController)

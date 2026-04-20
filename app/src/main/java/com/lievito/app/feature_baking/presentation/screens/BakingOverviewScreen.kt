@@ -2,9 +2,7 @@ package com.lievito.app.feature_baking.presentation.screens
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -21,15 +19,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.lievito.app.R.drawable.ic_arrow_back
-import com.lievito.app.feature_recipe.presentation.components.IngredientList
-import com.lievito.app.feature_recipe.presentation.components.RecipeDetailHeader
-import com.lievito.app.feature_recipe.presentation.components.RecipeStepList
 import com.lievito.app.feature_baking.presentation.contract.BakingOverviewEvent
 import com.lievito.app.feature_baking.presentation.viewmodel.BakingOverviewViewModel
+import com.lievito.app.feature_recipe.presentation.components.RecipeDetailHeader
 
+/**
+ * Composable function for displaying a baking overview screen.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BakingOverviewScreen(
@@ -82,7 +80,13 @@ fun BakingOverviewScreen(
                     RecipeDetailHeader(
                         recipe = recipe,
                         currentImageIndex = uiState.currentImageIndex,
-                        onImagePageChanged = { viewModel.onEvent(BakingOverviewEvent.OnImagePageChanged(it)) },
+                        onImagePageChanged = {
+                            viewModel.onEvent(
+                                BakingOverviewEvent.OnImagePageChanged(
+                                    it
+                                )
+                            )
+                        },
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(paddingValues)

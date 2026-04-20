@@ -15,6 +15,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
+/**
+ * Composable function for displaying a baking step.
+ */
 @Composable
 fun BakingNavigation(
     canGoPrevious: Boolean,

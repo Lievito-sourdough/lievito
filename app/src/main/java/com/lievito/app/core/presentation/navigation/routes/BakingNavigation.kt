@@ -20,7 +20,7 @@ fun NavGraphBuilder.bakingNavigation(navController: NavHostController) {
                 navController.navigate(Screen.Baking.sessionRoute(bakingId))
             },
             onStartNewBaking = { recipeId ->
-                navController.navigate(Screen.Baking.sessionRoute("fresh:$recipeId"))
+                navController.navigate(Screen.Baking.sessionRoute("new:$recipeId"))
             }
         )
     }

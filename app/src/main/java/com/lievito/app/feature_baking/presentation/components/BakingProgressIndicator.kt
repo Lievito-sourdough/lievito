@@ -21,6 +21,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
+/**
+ * Composable function for displaying a baking progress indicator.
+ */
 @Composable
 fun BakingProgressIndicator(
     completedSteps: Int,

@@ -8,6 +8,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -15,9 +17,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.lievito.app.core.presentation.navigation.LievitoNavHost
 import com.lievito.app.core.presentation.navigation.Screen
+import com.lievito.app.core.presentation.navigation.bottomBarAllowlist
+import com.lievito.app.core.presentation.navigation.components.LievitoNavigationBar
 import com.lievito.app.core.presentation.overlay.DebugOverlay
 import com.lievito.app.core.presentation.theme.LievitoTheme
 import com.lievito.app.feature_onboarding.domain.usecase.ValidateSessionUseCase
@@ -51,6 +56,8 @@ class MainActivity : ComponentActivity() {
             LievitoTheme {
                 val navController = rememberNavController()
                 var pendingDebugRoute by remember { mutableStateOf<String?>(null) }
+                val navBackStackEntry by navController.currentBackStackEntryAsState()
+                val currentRoute = navBackStackEntry?.destination?.route
 
                 LaunchedEffect(pendingDebugRoute) {
                     pendingDebugRoute?.let { route ->
@@ -61,22 +68,33 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                Box(modifier = Modifier.fillMaxSize()) {
-                    Surface(modifier = Modifier.fillMaxSize()) {
-                        LievitoNavHost(
-                            navController = navController,
-                            supabaseClient = supabaseClient,
-                            validateSessionUseCase = validateSessionUseCase,
-                            pendingDeepLink = pendingDeepLink,
-                            onDeepLinkHandled = { pendingDeepLink = null }
+                Scaffold(
+                    bottomBar = {
+                        if (currentRoute?.let { route ->
+                            bottomBarAllowlist.any { route.startsWith(it) }
+                        } == true) {
+                            LievitoNavigationBar(navController = navController)
+                        }
+                    }
+                ) { padding ->
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        Surface(modifier = Modifier.fillMaxSize()) {
+                            LievitoNavHost(
+                                navController = navController,
+                                modifier = Modifier.padding(padding),
+                                supabaseClient = supabaseClient,
+                                validateSessionUseCase = validateSessionUseCase,
+                                pendingDeepLink = pendingDeepLink,
+                                onDeepLinkHandled = { pendingDeepLink = null }
+                            )
+                        }
+
+                        DebugOverlay(
+                            onNavigateToDebugMenu = {
+                                pendingDebugRoute = Screen.Debug.MENU
+                            }
                         )
                     }
-
-                    DebugOverlay(
-                        onNavigateToDebugMenu = {
-                            pendingDebugRoute = Screen.Debug.MENU
-                        }
-                    )
                 }
             }
         }

@@ -28,15 +28,18 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.lievito.app.feature_recipe.domain.model.RecipeStep
 
+/**
+ * Composable function for displaying a baking step card.
+ */
 @Composable
 fun BakingStepCard(
+    modifier: Modifier = Modifier,
     step: RecipeStep,
     stepIndex: Int,
     totalSteps: Int,
     isCompleted: Boolean,
     isCurrent: Boolean,
     onToggleComplete: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),

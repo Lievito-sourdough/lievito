@@ -20,6 +20,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/**
+ * Data class for representing the state of the baking list screen.
+ */
 data class BakingListUiState(
     val bakings: List<Baking> = emptyList(),
     val recipeNames: Map<String, String> = emptyMap(),
@@ -28,6 +31,9 @@ data class BakingListUiState(
     val error: String? = null
 )
 
+/**
+ * Viewmodel for the baking list screen.
+ */
 @HiltViewModel
 class BakingListViewModel @Inject constructor(
     private val readAllBakingsUseCase: ReadAllBakingsUseCase,
@@ -95,9 +101,4 @@ class BakingListViewModel @Inject constructor(
         }
     }
 
-    fun startNewBaking(recipeId: String) {
-        viewModelScope.launch {
-            _intent.send(BakingListIntent.StartNewBaking(recipeId))
-        }
-    }
 }

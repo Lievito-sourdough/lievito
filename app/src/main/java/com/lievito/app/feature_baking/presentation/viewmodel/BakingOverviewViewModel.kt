@@ -18,6 +18,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/**
+ * Viewmodel for the baking overview screen.
+ */
 @HiltViewModel
 class BakingOverviewViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
@@ -48,7 +51,7 @@ class BakingOverviewViewModel @Inject constructor(
 
             val baking: Baking? = try {
                 readBakingUseCase(bakingId).first()
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 null
             }
 
@@ -79,6 +82,7 @@ class BakingOverviewViewModel @Inject constructor(
                             )
                         }
                     }
+
                     is Resource.Error -> {
                         _uiState.update {
                             it.copy(isLoading = false, error = result.message)
