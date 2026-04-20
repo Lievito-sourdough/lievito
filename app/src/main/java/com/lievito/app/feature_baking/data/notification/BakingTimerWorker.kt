@@ -20,6 +20,9 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 
+/**
+ * Worker class for scheduling baking timer notifications.
+ */
 class BakingTimerWorker(
     context: Context,
     params: WorkerParameters
@@ -35,7 +38,12 @@ class BakingTimerWorker(
         return Result.success()
     }
 
-    private fun scheduleAlarm(context: Context, recipeName: String, stepName: String, bakingId: String) {
+    private fun scheduleAlarm(
+        context: Context,
+        recipeName: String,
+        stepName: String,
+        bakingId: String
+    ) {
         val alarmIntent = Intent(context, BakingAlarmReceiver::class.java).apply {
             action = ACTION_TIMER_ALARM
             putExtra(EXTRA_RECIPE_NAME, recipeName)
@@ -88,7 +96,13 @@ class BakingTimerWorker(
         const val EXTRA_BAKING_ID = "baking_id"
         private const val WORK_TAG = "baking_timer"
 
-        fun schedule(context: Context, delayMillis: Long, recipeName: String, stepName: String, bakingId: String) {
+        fun schedule(
+            context: Context,
+            delayMillis: Long,
+            recipeName: String,
+            stepName: String,
+            bakingId: String
+        ) {
             val triggerTime = System.currentTimeMillis() + delayMillis
 
             val data = Data.Builder()
@@ -151,11 +165,17 @@ class BakingAlarmReceiver : BroadcastReceiver() {
                 description = "Notifications for baking timer completion"
                 enableVibration(true)
             }
-            context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+            context.getSystemService(NotificationManager::class.java)
+                .createNotificationChannel(channel)
         }
     }
 
-    private fun showNotification(context: Context, recipeName: String, stepName: String, bakingId: String) {
+    private fun showNotification(
+        context: Context,
+        recipeName: String,
+        stepName: String,
+        bakingId: String
+    ) {
         val openIntent = Intent(context, AlarmReceiver::class.java).apply {
             action = AlarmReceiver.ACTION_OPEN
             putExtra(AlarmReceiver.EXTRA_BAKING_ID, bakingId)
@@ -199,7 +219,8 @@ class BakingAlarmReceiver : BroadcastReceiver() {
             }
         }
 
-        NotificationManagerCompat.from(context).notify(BakingTimerWorker.NOTIFICATION_ID, notification)
+        NotificationManagerCompat.from(context)
+            .notify(BakingTimerWorker.NOTIFICATION_ID, notification)
     }
 
     private fun playAlarmSound(context: Context) {
@@ -247,10 +268,11 @@ class AlarmReceiver : BroadcastReceiver() {
         when (intent.action) {
             ACTION_OPEN -> {
                 val bakingId = intent.getStringExtra(EXTRA_BAKING_ID)
-                val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                    data = android.net.Uri.parse("lievito://baking/$bakingId")
-                }
+                val launchIntent =
+                    context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                        data = android.net.Uri.parse("lievito://baking/$bakingId")
+                    }
                 launchIntent?.let { context.startActivity(it) }
             }
         }

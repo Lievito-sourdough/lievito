@@ -14,6 +14,9 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/**
+ * Data class representing the state of the baking timer.
+ */
 data class TimerState(
     val seconds: Int? = null,
     val initialSeconds: Int = 0,
@@ -22,9 +25,12 @@ data class TimerState(
     val stepIndex: Int? = null,
 )
 
+/**
+ * Singleton class for managing the baking timer.
+ */
 @Singleton
 class BakingTimerManager @Inject constructor(
-    @ApplicationContext private val appContext: Context,
+    @param:ApplicationContext private val appContext: Context,
 ) {
     private val _timerState = MutableStateFlow(TimerState())
     val timerState: StateFlow<TimerState> = _timerState.asStateFlow()
@@ -61,7 +67,7 @@ class BakingTimerManager @Inject constructor(
                 stepName = stepName,
                 bakingId = ""
             )
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             // Notification scheduling failed - ignore, timer still works
         }
         startTick()
@@ -75,14 +81,23 @@ class BakingTimerManager @Inject constructor(
                 _timerState.update {
                     val newSeconds = (it.seconds ?: 0) - 1
                     if (newSeconds <= 0) {
-                        TimerState(seconds = null, initialSeconds = it.initialSeconds, isRunning = false)
+                        TimerState(
+                            seconds = null,
+                            initialSeconds = it.initialSeconds,
+                            isRunning = false
+                        )
                     } else {
                         it.copy(seconds = newSeconds)
                     }
                 }
                 if ((_timerState.value.seconds ?: 0) <= 0) {
                     _timerState.update {
-                        it.copy(seconds = null, isRunning = false, endTimestamp = null, stepIndex = null)
+                        it.copy(
+                            seconds = null,
+                            isRunning = false,
+                            endTimestamp = null,
+                            stepIndex = null
+                        )
                     }
                     onTimerComplete?.invoke()
                     break
@@ -107,7 +122,7 @@ class BakingTimerManager @Inject constructor(
         timerJob?.cancel()
         try {
             BakingTimerWorker.cancel(appContext)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             // Ignore
         }
         _timerState.update {
@@ -118,7 +133,7 @@ class BakingTimerManager @Inject constructor(
     fun cancelNotification() {
         try {
             BakingTimerWorker.cancel(appContext)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             // Ignore
         }
     }
@@ -130,7 +145,13 @@ class BakingTimerManager @Inject constructor(
         }
         val now = System.currentTimeMillis()
         if (now >= endTimestamp) {
-            _timerState.update { TimerState(seconds = null, initialSeconds = initialSeconds ?: 0, isRunning = false) }
+            _timerState.update {
+                TimerState(
+                    seconds = null,
+                    initialSeconds = initialSeconds ?: 0,
+                    isRunning = false
+                )
+            }
             onTimerComplete?.invoke()
         } else {
             val remaining = ((endTimestamp - now) / 1000).toInt()

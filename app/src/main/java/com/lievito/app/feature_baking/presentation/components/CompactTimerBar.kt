@@ -1,5 +1,6 @@
 package com.lievito.app.feature_baking.presentation.components
 
+import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,8 +17,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
+/**
+ * Composable function for displaying a compact timer bar.
+ */
+@SuppressLint("DefaultLocale")
 @Composable
 fun CompactTimerBar(
+    modifier: Modifier = Modifier,
     timerSeconds: Int?,
     totalSeconds: Int,
     isRunning: Boolean,
@@ -25,7 +31,6 @@ fun CompactTimerBar(
     onPause: () -> Unit,
     onResume: () -> Unit,
     onReset: () -> Unit,
-    modifier: Modifier = Modifier
 ) {
     val displaySeconds = timerSeconds ?: totalSeconds
     val minutes = displaySeconds / 60
@@ -60,10 +65,12 @@ fun CompactTimerBar(
                     timerSeconds == null -> {
                         Button(onClick = onStart) { Text("Start") }
                     }
+
                     isRunning -> {
                         OutlinedButton(onClick = onPause) { Text("Pause") }
                         OutlinedButton(onClick = onReset) { Text("Reset") }
                     }
+
                     else -> {
                         Button(onClick = onResume) { Text("Resume") }
                         OutlinedButton(onClick = onReset) { Text("Reset") }

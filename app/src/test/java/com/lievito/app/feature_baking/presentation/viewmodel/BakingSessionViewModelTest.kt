@@ -2,27 +2,18 @@ package com.lievito.app.feature_baking.presentation.viewmodel
 
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import com.lievito.app.core.domain.model.Resource
 import com.lievito.app.feature_baking.domain.model.Baking
 import com.lievito.app.feature_baking.domain.usecase.GetRecipeForBakingUseCase
 import com.lievito.app.feature_baking.domain.usecase.ReadBakingUseCase
 import com.lievito.app.feature_baking.domain.usecase.UpsertBakingUseCase
 import com.lievito.app.feature_baking.presentation.contract.BakingSessionEvent
-import com.lievito.app.feature_baking.presentation.contract.BakingSessionIntent
-import com.lievito.app.feature_recipe.domain.model.Ingredient
-import com.lievito.app.feature_recipe.domain.model.Recipe
-import com.lievito.app.feature_recipe.domain.model.RecipeStep
 import com.lievito.app.feature_recipe.domain.model.RecipeType
-import com.lievito.app.feature_recipe.domain.model.StepType
 import com.lievito.app.feature_recipe.domain.model.createIngredient
 import com.lievito.app.feature_recipe.domain.model.createRecipe
 import com.lievito.app.feature_recipe.domain.model.createStep
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -31,7 +22,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -93,7 +83,8 @@ class BakingSessionViewModelTest {
         readBakingUseCase = mock()
         upsertBakingUseCase = mock()
         timerManager = mock()
-        val timerStateFlow = kotlinx.coroutines.flow.MutableStateFlow(com.lievito.app.feature_baking.presentation.timer.TimerState())
+        val timerStateFlow =
+            kotlinx.coroutines.flow.MutableStateFlow(com.lievito.app.feature_baking.presentation.timer.TimerState())
         whenever(timerManager.timerState).thenReturn(timerStateFlow)
         org.mockito.kotlin.doNothing().whenever(timerManager).setScope(any())
         org.mockito.kotlin.doNothing().whenever(timerManager).setOnTimerComplete(any())
@@ -119,7 +110,6 @@ class BakingSessionViewModelTest {
     private fun BakingSessionViewModelTest.createViewModel(scope: TestScope): BakingSessionViewModel {
         val vm = BakingSessionViewModel(
             savedStateHandle = savedStateHandle,
-            appContext = appContext,
             getRecipeForBakingUseCase = getRecipeForBakingUseCase,
             readBakingUseCase = readBakingUseCase,
             upsertBakingUseCase = upsertBakingUseCase,
@@ -133,7 +123,13 @@ class BakingSessionViewModelTest {
     inner class Init {
         @Test
         fun `loads recipe and baking on init`() = runTest {
-            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(flowOf(Resource.Success(testRecipe)))
+            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(
+                flowOf(
+                    Resource.Success(
+                        testRecipe
+                    )
+                )
+            )
             whenever(readBakingUseCase("baking-1")).thenReturn(flowOf(testBaking))
             whenever(upsertBakingUseCase(any())).thenReturn(flowOf(true))
 
@@ -147,8 +143,15 @@ class BakingSessionViewModelTest {
 
         @Test
         fun `restores step progress from baking entity`() = runTest {
-            val bakingWithProgress = testBaking.copy(currentStepIndex = 2, completedSteps = setOf(0, 1))
-            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(flowOf(Resource.Success(testRecipe)))
+            val bakingWithProgress =
+                testBaking.copy(currentStepIndex = 2, completedSteps = setOf(0, 1))
+            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(
+                flowOf(
+                    Resource.Success(
+                        testRecipe
+                    )
+                )
+            )
             whenever(readBakingUseCase("baking-1")).thenReturn(flowOf(bakingWithProgress))
             whenever(upsertBakingUseCase(any())).thenReturn(flowOf(true))
 
@@ -161,7 +164,13 @@ class BakingSessionViewModelTest {
 
         @Test
         fun `sets sourdough mode when starterId is present`() = runTest {
-            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(flowOf(Resource.Success(testRecipe)))
+            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(
+                flowOf(
+                    Resource.Success(
+                        testRecipe
+                    )
+                )
+            )
             whenever(readBakingUseCase("baking-1")).thenReturn(flowOf(testBaking.copy(starterId = "starter-1")))
             whenever(upsertBakingUseCase(any())).thenReturn(flowOf(true))
 
@@ -174,7 +183,13 @@ class BakingSessionViewModelTest {
         @Test
         fun `not sourdough when starterId is null`() = runTest {
             val normalBaking = testBaking.copy(starterId = null)
-            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(flowOf(Resource.Success(testRecipe)))
+            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(
+                flowOf(
+                    Resource.Success(
+                        testRecipe
+                    )
+                )
+            )
             whenever(readBakingUseCase("baking-1")).thenReturn(flowOf(normalBaking))
             whenever(upsertBakingUseCase(any())).thenReturn(flowOf(true))
 
@@ -189,8 +204,20 @@ class BakingSessionViewModelTest {
     inner class ComputedState {
         @Test
         fun `currentStep returns correct step`() = runTest {
-            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(flowOf(Resource.Success(testRecipe)))
-            whenever(readBakingUseCase("baking-1")).thenReturn(flowOf(testBaking.copy(currentStepIndex = 1)))
+            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(
+                flowOf(
+                    Resource.Success(
+                        testRecipe
+                    )
+                )
+            )
+            whenever(readBakingUseCase("baking-1")).thenReturn(
+                flowOf(
+                    testBaking.copy(
+                        currentStepIndex = 1
+                    )
+                )
+            )
             whenever(upsertBakingUseCase(any())).thenReturn(flowOf(true))
 
             viewModel = createViewModel(this)
@@ -201,7 +228,13 @@ class BakingSessionViewModelTest {
 
         @Test
         fun `totalSteps returns recipe step count`() = runTest {
-            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(flowOf(Resource.Success(testRecipe)))
+            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(
+                flowOf(
+                    Resource.Success(
+                        testRecipe
+                    )
+                )
+            )
             whenever(readBakingUseCase("baking-1")).thenReturn(flowOf(testBaking))
             whenever(upsertBakingUseCase(any())).thenReturn(flowOf(true))
 
@@ -213,8 +246,21 @@ class BakingSessionViewModelTest {
 
         @Test
         fun `progressPercent computed correctly`() = runTest {
-            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(flowOf(Resource.Success(testRecipe)))
-            whenever(readBakingUseCase("baking-1")).thenReturn(flowOf(testBaking.copy(currentStepIndex = 1, completedSteps = setOf(0))))
+            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(
+                flowOf(
+                    Resource.Success(
+                        testRecipe
+                    )
+                )
+            )
+            whenever(readBakingUseCase("baking-1")).thenReturn(
+                flowOf(
+                    testBaking.copy(
+                        currentStepIndex = 1,
+                        completedSteps = setOf(0)
+                    )
+                )
+            )
             whenever(upsertBakingUseCase(any())).thenReturn(flowOf(true))
 
             viewModel = createViewModel(this)
@@ -225,8 +271,20 @@ class BakingSessionViewModelTest {
 
         @Test
         fun `isLastStep true on final step`() = runTest {
-            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(flowOf(Resource.Success(testRecipe)))
-            whenever(readBakingUseCase("baking-1")).thenReturn(flowOf(testBaking.copy(currentStepIndex = 2)))
+            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(
+                flowOf(
+                    Resource.Success(
+                        testRecipe
+                    )
+                )
+            )
+            whenever(readBakingUseCase("baking-1")).thenReturn(
+                flowOf(
+                    testBaking.copy(
+                        currentStepIndex = 2
+                    )
+                )
+            )
             whenever(upsertBakingUseCase(any())).thenReturn(flowOf(true))
 
             viewModel = createViewModel(this)
@@ -240,7 +298,13 @@ class BakingSessionViewModelTest {
     inner class NextStep {
         @Test
         fun `advances to next step and persists`() = runTest {
-            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(flowOf(Resource.Success(testRecipe)))
+            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(
+                flowOf(
+                    Resource.Success(
+                        testRecipe
+                    )
+                )
+            )
             whenever(readBakingUseCase("baking-1")).thenReturn(flowOf(testBaking))
             whenever(upsertBakingUseCase(any())).thenReturn(flowOf(true))
 
@@ -255,8 +319,20 @@ class BakingSessionViewModelTest {
 
         @Test
         fun `does not advance past last step`() = runTest {
-            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(flowOf(Resource.Success(testRecipe)))
-            whenever(readBakingUseCase("baking-1")).thenReturn(flowOf(testBaking.copy(currentStepIndex = 2)))
+            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(
+                flowOf(
+                    Resource.Success(
+                        testRecipe
+                    )
+                )
+            )
+            whenever(readBakingUseCase("baking-1")).thenReturn(
+                flowOf(
+                    testBaking.copy(
+                        currentStepIndex = 2
+                    )
+                )
+            )
             whenever(upsertBakingUseCase(any())).thenReturn(flowOf(true))
 
             viewModel = createViewModel(this)
@@ -272,8 +348,21 @@ class BakingSessionViewModelTest {
     inner class PreviousStep {
         @Test
         fun `goes to previous step`() = runTest {
-            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(flowOf(Resource.Success(testRecipe)))
-            whenever(readBakingUseCase("baking-1")).thenReturn(flowOf(testBaking.copy(currentStepIndex = 2, completedSteps = setOf(0, 1))))
+            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(
+                flowOf(
+                    Resource.Success(
+                        testRecipe
+                    )
+                )
+            )
+            whenever(readBakingUseCase("baking-1")).thenReturn(
+                flowOf(
+                    testBaking.copy(
+                        currentStepIndex = 2,
+                        completedSteps = setOf(0, 1)
+                    )
+                )
+            )
             whenever(upsertBakingUseCase(any())).thenReturn(flowOf(true))
 
             viewModel = createViewModel(this)
@@ -286,7 +375,13 @@ class BakingSessionViewModelTest {
 
         @Test
         fun `does not go below step 0`() = runTest {
-            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(flowOf(Resource.Success(testRecipe)))
+            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(
+                flowOf(
+                    Resource.Success(
+                        testRecipe
+                    )
+                )
+            )
             whenever(readBakingUseCase("baking-1")).thenReturn(flowOf(testBaking))
             whenever(upsertBakingUseCase(any())).thenReturn(flowOf(true))
 
@@ -303,7 +398,13 @@ class BakingSessionViewModelTest {
     inner class Timer {
         @Test
         fun `startTimer sets timerSeconds and persists end timestamp`() = runTest {
-            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(flowOf(Resource.Success(testRecipe)))
+            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(
+                flowOf(
+                    Resource.Success(
+                        testRecipe
+                    )
+                )
+            )
             whenever(readBakingUseCase("baking-1")).thenReturn(flowOf(testBaking))
             whenever(upsertBakingUseCase(any())).thenReturn(flowOf(true))
 
@@ -317,7 +418,13 @@ class BakingSessionViewModelTest {
 
         @Test
         fun `pauseTimer stops the timer`() = runTest {
-            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(flowOf(Resource.Success(testRecipe)))
+            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(
+                flowOf(
+                    Resource.Success(
+                        testRecipe
+                    )
+                )
+            )
             whenever(readBakingUseCase("baking-1")).thenReturn(flowOf(testBaking))
             whenever(upsertBakingUseCase(any())).thenReturn(flowOf(true))
 
@@ -332,7 +439,13 @@ class BakingSessionViewModelTest {
 
         @Test
         fun `resetTimer clears timer state`() = runTest {
-            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(flowOf(Resource.Success(testRecipe)))
+            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(
+                flowOf(
+                    Resource.Success(
+                        testRecipe
+                    )
+                )
+            )
             whenever(readBakingUseCase("baking-1")).thenReturn(flowOf(testBaking))
             whenever(upsertBakingUseCase(any())).thenReturn(flowOf(true))
 
@@ -354,7 +467,13 @@ class BakingSessionViewModelTest {
                 timerEndTimestamp = pastEndTime,
                 timerStepIndex = 0
             )
-            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(flowOf(Resource.Success(testRecipe)))
+            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(
+                flowOf(
+                    Resource.Success(
+                        testRecipe
+                    )
+                )
+            )
             whenever(readBakingUseCase("baking-1")).thenReturn(flowOf(bakingWithTimer))
             whenever(upsertBakingUseCase(any())).thenReturn(flowOf(true))
 
@@ -382,7 +501,13 @@ class BakingSessionViewModelTest {
                 steps = emptyList()
             )
             val scalingBaking = testBaking.copy(portions = 4.0f)
-            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(flowOf(Resource.Success(scalingRecipe)))
+            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(
+                flowOf(
+                    Resource.Success(
+                        scalingRecipe
+                    )
+                )
+            )
             whenever(readBakingUseCase("baking-1")).thenReturn(flowOf(scalingBaking))
             whenever(upsertBakingUseCase(any())).thenReturn(flowOf(true))
 
@@ -406,7 +531,13 @@ class BakingSessionViewModelTest {
                 steps = emptyList()
             )
             val scalingBaking = testBaking.copy(portions = 1.0f)
-            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(flowOf(Resource.Success(scalingRecipe)))
+            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(
+                flowOf(
+                    Resource.Success(
+                        scalingRecipe
+                    )
+                )
+            )
             whenever(readBakingUseCase("baking-1")).thenReturn(flowOf(scalingBaking))
             whenever(upsertBakingUseCase(any())).thenReturn(flowOf(true))
 
@@ -428,7 +559,13 @@ class BakingSessionViewModelTest {
                 steps = emptyList()
             )
             val scalingBaking = testBaking.copy(portions = 2.0f)
-            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(flowOf(Resource.Success(scalingRecipe)))
+            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(
+                flowOf(
+                    Resource.Success(
+                        scalingRecipe
+                    )
+                )
+            )
             whenever(readBakingUseCase("baking-1")).thenReturn(flowOf(scalingBaking))
             whenever(upsertBakingUseCase(any())).thenReturn(flowOf(true))
 
@@ -450,7 +587,13 @@ class BakingSessionViewModelTest {
                 steps = emptyList()
             )
             val scalingBaking = testBaking.copy(portions = 4.0f)
-            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(flowOf(Resource.Success(scalingRecipe)))
+            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(
+                flowOf(
+                    Resource.Success(
+                        scalingRecipe
+                    )
+                )
+            )
             whenever(readBakingUseCase("baking-1")).thenReturn(flowOf(scalingBaking))
             whenever(upsertBakingUseCase(any())).thenReturn(flowOf(true))
 
@@ -463,7 +606,13 @@ class BakingSessionViewModelTest {
 
         @Test
         fun `portion change persists updated portions`() = runTest {
-            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(flowOf(Resource.Success(testRecipe)))
+            whenever(getRecipeForBakingUseCase("recipe-1")).thenReturn(
+                flowOf(
+                    Resource.Success(
+                        testRecipe
+                    )
+                )
+            )
             whenever(readBakingUseCase("baking-1")).thenReturn(flowOf(testBaking))
             whenever(upsertBakingUseCase(any())).thenReturn(flowOf(true))
 

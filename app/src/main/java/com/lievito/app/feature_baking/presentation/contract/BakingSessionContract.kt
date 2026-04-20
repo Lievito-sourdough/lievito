@@ -5,6 +5,9 @@ import com.lievito.app.feature_recipe.domain.model.Ingredient
 import com.lievito.app.feature_recipe.domain.model.Recipe
 import com.lievito.app.feature_recipe.domain.model.RecipeStep
 
+/**
+ * Data class representing the state of the baking session screen.
+ */
 data class BakingSessionUiState(
     val baking: Baking? = null,
     val recipe: Recipe? = null,
@@ -54,6 +57,9 @@ data class BakingSessionUiState(
         }
 }
 
+/**
+ * Sealed class representing the different events that can occur in the baking session screen.
+ */
 sealed class BakingSessionEvent {
     data object OnTimerTick : BakingSessionEvent()
     data object OnTimerComplete : BakingSessionEvent()
@@ -69,6 +75,9 @@ sealed class BakingSessionEvent {
     data object OnResetTimer : BakingSessionEvent()
 }
 
+/**
+ * Sealed class representing the different intents that can occur in the baking session screen.
+ */
 sealed class BakingSessionIntent {
     data object NavigateBack : BakingSessionIntent()
     data object NavigateHome : BakingSessionIntent()

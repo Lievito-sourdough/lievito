@@ -13,6 +13,9 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
+/**
+ * Dagger module for the baking feature.
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 object BakingModule {
@@ -25,7 +28,7 @@ object BakingModule {
             context,
             BakingDatabase::class.java,
             "baking_database"
-        ).fallbackToDestructiveMigration().build()
+        ).fallbackToDestructiveMigration(false).build()
     }
 
     @Provides

@@ -48,6 +48,9 @@ import com.lievito.app.feature_baking.presentation.contract.BakingSessionUiState
 import com.lievito.app.feature_baking.presentation.viewmodel.BakingSessionViewModel
 import com.lievito.app.feature_recipe.presentation.components.IngredientList
 
+/**
+ * Composable function for displaying a baking session screen.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BakingSessionScreen(
@@ -120,7 +123,9 @@ fun BakingSessionScreen(
         when {
             uiState.error != null -> {
                 Box(
-                    modifier = Modifier.fillMaxSize().padding(paddingValues),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -129,6 +134,7 @@ fun BakingSessionScreen(
                     }
                 }
             }
+
             uiState.recipe != null && uiState.currentStep != null -> {
                 BakingSessionContent(
                     uiState = uiState,
@@ -202,13 +208,19 @@ private fun BakingSessionContent(
         }
 
         Spacer(modifier = Modifier.height(16.dp))
-        TextButton(onClick = onViewOverview, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+        TextButton(
+            onClick = onViewOverview,
+            modifier = Modifier.align(Alignment.CenterHorizontally)
+        ) {
             Text("View Recipe Overview")
         }
 
         if (uiState.scaledIngredients.isNotEmpty()) {
             Spacer(modifier = Modifier.height(16.dp))
-            IngredientList(ingredients = uiState.scaledIngredients, modifier = Modifier.fillMaxWidth())
+            IngredientList(
+                ingredients = uiState.scaledIngredients,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
         Spacer(modifier = Modifier.height(16.dp))

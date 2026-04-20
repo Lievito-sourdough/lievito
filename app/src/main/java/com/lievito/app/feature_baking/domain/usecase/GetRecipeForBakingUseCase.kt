@@ -6,6 +6,9 @@ import com.lievito.app.feature_recipe.domain.repository.RecipeRepository
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
+/**
+ * Use case for getting a recipe for a baking recipe.
+ */
 class GetRecipeForBakingUseCase @Inject constructor(
     private val recipeRepository: RecipeRepository
 ) {

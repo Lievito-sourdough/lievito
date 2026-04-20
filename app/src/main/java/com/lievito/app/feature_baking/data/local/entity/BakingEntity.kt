@@ -4,6 +4,9 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
+/**
+ * Data class representing a baking recipe.
+ */
 @Entity(tableName = "baking")
 data class BakingEntity(
     @PrimaryKey val id: String,
@@ -14,5 +17,6 @@ data class BakingEntity(
     @ColumnInfo(name = "completed_steps") val completedSteps: String = "",
     @ColumnInfo val timerEndTimestamp: Long? = null,
     @ColumnInfo val timerStepIndex: Int? = null,
+    @ColumnInfo val timerInitialSeconds: Int? = null,
     @ColumnInfo val isCompleted: Boolean = false,
 )

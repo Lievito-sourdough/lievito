@@ -1,0 +1,71 @@
+package com.lievito.app.core.presentation.navigation.components
+
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.painterResource
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.currentBackStackEntryAsState
+import com.lievito.app.R
+
+data class BottomTab(
+    val route: String?,
+    val label: String,
+    val iconRes: Int
+)
+
+val bottomNavRoutes = setOf(
+    "post_feed",
+    "recipe_list"
+)
+
+val bottomTabs = listOf(
+    BottomTab("post_feed", "Feed", R.drawable.ic_comment),
+    BottomTab("recipe_list", "Recipes", R.drawable.ic_menu_book),
+    BottomTab(null, "Starters", R.drawable.ic_star_outlined),
+    BottomTab(null, "Profile", R.drawable.ic_account_circle)
+)
+
+@Composable
+fun LievitoNavigationBar(
+    navController: NavHostController
+) {
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentDestination = navBackStackEntry?.destination
+
+    NavigationBar {
+        bottomTabs.forEach { item ->
+            val selected = currentDestination?.hierarchy?.any { dest ->
+                item.route?.let { route -> dest.route?.startsWith(route) } ?: false
+            } == true
+
+            NavigationBarItem(
+                selected = selected,
+                onClick = {
+                    item.route?.let { route ->
+                        navController.navigate(route) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                },
+                icon = {
+                    Icon(
+                        painter = painterResource(item.iconRes),
+                        contentDescription = item.label
+                    )
+                },
+                label = { Text(item.label) }
+            )
+        }
+    }
+}
+
