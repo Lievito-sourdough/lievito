@@ -15,7 +15,8 @@ import com.lievito.app.feature_starters.presentation.screens.OverviewScreen
 fun NavGraphBuilder.starterNavigation(navController: NavHostController) {
     composable(Screen.Starter.OVERVIEW){
         OverviewScreen(
-            onNavigateToDetailScreen = {navController.navigate(Screen.Starter.DETAILS)},
+            onNavigateToDetailScreen = { starterId ->
+                navController.navigate(Screen.Starter.detailRoute(starterId))},
             onNavigateToCreateStarterScreen = {navController.navigate(Screen.Starter.CREATE)}
         )
     }

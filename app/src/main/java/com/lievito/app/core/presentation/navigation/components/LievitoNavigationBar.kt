@@ -21,13 +21,14 @@ data class BottomTab(
 
 val bottomNavRoutes = setOf(
     "post_feed",
-    "recipe_list"
+    "recipe_list",
+    "starters_list"
 )
 
 val bottomTabs = listOf(
     BottomTab("post_feed", "Feed", R.drawable.ic_comment),
     BottomTab("recipe_list", "Recipes", R.drawable.ic_menu_book),
-    BottomTab(null, "Starters", R.drawable.ic_star_outlined),
+    BottomTab("starters_list", "Starters", R.drawable.ic_star_outlined),
     BottomTab(null, "Profile", R.drawable.ic_account_circle)
 )
 
