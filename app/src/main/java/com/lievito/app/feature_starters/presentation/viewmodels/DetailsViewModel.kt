@@ -1,5 +1,7 @@
 package com.lievito.app.feature_starters.presentation.viewmodels
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lievito.app.feature_starters.domain.model.Starter
@@ -13,17 +15,27 @@ import kotlinx.coroutines.launch
 import androidx.lifecycle.SavedStateHandle
 import com.lievito.app.feature_starters.data.local.entity.toEntity
 import com.lievito.app.feature_starters.domain.usecase.UpsertStarterUseCase
+import com.lievito.app.feature_starters.domain.usecase.GetFeedingsCountUseCase
+import com.lievito.app.feature_starters.domain.usecase.UpsertFeedingUseCase
+import androidx.compose.runtime.getValue
+import com.lievito.app.feature_starters.domain.model.Feeding
+import kotlinx.coroutines.flow.update
+import kotlin.Unit
 
 data class DetailsUiState(
     val starter: Starter? = null,
     val isLoading: Boolean = false,
     val error: String? = null,
+    val showFeedDialog: Boolean = false,
+    val feedings: List<Feeding> = emptyList(),
 )
 
 @HiltViewModel
 class DetailsViewModel @Inject constructor(
     private val getStarterByIdUseCase: GetStarterByIdUseCase,
     private val upsertStarterUseCase: UpsertStarterUseCase,
+    private val getFeedingsCountUseCase: GetFeedingsCountUseCase,
+    private val upsertFeedingUseCase: UpsertFeedingUseCase,
     savedStateHandle: SavedStateHandle
 ) : ViewModel(){
     private val _uiState = MutableStateFlow(DetailsUiState())
@@ -33,6 +45,7 @@ class DetailsViewModel @Inject constructor(
         val starterId = savedStateHandle.get<String>("starterId")
         if (starterId != null) {
             loadStarter(starterId)
+            loadFeedings(starterId)
         }
     }
 
@@ -48,10 +61,42 @@ class DetailsViewModel @Inject constructor(
         }
     }
 
-    private fun saveNote(note: String){
+    private fun loadFeedings(starterId: String){
+        viewModelScope.launch{
+            getFeedingsCountUseCase(starterId).collect { feedings ->
+                _uiState.update {it.copy(feedings = feedings)}
+            }
+        }
+    }
+
+    fun saveNote(note: String){
         viewModelScope.launch{
             val updated = _uiState.value.starter?.copy(note = note) ?: return@launch
             upsertStarterUseCase(updated.toEntity())
+        }
+    }
+
+    fun setShowFeedDialog(show: Boolean) {
+        _uiState.update { it.copy(showFeedDialog = show) }
+    }
+
+    fun feedStarter(){
+        viewModelScope.launch {
+            val starter = _uiState.value.starter ?: return@launch
+
+            val feeding = Feeding(
+                id = java.util.UUID.randomUUID().toString(),
+                starterId = starter.id,
+                feedingTime = System.currentTimeMillis(),
+                feedingRatio = starter.defaultRatio
+            )
+            upsertFeedingUseCase(feeding)
+            val updatedStarter = starter.copy(
+                lastTimeFed = feeding.feedingTime
+            )
+            upsertStarterUseCase(updatedStarter.toEntity())
+
+            _uiState.update { it.copy(showFeedDialog = false) }
         }
     }
 }

@@ -46,7 +46,7 @@ fun StarterCard(starter: Starter,
                     .fillMaxWidth()
                     .aspectRatio(1f)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .background(MaterialTheme.colorScheme.primaryContainer)
             ) {
                 AsyncImage(
                     model = starter.imageUrl,

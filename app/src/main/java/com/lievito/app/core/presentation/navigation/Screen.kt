@@ -27,12 +27,21 @@ object Screen {
         fun editRoute(recipeId: String) = "edit_recipe/$recipeId"
     }
 
+
     object Post {
         const val FEED = "post_feed"
         const val NEW_EDIT = "edit_post?postId={postId}"
 
         fun editRoute(postId: String) = "edit_post?postId=$postId"
         fun newRoute() = "edit_post"
+    }
+
+    object Starter{
+        const val OVERVIEW = "overview"
+        const val CREATE = "create_starter"
+        const val DETAILS = "starter_details/{starterId}"
+
+        fun detailRoute(starterId: String) = "starter_details/$starterId"
     }
 
     object Debug {
