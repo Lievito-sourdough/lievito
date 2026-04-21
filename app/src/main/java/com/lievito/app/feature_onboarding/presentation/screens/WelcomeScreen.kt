@@ -1,7 +1,8 @@
 package com.lievito.app.feature_onboarding.presentation.screens
 
-import android.view.Surface
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -36,9 +37,10 @@ fun WelcomeScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(32.dp),
+            .padding(32.dp)
+            .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.SpaceBetween
     ) {
         Text(
             "Welcome to Lievito",
@@ -54,44 +56,46 @@ fun WelcomeScreen(
         )
 
         Image(
-            painter = painterResource(id = R.drawable.lievito),
+            painter = painterResource(id = R.drawable.ic_launcher_foreground),
             contentDescription = "Lievito welcome",
             modifier = Modifier
                 .fillMaxWidth()
+                .height(500.dp)
                 .padding(top = 50.dp, bottom = 50.dp),
             contentScale = ContentScale.Fit
         )
-
-        OutlinedButton(
-            onClick = onNavigateToLogin,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(46.dp)
-        ) {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_account_circle),
-                contentDescription = null
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("Login")
-        }
-
-        Spacer(modifier = Modifier.height(15.dp))
-
-        Button(
-            onClick = onNavigateToAbout,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(76.dp),
-            shape = RoundedCornerShape(16.dp),
-
+        Column {
+            OutlinedButton(
+                onClick = onNavigateToLogin,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(46.dp)
             ) {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_fast_forward),
-                contentDescription = null
-            )
-            Spacer(modifier = Modifier.width(10.dp))
-            Text("Get started", style = MaterialTheme.typography.headlineSmall)
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_account_circle),
+                    contentDescription = null
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Login")
+            }
+
+            Spacer(modifier = Modifier.height(15.dp))
+
+            Button(
+                onClick = onNavigateToAbout,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(76.dp),
+                shape = RoundedCornerShape(16.dp),
+
+                ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_fast_forward),
+                    contentDescription = null
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text("Get started", style = MaterialTheme.typography.headlineSmall)
+            }
         }
     }
 }
