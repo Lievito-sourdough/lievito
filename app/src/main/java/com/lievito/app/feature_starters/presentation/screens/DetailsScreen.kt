@@ -58,7 +58,7 @@ import com.lievito.app.feature_starters.domain.model.formatLastFed
 
 private class DetailsUiStateProvider: PreviewParameterProvider<DetailsUiState>{
     private val uiStates = listOf(
-        DetailsUiState(/*
+        DetailsUiState(
             starter = Starter(
                 id = "1",
                 name = "Min første starter",
@@ -69,7 +69,7 @@ private class DetailsUiStateProvider: PreviewParameterProvider<DetailsUiState>{
                 defaultRatio = "1:1:1",
                 status = "refrigerated",
                 note = "litt lite igjen\n\n\nog hei",
-            ) */
+            )
         )
     )
     override val values = uiStates.asSequence()
