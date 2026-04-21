@@ -19,6 +19,7 @@ import com.lievito.app.feature_starters.domain.usecase.GetFeedingsCountUseCase
 import com.lievito.app.feature_starters.domain.usecase.UpsertFeedingUseCase
 import androidx.compose.runtime.getValue
 import com.lievito.app.feature_starters.domain.model.Feeding
+import com.lievito.app.feature_starters.domain.usecase.DeleteStarterUseCase
 import kotlinx.coroutines.flow.update
 import kotlin.Unit
 
@@ -36,6 +37,7 @@ class DetailsViewModel @Inject constructor(
     private val upsertStarterUseCase: UpsertStarterUseCase,
     private val getFeedingsCountUseCase: GetFeedingsCountUseCase,
     private val upsertFeedingUseCase: UpsertFeedingUseCase,
+    private val deleteStarterUseCase: DeleteStarterUseCase,
     savedStateHandle: SavedStateHandle
 ) : ViewModel(){
     private val _uiState = MutableStateFlow(DetailsUiState())
@@ -97,6 +99,20 @@ class DetailsViewModel @Inject constructor(
             upsertStarterUseCase(updatedStarter.toEntity())
 
             _uiState.update { it.copy(showFeedDialog = false) }
+        }
+    }
+
+    fun setImage(uri: String?) {
+        viewModelScope.launch {
+            val updated = _uiState.value.starter?.copy(imageUrl = uri) ?: return@launch
+            upsertStarterUseCase(updated.toEntity())
+        }
+    }
+
+    fun deleteStarter(){
+        viewModelScope.launch {
+            val starterId = _uiState.value.starter?.id ?: return@launch
+            deleteStarterUseCase(starterId)
         }
     }
 }

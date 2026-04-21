@@ -39,7 +39,7 @@ object Screen {
     }
 
     object Starter{
-        const val OVERVIEW = "overview"
+        const val OVERVIEW = "starters_list"
         const val CREATE = "create_starter"
         const val DETAILS = "starter_details/{starterId}"
 

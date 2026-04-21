@@ -1,7 +1,9 @@
 package com.lievito.app.feature_starters.presentation.screens
 
+import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,14 +26,21 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.lievito.app.feature_starters.presentation.viewmodels.DetailsUiState
@@ -44,21 +53,30 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.room.util.TableInfo
 import coil3.compose.AsyncImage
+import com.lievito.app.R
+import com.lievito.app.core.domain.model.Resource
+import com.lievito.app.core.presentation.navigation.components.rememberImagePickerConfig
+import com.lievito.app.feature_imagepicker.domain.model.ImagePickerResult
+import com.lievito.app.feature_imagepicker.presentation.components.CameraPickerState
+import com.lievito.app.feature_imagepicker.presentation.components.GalleryPickerState
+import com.lievito.app.feature_imagepicker.presentation.components.ImagePickerDialog
 import com.lievito.app.feature_starters.domain.model.Starter
 import com.lievito.app.feature_starters.domain.model.formatLastFed
-
+/*
 private class DetailsUiStateProvider: PreviewParameterProvider<DetailsUiState>{
     private val uiStates = listOf(
-        DetailsUiState(
+        DetailsUiState( /*
             starter = Starter(
                 id = "1",
                 name = "Min første starter",
@@ -69,7 +87,7 @@ private class DetailsUiStateProvider: PreviewParameterProvider<DetailsUiState>{
                 defaultRatio = "1:1:1",
                 status = "refrigerated",
                 note = "litt lite igjen\n\n\nog hei",
-            )
+            ) */
         )
     )
     override val values = uiStates.asSequence()
@@ -89,7 +107,8 @@ private fun PreviewStates(
             onFeed = {},
         )
     }
-}
+} */
+
 
 @Composable
 fun DetailsScreen(
@@ -97,33 +116,127 @@ fun DetailsScreen(
     onNavigateBack: () -> Unit,
 ){
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val imagePickerConfig = rememberImagePickerConfig()
 
-    DetailsScreenContent(
-        uiState = uiState,
-        onNavigateBack = onNavigateBack,
-        onSaveNote = viewModel::saveNote,
-        onFeed = viewModel::feedStarter,
-        onSetShowFeedDialog = viewModel::setShowFeedDialog,
-    )
+    Scaffold(
+    ) { innerPadding ->
+        DetailsScreenContent(
+            modifier = Modifier.padding(innerPadding),
+            uiState = uiState,
+            onNavigateBack = onNavigateBack,
+            onSaveNote = viewModel::saveNote,
+            onFeed = viewModel::feedStarter,
+            onSetShowFeedDialog = viewModel::setShowFeedDialog,
+            cameraState = imagePickerConfig.cameraState,
+            galleryState = imagePickerConfig.galleryState,
+            onSetImage = viewModel::setImage,
+            onDeleteStarter = viewModel::deleteStarter,
+        )
+    }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DetailsScreenContent(
+    modifier: Modifier = Modifier,
     uiState: DetailsUiState,
     onNavigateBack: () -> Unit,
     onSaveNote: (String) -> Unit,
     onSetShowFeedDialog: (Boolean) -> Unit,
-    onFeed:()-> Unit
+    onFeed:()-> Unit,
+    cameraState: CameraPickerState,
+    galleryState: GalleryPickerState,
+    onSetImage: (String?) -> Unit,
+    onDeleteStarter: () -> Unit,
 ){
+    var showDialog by remember { mutableStateOf(false) }
+    var selectedUri by remember {mutableStateOf<Uri?>(null)}
+    var isLoading by remember {mutableStateOf(false)}
+
+    LaunchedEffect(Unit) {
+        cameraState.flow.collect{ result ->
+            isLoading = result is Resource.Loading
+            when(result){
+                is Resource.Success -> {
+                    val uri = (result.data as? ImagePickerResult.Single)?.uri
+                    if (uri != null) {
+                        selectedUri = uri
+                        onSetImage(uri.toString())
+                    }
+                }
+                else -> {}
+            }
+        }
+    }
+
+    LaunchedEffect(Unit){
+        galleryState.flow.collect {result ->
+            isLoading = result is Resource.Loading
+            when (result){
+                is Resource.Success -> {
+                    val uri = (result.data as? ImagePickerResult.Single)?.uri
+                    if (uri != null) {
+                        selectedUri = uri
+                        onSetImage(uri.toString())
+                    }
+                }
+                else -> {}
+            }
+        }
+    }
+
+    if (showDialog){
+        ImagePickerDialog(
+            cameraState = cameraState,
+            galleryState = galleryState,
+            onDismiss = {showDialog = false}
+        )
+    }
+
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .imePadding()
-            .padding(top = 16.dp, bottom = 34.dp, start = 16.dp, end = 16.dp),
+            .padding( bottom = 34.dp, start = 16.dp, end = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Top
     ) {
+        TopAppBar(
+            title = { Text(uiState.starter?.name ?: "Details") },
+            navigationIcon = {
+                IconButton(onClick = onNavigateBack) {
+                    Icon(painter = painterResource(R.drawable.ic_arrow_back), contentDescription = "back")
+                }
+            },
+            actions = {
+                var expanded by remember { mutableStateOf(false) }
+                IconButton(onClick = { expanded = true }) {
+                    Icon(painter= painterResource(R.drawable.ic_more_vertical), contentDescription = "menu")
+                }
+                DropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Delete") },
+                        onClick = {
+                            expanded = false
+                            onDeleteStarter()
+                            onNavigateBack()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = {Text("Edit")},
+                        onClick = {
+                            expanded = false
+                            // edit
+                        }
+                    )
+                }
+            },
+        )
+
         if (uiState.isLoading) {
             CircularProgressIndicator()
         } else {
@@ -136,23 +249,33 @@ private fun DetailsScreenContent(
                         .aspectRatio(2f)
                         .clip(RoundedCornerShape(8.dp))
                         .background(MaterialTheme.colorScheme.onSurfaceVariant)
+                        .clickable { showDialog = true }
 
                 ) {
-                    AsyncImage(
-                        model = starter.imageUrl,
-                        contentDescription = starter.name,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
+                    if (starter.imageUrl != null) {
+                        AsyncImage(
+                            model = starter.imageUrl,
+                            contentDescription = "starter picture",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                    else{
+                        Icon(
+                            painter = painterResource(R.drawable.ic_add),
+                            contentDescription = "Add picture",
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.align(Alignment.Center))
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
-
+/*
                 Text(
                     starter.name,
                     modifier = Modifier.padding(top = 16.dp, bottom = 16.dp),
                     style = MaterialTheme.typography.headlineLarge
-                )
+                ) */
 
                 Button(onClick = {onSetShowFeedDialog(true) }, shape = RoundedCornerShape(8.dp)) {
                     Text(text = "Feed now")
