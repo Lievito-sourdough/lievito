@@ -21,8 +21,15 @@ fun DebugMenuScreen(
     onNavigateToImagePickerTest: () -> Unit,
     onNavigateToDebugPreference: () -> Unit,
     onNavigateToHome: () -> Unit,
+
+    onNavigateToDebugBaking: () -> Unit,
     onNavigateToBakingList: () -> Unit,
     onNavigateToDebugFollowers: () -> Unit,
+
+    onNavigateToCreateStarter: () -> Unit,
+    onNavigateToStartersOverview: () -> Unit,
+    onNavigateToStarterDetails:()-> Unit
+
 ) {
     Column(
         modifier = Modifier
@@ -53,8 +60,24 @@ fun DebugMenuScreen(
             Text("Back to Home")
         }
 
+
+        Button(onClick = onNavigateToDebugBaking) {
+            Text("Debug Baking")
+        }
+
         Button(onClick = onNavigateToBakingList) {
             Text("My Baking Sessions")
+
+            Button(onClick = onNavigateToCreateStarter) {
+                Text("Create starter")
+            }
+
+            Button(onClick = onNavigateToStartersOverview) {
+                Text("Starters overview")
+            }
+            Button(onClick = onNavigateToStarterDetails) {
+                Text("Starter details")
+            }
         }
 
         Button(onClick = onNavigateToDebugFollowers) {

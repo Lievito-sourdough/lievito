@@ -2,6 +2,7 @@ package com.lievito.app.feature_starters.di
 
 import android.content.Context
 import androidx.room.Room
+import com.lievito.app.feature_starters.data.local.dao.FeedingDao
 import com.lievito.app.feature_starters.data.local.db.StarterDatabase
 import com.lievito.app.feature_starters.data.local.dao.StarterDao
 import dagger.Module
@@ -23,12 +24,19 @@ object StartersModule {
             context,
             StarterDatabase::class.java,
             "starters_database"
-        ).build()
+        ).fallbackToDestructiveMigration(dropAllTables = true)
+            .build()
     }
 
     @Provides
     @Singleton
     fun provideStarterDao(database: StarterDatabase): StarterDao {
         return database.starterDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideFeedingDao(database: StarterDatabase): FeedingDao {
+        return database.feedingDao()
     }
 }

@@ -1,9 +1,389 @@
 package com.lievito.app.feature_starters.presentation.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import android.net.Uri
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import coil3.compose.AsyncImage
+import com.lievito.app.R
+import com.lievito.app.core.domain.model.Resource
+import com.lievito.app.core.presentation.navigation.components.rememberImagePickerConfig
+import com.lievito.app.core.util.Preview
+import com.lievito.app.feature_imagepicker.presentation.components.CameraPickerState
+import com.lievito.app.feature_imagepicker.presentation.components.GalleryPickerState
+import com.lievito.app.feature_imagepicker.domain.model.ImagePickerResult
+import com.lievito.app.feature_imagepicker.presentation.components.ImagePickerDialog
+
+import com.lievito.app.feature_starters.presentation.viewmodels.CreateStarterUiState
+import com.lievito.app.feature_starters.presentation.viewmodels.CreateStarterViewModel
+import kotlinx.coroutines.selects.select
+
 
 @Composable
 fun CreateStarterScreen(
+    viewModel: CreateStarterViewModel = hiltViewModel(),
+    onNavigateBack: () -> Unit
+){
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val imagePickerConfig = rememberImagePickerConfig()
+
+    CreateStarterScreenContent(
+        uiState = uiState,
+        cameraState = imagePickerConfig.cameraState,
+        galleryState = imagePickerConfig.galleryState,
+        onSetFlourType = viewModel::setFlourType,
+        onSetDefaultRatio = viewModel::setDefaultRatio,
+        onSetStatus = viewModel::setStatus,
+        onSetNotificationTime = viewModel::setNotificationTime,
+        onCreateStarter = viewModel::createStarter,
+        onNavigateBack = onNavigateBack,
+    )
+
+}
+
+@Composable
+private fun CreateStarterScreenContent(
+    uiState: CreateStarterUiState,
+    cameraState: CameraPickerState,
+    galleryState: GalleryPickerState,
+    onSetFlourType: (String) -> Unit = {},
+    onSetDefaultRatio: (String) -> Unit = {},
+    onSetStatus: (String) -> Unit = {},
+    onSetNotificationTime: () -> Unit = {},
+    onCreateStarter: (name: String, imageUri: String?, note: String) -> Unit = {_,_,_ ->},
+    onNavigateBack: () -> Unit = {},
 ){
 
+    var showDialog by remember { mutableStateOf(false) }
+    var selectedUri by remember {mutableStateOf<Uri?>(null)}
+    var isLoading by remember {mutableStateOf(false)}
+
+    var isEditing by remember {mutableStateOf(false)}
+    var name by remember {mutableStateOf("")}
+    val focusManager = LocalFocusManager.current
+
+    LaunchedEffect(Unit) {
+        cameraState.flow.collect{ result ->
+            isLoading = result is Resource.Loading
+            when(result){
+                is Resource.Success -> {
+                    val uri = (result.data as? ImagePickerResult.Single)?.uri
+                    if (uri != null) selectedUri = uri
+                }
+                else -> {}
+            }
+        }
+    }
+
+    LaunchedEffect(Unit){
+        galleryState.flow.collect {result ->
+            isLoading = result is Resource.Loading
+            when (result){
+                is Resource.Success -> {
+                    val uri = (result.data as? ImagePickerResult.Single)?.uri
+                    if (uri != null) selectedUri = uri
+                }
+                else -> {}
+            }
+        }
+    }
+
+    if (showDialog){
+        ImagePickerDialog(
+            cameraState = cameraState,
+            galleryState = galleryState,
+            onDismiss = {showDialog = false}
+        )
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .imePadding()
+            .padding(top = 16.dp, bottom = 34.dp, start = 16.dp, end = 16.dp)
+            .pointerInput(Unit){
+                detectTapGestures (onTap = {
+                    focusManager.clearFocus()
+                    isEditing = false
+                } )
+            },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Top
+    ){
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .aspectRatio(2f)
+                .clip(RoundedCornerShape(8.dp))
+                .background(MaterialTheme.colorScheme.onSurfaceVariant)
+                .clickable { showDialog = true }
+
+        ) {
+            if (selectedUri != null) {
+                AsyncImage(
+                    model = selectedUri,
+                    contentDescription = "starter picture",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            }
+            else{
+                Icon(
+                    painter = painterResource(R.drawable.ic_add),
+                    contentDescription = "Add picture",
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.align(Alignment.Center))
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        if(isEditing){
+            TextField(
+                value = name,
+                onValueChange = {name = it},
+                textStyle = MaterialTheme.typography.headlineLarge,
+                singleLine = true,
+                keyboardActions = KeyboardActions(onDone = {isEditing = false}),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                modifier = Modifier
+                    .padding(top = 16.dp, bottom = 16.dp)
+            )
+        }
+        else {
+            Row(
+                modifier = Modifier
+                    .padding(top = 16.dp, bottom = 16.dp)
+                    .clickable { isEditing = true },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = if (name.isEmpty()) "New Starter" else name,
+                    modifier = Modifier
+                        .padding(top = 16.dp, bottom = 16.dp)
+                        .clickable { isEditing = true },
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = if (name.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant
+                    else MaterialTheme.colorScheme.onSurface
+                )
+                Icon(
+                    painter = painterResource(R.drawable.ic_edit),
+                    contentDescription = "Edit",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        Text(
+            "Details", style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Left
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            "Flour type",
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Left
+        )
+
+        val options = listOf("White", "Whole wheat", "Rye", "Gluten free", "Mix")
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            //verticalArrangement = Arrangement.spacedBy(8.dp),
+            maxItemsInEachRow = 3
+        ) {
+            options.forEach{ label ->
+                FilterChip(
+                    selected = uiState.flourType == label,
+                    onClick = {onSetFlourType(label)},
+                    label = {Text(label)}
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            "Default ratio",
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Left
+        )
+
+        val options2 = listOf("1:1:1", "1:2:2", "1:5:5", "Custom")
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            options2.forEach {label ->
+                FilterChip(
+                    selected = uiState.defaultRatio == label,
+                    onClick = {onSetDefaultRatio(label)},
+                    label ={Text(label) }
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            "Status",
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Left
+        )
+
+        val options3 = listOf("Active", "Refrigerated", "Dormant")
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+            options3.forEach { label ->
+                FilterChip(
+                    selected = uiState.status == label,
+                    onClick = {onSetStatus(label)},
+                    label = { Text(label)}
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            "Reminder days",
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Left
+        )
+
+        val days = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+        var selectedDays by remember {mutableStateOf<Set<String>>(days.toSet())}
+
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            //verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) { 
+            days.forEach { day ->
+                FilterChip(
+                    selected = day in selectedDays,
+                    onClick = {
+                        selectedDays = if (day in selectedDays){
+                            selectedDays - day
+                        }
+                        else {
+                            selectedDays + day
+                        }
+                    },
+                    label = {Text(day)}
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            "Notification time",
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Left
+        )
+
+        OutlinedButton(
+            onClick = onSetNotificationTime
+        ) {
+            Row(){
+                Icon(
+                    painter = painterResource(R.drawable.ic_alarm),
+                    contentDescription = "notification time",
+                    tint = MaterialTheme.colorScheme.onPrimary
+                )
+                Text("Reminder set to ")
+
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            "Notes", style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Left
+        )
+
+        var note by remember { mutableStateOf("") }
+        OutlinedTextField(
+            value = note,
+            onValueChange = {note = it},
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Button(
+         onClick = {
+             onCreateStarter(name, selectedUri?.toString(), note)
+             onNavigateBack()
+         }
+        ){
+            Text("Create starter")
+        }
+    }
 }

@@ -14,13 +14,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
@@ -47,27 +51,25 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.room.util.TableInfo
 import coil3.compose.AsyncImage
 import com.lievito.app.feature_starters.domain.model.Starter
 import com.lievito.app.feature_starters.domain.model.formatLastFed
 
-
 private class DetailsUiStateProvider: PreviewParameterProvider<DetailsUiState>{
-
     private val uiStates = listOf(
-        DetailsUiState(
+        DetailsUiState(/*
             starter = Starter(
                 id = "1",
                 name = "Min første starter",
                 imageUrl = "",
                 lastTimeFed = System.currentTimeMillis() - (3_600_000L * 5),
                 feedInterval = 12,
-                feedCount = 18,
                 flourType = "white",
                 defaultRatio = "1:1:1",
                 status = "refrigerated",
-                note = "",
-            )
+                note = "litt lite igjen\n\n\nog hei",
+            ) */
         )
     )
     override val values = uiStates.asSequence()
@@ -81,7 +83,10 @@ private fun PreviewStates(
     Preview{
         DetailsScreenContent(
             uiState = uiState,
-            onNavigateBack = {}
+            onNavigateBack = {},
+            onSaveNote = {},
+            onSetShowFeedDialog = {},
+            onFeed = {},
         )
     }
 }
@@ -89,21 +94,26 @@ private fun PreviewStates(
 @Composable
 fun DetailsScreen(
     viewModel: DetailsViewModel = hiltViewModel(),
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
 ){
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     DetailsScreenContent(
         uiState = uiState,
-        onNavigateBack
+        onNavigateBack = onNavigateBack,
+        onSaveNote = viewModel::saveNote,
+        onFeed = viewModel::feedStarter,
+        onSetShowFeedDialog = viewModel::setShowFeedDialog,
     )
 }
-
 
 @Composable
 private fun DetailsScreenContent(
     uiState: DetailsUiState,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onSaveNote: (String) -> Unit,
+    onSetShowFeedDialog: (Boolean) -> Unit,
+    onFeed:()-> Unit
 ){
     Column(
         modifier = Modifier
@@ -144,8 +154,22 @@ private fun DetailsScreenContent(
                     style = MaterialTheme.typography.headlineLarge
                 )
 
-                Button(onClick = {/*naviger til side for feeding*/ }, shape = RoundedCornerShape(8.dp)) {
+                Button(onClick = {onSetShowFeedDialog(true) }, shape = RoundedCornerShape(8.dp)) {
                     Text(text = "Feed now")
+                }
+
+                if(uiState.showFeedDialog){
+                    AlertDialog(
+                        onDismissRequest = { onSetShowFeedDialog(false) },
+                        title = { Text("Feed ${starter.name}") },
+                        text = {
+                            Column{
+                                Text("Feed with ratio ${starter.defaultRatio}")
+                            }
+                        },
+                        confirmButton = {Button(onClick = {onFeed()}) {Text("Feed")} },
+                        dismissButton = {TextButton(onClick = {onSetShowFeedDialog(false)}) {Text("Cancel")} }
+                    )
                 }
 
                 Text(
@@ -208,7 +232,7 @@ private fun DetailsScreenContent(
                                 color = MaterialTheme.colorScheme.onSecondary
                             )
                             Text(
-                                text = starter.feedCount.toString(),
+                                text = uiState.feedings.size.toString(),
                                 style = MaterialTheme.typography.headlineSmall,
                                 modifier = Modifier.fillMaxWidth(),
                                 textAlign = TextAlign.Center
@@ -229,9 +253,25 @@ private fun DetailsScreenContent(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(150.dp))
+                        .height(120.dp))
                 {
-                    Text("Details here")
+                    Column(
+                        modifier = Modifier.padding(16.dp).fillMaxSize(),
+                        verticalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            Text("Flour type", style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(120.dp))
+                            Text(starter.flourType, style = MaterialTheme.typography.bodyMedium)
+                        }
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            Text("Default ratio", style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(120.dp))
+                            Text(starter.defaultRatio, style = MaterialTheme.typography.bodyMedium)
+                        }
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            Text("Status", style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(120.dp))
+                            Text(starter.status, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(32.dp))
@@ -242,16 +282,15 @@ private fun DetailsScreenContent(
                     textAlign = TextAlign.Left
                 )
 
-                var text by remember { mutableStateOf("") }
+                var text by remember { mutableStateOf(starter.note) }
                 OutlinedTextField(
                     value = text,
                     onValueChange = {text = it},
-                    label = {Text("Write here")},
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 TextButton(
-                    onClick = {/* lagre notatet*/ },
+                    onClick = {onSaveNote(text)},
                     shape = RoundedCornerShape(8.dp),
                     modifier = Modifier.align(Alignment.End)
                     ){Text("Save")}

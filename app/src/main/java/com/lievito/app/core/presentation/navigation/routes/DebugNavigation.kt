@@ -10,13 +10,20 @@ import com.lievito.app.core.debug.presentation.screens.ImagePickerTestScreen
 import com.lievito.app.core.presentation.navigation.Screen
 import com.lievito.app.core.presentation.navigation.components.rememberImagePickerConfig
 import com.lievito.app.feature_preferences.presentation.screen.DebugPreferenceScreen
-
+import com.lievito.app.feature_starters.presentation.screens.CreateStarterScreen
+import com.lievito.app.feature_starters.presentation.screens.OverviewScreen
+import com.lievito.app.feature_starters.presentation.screens.DetailsScreen
 fun NavGraphBuilder.debugNavigation(navController: NavHostController) {
     composable(Screen.Debug.MENU) {
         DebugMenuScreen(
             onNavigateToImagePickerTest = { navController.navigate(Screen.Debug.IMAGEPICKERTEST) },
             onNavigateToDebugPreference = { navController.navigate(Screen.Debug.PREFERENCES) },
             onNavigateToHome = { navController.navigate(Screen.Home.MAIN) },
+            onNavigateToDebugBaking = { navController.navigate(Screen.Debug.BAKING) },
+            onNavigateToBakingList = { navController.navigate(Screen.Baking.listRoute()) },
+            onNavigateToCreateStarter = {navController.navigate(Screen.Starter.CREATE)},
+            onNavigateToStartersOverview = {navController.navigate(Screen.Starter.OVERVIEW)},
+            onNavigateToStarterDetails = {navController.navigate(Screen.Starter.DETAILS)},
             onNavigateToBakingList = { navController.navigate(Screen.Baking.listRoute()) },
             onNavigateToDebugFollowers = { navController.navigate(Screen.Debug.FOLLOWERS) }
         )
@@ -49,5 +56,23 @@ fun NavGraphBuilder.debugNavigation(navController: NavHostController) {
         DebugPreferenceScreen(
             onNavigateBack = { navController.popBackStack() }
         )
+    }
+
+    composable(Screen.Starter.CREATE) {
+        CreateStarterScreen(
+            onNavigateBack = {navController.popBackStack()}
+        )
+    }
+    composable(Screen.Starter.DETAILS){
+        DetailsScreen(
+            onNavigateBack = {navController.popBackStack()}
+        )
+    }
+    composable (Screen.Starter.OVERVIEW){
+       OverviewScreen(
+           onNavigateToDetailScreen = { starterId ->
+               navController.navigate("starter/details/$starterId")},
+           onNavigateToCreateStarterScreen = {navController.navigate(Screen.Starter.CREATE)}
+       )
     }
 }

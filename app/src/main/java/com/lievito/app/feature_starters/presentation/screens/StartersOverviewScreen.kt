@@ -10,8 +10,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,14 +43,13 @@ import com.lievito.app.feature_starters.presentation.viewmodels.StartersViewMode
 private class StartersUiStateProvider: PreviewParameterProvider<StartersUiState> {
     private val uiStates = listOf(
         StartersUiState(
-            starters = listOf(
+            starters = listOf( /*
                 Starter(
                     id = "1",
                     name = "Min første starter",
                     imageUrl = "",
                     lastTimeFed = System.currentTimeMillis() - (3_600_000L / 10), // Matet for 30 min siden
                     feedInterval = 12,
-                    feedCount = 8,
                     flourType = "Rye",
                     defaultRatio = "1:2:2",
                     status = "active",
@@ -60,12 +62,11 @@ private class StartersUiStateProvider: PreviewParameterProvider<StartersUiState>
                     imageUrl = "",
                     lastTimeFed = System.currentTimeMillis() - (3_600_000L * 5),
                     feedInterval = 8,
-                    feedCount = 3,
                     flourType = "Whole wheate",
                     defaultRatio = "1:5:5",
                     status = "active",
                     note = ""
-                )
+                ) */
             )
         )
     )
@@ -113,20 +114,8 @@ private fun OverviewScreenContent(
             .imePadding()
             .padding(top = 16.dp, bottom = 34.dp, start = 16.dp, end = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Top
+        verticalArrangement = Arrangement.Top,
     ) {
-        Text("Your starters",
-            style = MaterialTheme.typography.headlineLarge,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 62.dp, bottom = 16.dp),
-            textAlign = TextAlign.Left)
-
-        Text("See your starters and how they are doing. They are precious, so keep good care of them.",
-            modifier = Modifier
-                .fillMaxWidth(),
-            textAlign = TextAlign.Left)
-
 
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
@@ -134,6 +123,26 @@ private fun OverviewScreenContent(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            item(span = { GridItemSpan(maxLineSpan) }){
+                Column() {
+                    Text(
+                        "Your starters",
+                        style = MaterialTheme.typography.headlineLarge,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 62.dp, bottom = 16.dp),
+                        textAlign = TextAlign.Left
+                    )
+
+                    Text(
+                        "See your starters and how they are doing. They are precious, so keep good care of them.",
+                        modifier = Modifier
+                            .fillMaxWidth(),
+                        textAlign = TextAlign.Left
+                    )
+                }
+            }
+
             items(
                 items = uiState.starters,
                 key = {it.id}) { starter ->
