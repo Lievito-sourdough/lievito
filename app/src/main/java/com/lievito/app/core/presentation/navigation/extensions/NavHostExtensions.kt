@@ -35,5 +35,8 @@ private val protectedRoutes = setOf(
     Screen.Post.FEED,
     Screen.Post.NEW_EDIT,
     Screen.Debug.MENU,
-    Screen.Debug.IMAGEPICKERTEST
+    Screen.Debug.IMAGEPICKERTEST,
+    Screen.Starter.CREATE,
+    Screen.Starter.DETAILS,
+    Screen.Starter.EDIT,
 )

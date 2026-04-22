@@ -102,7 +102,9 @@ class DetailsViewModel @Inject constructor(
             )
             upsertFeedingUseCase(feeding)
             val updatedStarter = starter.copy(
-                lastTimeFed = feeding.feedingTime
+                lastTimeFed = feeding.feedingTime,
+                status = if(starter.status == "Dormant") "Active" else starter.status,
+                feedInterval = if(starter.status == "Dormant") 24 else starter.feedInterval
             )
             upsertStarterUseCase(updatedStarter.toEntity())
 

@@ -20,7 +20,6 @@ import com.lievito.app.feature_starters.domain.usecase.GetStarterByIdUseCase
 import java.util.UUID
 
 data class CreateStarterUiState(
-    //val starter: Screen.Starter? = null,
     val isLoading: Boolean = false,
     val error: String? = null,
     val flourType: String = "White",
@@ -51,9 +50,19 @@ class CreateStarterViewModel @Inject constructor(
         _uiState.update { it.copy(defaultRatio = defaultRatio) }
     }
 
-    fun setStatus(status: String){
-        _uiState.update { it.copy(status = status) }
+    fun setStatus(status: String) {
+        val feedInterval = when (status) {
+            "Active" -> 24
+            "Refrigerated" -> 168 // 7 days * 24 hours
+            "Dormant" -> 0
+            else -> 0
+        }
+        _uiState.update { it.copy(status = status, feedInterval = feedInterval) }
     }
+
+    fun setImage(imageUrl: String?) {
+        _uiState.update { it.copy(imageUrl = imageUrl) }
+        }
 
     fun setNotificationTime(){
 
@@ -69,6 +78,7 @@ class CreateStarterViewModel @Inject constructor(
                             flourType = it.flourType,
                             defaultRatio = it.defaultRatio,
                             status = it.status,
+                            feedInterval = it.feedInterval,
                             name = it.name,
                             imageUrl = it.imageUrl,
                             note = it.note
