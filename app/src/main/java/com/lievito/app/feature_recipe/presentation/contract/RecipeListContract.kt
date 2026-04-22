@@ -16,6 +16,10 @@ import com.lievito.app.feature_recipe.domain.model.Tag
  * @property availableTags All tags for filter options
  * @property hasMore Whether there are more pages to load
  */
+enum class RecipeSortOrder {
+    NEWEST, POPULAR
+}
+
 data class RecipeListUiState(
     val recipes: List<Recipe> = emptyList(),
     val isLoading: Boolean = false,
@@ -25,7 +29,8 @@ data class RecipeListUiState(
     val filters: RecipeFilters = RecipeFilters(),
     val availableTags: List<Tag> = emptyList(),
     val hasMore: Boolean = false,
-    val currentUserId: String? = null
+    val currentUserId: String? = null,
+    val sortOrder: RecipeSortOrder = RecipeSortOrder.NEWEST
 )
 
 /**
@@ -41,6 +46,7 @@ sealed class RecipeListEvent {
     data object OnClearFilters : RecipeListEvent()
     data class OnOfficialFilterToggle(val isOfficial: Boolean?) : RecipeListEvent()
     data class OnRecipeTypeToggle(val recipeType: RecipeType?) : RecipeListEvent()
+    data class OnSortOrderChange(val sortOrder: RecipeSortOrder) : RecipeListEvent()
 }
 
 /**
