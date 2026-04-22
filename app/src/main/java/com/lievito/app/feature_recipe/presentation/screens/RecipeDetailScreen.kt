@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import com.lievito.app.R
 import com.lievito.app.R.drawable.ic_arrow_back
 import com.lievito.app.feature_recipe.domain.model.RecipeType
 import com.lievito.app.feature_recipe.presentation.components.RecipeDetailHeader
@@ -50,7 +51,6 @@ fun RecipeDetailScreen(
     onBakeClick: (String) -> Unit,
     onBakeSourdough: ((String) -> Unit)? = null,
     onBrowseRecipes: ((RecipeType) -> Unit)? = null,
-    onShare: ((String) -> Unit)? = null,
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
@@ -65,7 +65,8 @@ fun RecipeDetailScreen(
                     uiState.recipe?.let { recipe ->
                         // TODO: Update to use https://lievito.app/recipe/{id} once hosting is set up for App Links
                         val shareUrl = "lievito://recipe/${recipe.id}"
-                        val shareText = "Check out this ${recipe.recipeType.displayName()} recipe: ${recipe.name}\n$shareUrl"
+                        val shareText =
+                            "Check out this ${recipe.recipeType.displayName()} recipe: ${recipe.name}\n$shareUrl"
                         val sendIntent = Intent().apply {
                             action = Intent.ACTION_SEND
                             putExtra(Intent.EXTRA_TEXT, shareText)
@@ -76,6 +77,7 @@ fun RecipeDetailScreen(
                         context.startActivity(shareIntent)
                     }
                 }
+
                 is RecipeDetailIntent.DeleteConfirmed -> onBackClick()
             }
         }
@@ -105,7 +107,10 @@ fun RecipeDetailScreen(
                             onClick = { viewModel.onEvent(RecipeDetailEvent.OnShareClick) },
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                         ) {
-                            Text("Share")
+                            Icon(
+                                painter = painterResource(R.drawable.ic_share),
+                                contentDescription = "Share recipe",
+                            )
                         }
                     }
                     if (viewModel.isCurrentUserAuthor) {
@@ -113,13 +118,20 @@ fun RecipeDetailScreen(
                             onClick = { viewModel.onEvent(RecipeDetailEvent.OnEditClick) },
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                         ) {
-                            Text("Edit")
+                            Icon(
+                                painter = painterResource(R.drawable.ic_edit),
+                                contentDescription = "Edit recipe",
+                            )
                         }
                         TextButton(
                             onClick = { viewModel.onEvent(RecipeDetailEvent.OnDeleteClick) },
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                         ) {
-                            Text("Delete", color = MaterialTheme.colorScheme.error)
+                            Icon(
+                                painter= painterResource(R.drawable.ic_delete),
+                                tint= MaterialTheme.colorScheme.error,
+                                contentDescription = "Delete recipe",
+                            )
                         }
                     }
                 }
