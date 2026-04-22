@@ -15,9 +15,10 @@ import kotlinx.coroutines.flow.asSharedFlow
  * @param galleryLauncher Gallerylauncher instance
  */
 class GalleryPickerUseCase(
-    private val galleryLauncher: ActivityResultLauncher<PickVisualMediaRequest>
+    private val galleryLauncher: ActivityResultLauncher<PickVisualMediaRequest>,
+    replay: Int = 1
 ) {
-    private val _flow = MutableSharedFlow<Resource<ImagePickerResult>>(replay = 0)
+    private val _flow = MutableSharedFlow<Resource<ImagePickerResult>>(replay = replay)
 
     operator fun invoke(): Flow<Resource<ImagePickerResult>> = _flow.asSharedFlow()
 

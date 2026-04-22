@@ -3,11 +3,14 @@ package com.lievito.app.feature_posts.data.network.source
 import android.util.Log
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
 import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import com.lievito.app.feature_posts.data.mapper.toDomain
 import com.lievito.app.feature_posts.data.network.dto.*
 import com.lievito.app.feature_posts.domain.model.Comment
 import com.lievito.app.feature_posts.domain.model.Post
+import androidx.exifinterface.media.ExifInterface
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
@@ -46,6 +49,13 @@ class PostRemoteDataSource(
 
     private fun convertToWebp(byteArray: ByteArray): ByteArray {
         val bitmap = BitmapFactory.decodeByteArray(byteArray, 0, byteArray.size) ?: return byteArray
+        val rotatedBitmap = rotateByExif(bitmap, byteArray)
+        val bitmapToUse = if (rotatedBitmap != bitmap) {
+            bitmap.recycle()
+            rotatedBitmap
+        } else {
+            rotatedBitmap
+        }
         val outputStream = ByteArrayOutputStream()
         @Suppress("DEPRECATION")
         val format = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
@@ -53,8 +63,39 @@ class PostRemoteDataSource(
         } else {
             Bitmap.CompressFormat.WEBP
         }
-        bitmap.compress(format, 80, outputStream)
+        bitmapToUse.compress(format, 80, outputStream)
+        if (bitmapToUse != bitmap) {
+            bitmapToUse.recycle()
+        }
         return outputStream.toByteArray()
+    }
+
+    private fun rotateByExif(bitmap: Bitmap, byteArray: ByteArray): Bitmap {
+        return try {
+            val inputStream: InputStream = byteArray.inputStream()
+            val exif = ExifInterface(inputStream)
+            inputStream.close()
+
+            val orientation = exif.getAttributeInt(
+                ExifInterface.TAG_ORIENTATION,
+                ExifInterface.ORIENTATION_NORMAL
+            )
+
+            val matrix = Matrix()
+            when (orientation) {
+                ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+                ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+                ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+                ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.preScale(-1f, 1f)
+                ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.preScale(1f, -1f)
+                else -> return bitmap
+            }
+
+            Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+        } catch (e: Exception) {
+            Log.e("PostRemoteDataSource", "Failed to rotate by EXIF: ${e.message}")
+            bitmap
+        }
     }
 
     suspend fun getPosts(): List<Post> {
