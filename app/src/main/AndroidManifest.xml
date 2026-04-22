@@ -78,6 +78,8 @@
             </intent-filter>
         </activity>
 
+        
+
         <receiver
             android:name=".feature_baking.data.notification.BakingAlarmReceiver"
             android:exported="false" />

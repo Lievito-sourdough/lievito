@@ -1,6 +1,9 @@
 package com.lievito.app.feature_posts.presentation.screen
 
 import android.util.Log
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.core.net.toUri
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
@@ -58,7 +61,10 @@ import com.lievito.app.R
 import com.lievito.app.core.domain.model.Resource
 import com.lievito.app.core.presentation.theme.LievitoTheme
 import com.lievito.app.feature_imagepicker.domain.model.ImagePickerResult
+import com.lievito.app.feature_imagepicker.presentation.components.ImageCropResult
+import com.lievito.app.feature_imagepicker.presentation.components.ImageCropperDialog
 import com.lievito.app.feature_imagepicker.presentation.components.ImagePickerDialog
+import com.lievito.app.feature_imagepicker.presentation.components.ImageCropUseCase
 import com.lievito.app.feature_imagepicker.presentation.components.rememberCameraLauncher
 import com.lievito.app.feature_imagepicker.presentation.components.rememberGalleryLauncher
 import com.lievito.app.feature_posts.domain.model.Post
@@ -76,9 +82,57 @@ fun NewPostScreen(
     val uiState by viewModel.uiState.collectAsState()
     var imagePickerIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     var showImagePicker by rememberSaveable { mutableStateOf(false) }
+    var pendingImageUri by rememberSaveable { mutableStateOf<String?>(null) }
+    var showCropDialog by rememberSaveable { mutableStateOf(false) }
+    var cropSourceUri by rememberSaveable { mutableStateOf<android.net.Uri?>(null) }
 
     val cameraState = rememberCameraLauncher(replay = 1)
     val galleryState = rememberGalleryLauncher(replay = 1)
+
+    val context = androidx.compose.ui.platform.LocalContext.current
+
+    LaunchedEffect(pendingImageUri) {
+        pendingImageUri?.let { uri ->
+            cropSourceUri = uri.toUri()
+            showCropDialog = true
+        }
+    }
+
+    if (showCropDialog && cropSourceUri != null) {
+        ImageCropperDialog(
+            sourceUri = cropSourceUri!!,
+            useCase = ImageCropUseCase.POST_IMAGE,
+            onResult = { result ->
+                when (result) {
+                    is ImageCropResult.Success -> {
+                        val croppedUri = result.uri.toString()
+                        val index = imagePickerIndex
+                        if (index != null) {
+                            viewModel.replaceImage(index, croppedUri)
+                        } else {
+                            viewModel.addImages(listOf(croppedUri))
+                        }
+                        imagePickerIndex = null
+                        pendingImageUri = null
+                    }
+                    is ImageCropResult.Error -> {
+                        Log.e("NewPostScreen", "Crop error: ${result.message}")
+                        pendingImageUri = null
+                    }
+                    ImageCropResult.Cancelled -> {
+                        pendingImageUri = null
+                    }
+                }
+                showCropDialog = false
+                cropSourceUri = null
+            },
+            onDismiss = {
+                showCropDialog = false
+                cropSourceUri = null
+                pendingImageUri = null
+            }
+        )
+    }
 
     LaunchedEffect(uiState.isSuccess) {
         if (uiState.isSuccess) {
@@ -93,13 +147,8 @@ fun NewPostScreen(
             if (result is Resource.Success) {
                 val uri = (result.data as ImagePickerResult.Single).uri.toString()
                 Log.d("NewPostScreen", "Camera result URI: $uri")
-                val index = imagePickerIndex
-                if (index != null) {
-                    viewModel.replaceImage(index, uri)
-                } else {
-                    viewModel.addImages(listOf(uri))
-                }
-                imagePickerIndex = null
+                pendingImageUri = uri
+                showImagePicker = false
             }
         }
     }
@@ -107,17 +156,13 @@ fun NewPostScreen(
     LaunchedEffect(Unit) {
         galleryState.flow.collect { result ->
             if (result is Resource.Success) {
-                val uris = when (val data = result.data) {
-                    is ImagePickerResult.Single -> listOf(data.uri.toString())
-                    is ImagePickerResult.Multiple -> data.uris.map { it.toString() }
+                val uri = when (val data = result.data) {
+                    is ImagePickerResult.Single -> data.uri.toString()
+                    is ImagePickerResult.Multiple -> data.uris.firstOrNull()?.toString()
+                        ?: return@collect
                 }
-                val index = imagePickerIndex
-                if (index != null && uris.isNotEmpty()) {
-                    viewModel.replaceImage(index, uris.first())
-                } else {
-                    viewModel.addImages(uris)
-                }
-                imagePickerIndex = null
+                pendingImageUri = uri
+                showImagePicker = false
             }
         }
     }

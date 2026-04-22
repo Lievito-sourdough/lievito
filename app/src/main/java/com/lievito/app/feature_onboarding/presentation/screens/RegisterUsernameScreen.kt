@@ -31,9 +31,14 @@ import com.lievito.app.core.util.Preview
 import com.lievito.app.feature_imagepicker.domain.model.ImagePickerResult
 import com.lievito.app.feature_imagepicker.presentation.components.CameraPickerState
 import com.lievito.app.feature_imagepicker.presentation.components.GalleryPickerState
+import com.lievito.app.feature_imagepicker.presentation.components.ImageCropResult
+import com.lievito.app.feature_imagepicker.presentation.components.ImageCropperDialog
+import com.lievito.app.feature_imagepicker.presentation.components.ImageCropUseCase
 import com.lievito.app.feature_imagepicker.presentation.components.ImagePickerDialog
 import com.lievito.app.feature_imagepicker.presentation.components.rememberCameraLauncher
 import com.lievito.app.feature_imagepicker.presentation.components.rememberGalleryLauncher
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.core.net.toUri
 import com.lievito.app.feature_onboarding.presentation.components.EditableAvatar
 import com.lievito.app.feature_onboarding.presentation.components.LabeledCredentialField
 import com.lievito.app.feature_onboarding.presentation.components.OnboardingScreenLayout
@@ -74,10 +79,50 @@ fun RegisterUsernameScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     var showImagePicker by remember { mutableStateOf(false) }
+    var pendingAvatarUri by remember { mutableStateOf<android.net.Uri?>(null) }
 
     val cameraState = rememberCameraLauncher()
 
     val galleryState = rememberGalleryLauncher()
+
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var showCropDialog by remember { mutableStateOf(false) }
+    var cropSourceUri by remember { mutableStateOf<android.net.Uri?>(null) }
+
+    LaunchedEffect(pendingAvatarUri) {
+        pendingAvatarUri?.let { uri ->
+            cropSourceUri = uri
+            showCropDialog = true
+        }
+    }
+
+    if (showCropDialog && cropSourceUri != null) {
+        ImageCropperDialog(
+            sourceUri = cropSourceUri!!,
+            useCase = ImageCropUseCase.PROFILE_PICTURE,
+            onResult = { result ->
+                when (result) {
+                    is ImageCropResult.Success -> {
+                        viewModel.onAvatarSelected(result.uri)
+                        pendingAvatarUri = null
+                    }
+                    is ImageCropResult.Error -> {
+                        pendingAvatarUri = null
+                    }
+                    ImageCropResult.Cancelled -> {
+                        pendingAvatarUri = null
+                    }
+                }
+                showCropDialog = false
+                cropSourceUri = null
+            },
+            onDismiss = {
+                showCropDialog = false
+                cropSourceUri = null
+                pendingAvatarUri = null
+            }
+        )
+    }
 
     LaunchedEffect(galleryState.flow) {
         galleryState.flow.collect { result ->
@@ -85,8 +130,12 @@ fun RegisterUsernameScreen(
                 is Resource.Loading -> { /* handled by viewmodel state */ }
                 is Resource.Success -> {
                     when (val data = result.data) {
-                        is ImagePickerResult.Single -> viewModel.onAvatarSelected(data.uri)
-                        is ImagePickerResult.Multiple -> data.uris.firstOrNull()?.let { viewModel.onAvatarSelected(it) }
+                        is ImagePickerResult.Single -> {
+                            pendingAvatarUri = data.uri
+                        }
+                        is ImagePickerResult.Multiple -> {
+                            data.uris.firstOrNull()?.let { pendingAvatarUri = it }
+                        }
                     }
                 }
                 is Resource.Error -> { /* handled by viewmodel state */ }
@@ -100,8 +149,12 @@ fun RegisterUsernameScreen(
                 is Resource.Loading -> { /* handled by viewmodel state */ }
                 is Resource.Success -> {
                     when (val data = result.data) {
-                        is ImagePickerResult.Single -> viewModel.onAvatarSelected(data.uri)
-                        is ImagePickerResult.Multiple -> data.uris.firstOrNull()?.let { viewModel.onAvatarSelected(it) }
+                        is ImagePickerResult.Single -> {
+                            pendingAvatarUri = data.uri
+                        }
+                        is ImagePickerResult.Multiple -> {
+                            data.uris.firstOrNull()?.let { pendingAvatarUri = it }
+                        }
                     }
                 }
                 is Resource.Error -> { /* handled by viewmodel state */ }
