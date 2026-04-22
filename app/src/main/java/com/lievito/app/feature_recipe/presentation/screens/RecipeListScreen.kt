@@ -2,7 +2,9 @@ package com.lievito.app.feature_recipe.presentation.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -21,7 +24,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -33,10 +35,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.lievito.app.R.drawable.ic_add
-import com.lievito.app.R.drawable.ic_arrow_back
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lievito.app.R.drawable.ic_add
+import com.lievito.app.R.drawable.ic_arrow_back
 import com.lievito.app.feature_recipe.domain.model.Recipe
 import com.lievito.app.feature_recipe.domain.model.RecipeFilters
 import com.lievito.app.feature_recipe.domain.model.RecipeType
@@ -52,6 +54,7 @@ import com.lievito.app.feature_recipe.presentation.components.rememberRecipeType
 import com.lievito.app.feature_recipe.presentation.contract.RecipeListEvent
 import com.lievito.app.feature_recipe.presentation.contract.RecipeListIntent
 import com.lievito.app.feature_recipe.presentation.contract.RecipeListUiState
+import com.lievito.app.feature_recipe.presentation.contract.RecipeSortOrder
 import com.lievito.app.feature_recipe.presentation.viewmodel.RecipeListViewModel
 import java.time.Instant
 
@@ -249,19 +252,47 @@ fun RecipeListScreenContent(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 item {
-                    RecipeSearchBar(
-                        query = searchQuery,
-                        onQueryChange = { onEvent(RecipeListEvent.OnSearchQueryChange(it)) },
-                        onSearch = { onEvent(RecipeListEvent.OnSearchQueryChange(searchQuery)) }
-                    )
-                }
+                    Column(
+                    ) {
+                        RecipeSearchBar(
+                            query = searchQuery,
+                            onQueryChange = { onEvent(RecipeListEvent.OnSearchQueryChange(it)) },
+                            onSearch = { onEvent(RecipeListEvent.OnSearchQueryChange(searchQuery)) }
+                        )
 
-                item {
-                    RecipeTypeFilter(state = typeFilterState)
-                }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            FilterChip(
+                                selected = uiState.sortOrder == RecipeSortOrder.NEWEST,
+                                onClick = {
+                                    onEvent(
+                                        RecipeListEvent.OnSortOrderChange(
+                                            RecipeSortOrder.NEWEST
+                                        )
+                                    )
+                                },
+                                label = { Text("Newest") }
+                            )
+                            FilterChip(
+                                selected = uiState.sortOrder == RecipeSortOrder.POPULAR,
+                                onClick = {
+                                    onEvent(
+                                        RecipeListEvent.OnSortOrderChange(
+                                            RecipeSortOrder.POPULAR
+                                        )
+                                    )
+                                },
+                                label = { Text("Popular") }
+                            )
+                        }
 
-                item {
-                    RecipeTagsFilter(state = tagsFilterState)
+                        RecipeTypeFilter(state = typeFilterState)
+                        RecipeTagsFilter(state = tagsFilterState)
+                    }
                 }
 
                 item {
