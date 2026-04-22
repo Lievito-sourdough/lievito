@@ -59,7 +59,7 @@ data class CameraPickerState(
  * @return CameraPickerState with flow for results and launch callback
  */
 @Composable
-fun rememberCameraLauncher(): CameraPickerState {
+fun rememberCameraLauncher(replay: Int = 0): CameraPickerState {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var capturedUri by remember { mutableStateOf<Uri?>(null) }
@@ -92,9 +92,10 @@ fun rememberCameraLauncher(): CameraPickerState {
             }
         }
     }
-    useCase = remember(cameraLauncher) {
+    useCase = remember(cameraLauncher, replay) {
         CameraPickerUseCase(
             cameraLauncher = cameraLauncher,
+            replay = replay
         )
     }
 

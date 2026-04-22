@@ -119,6 +119,7 @@ dependencies {
     implementation(libs.androidx.compose.foundation)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
+    implementation(libs.androidx.exif)
     ksp(libs.hilt.compiler)
 
     testImplementation(libs.junit.jupiter)

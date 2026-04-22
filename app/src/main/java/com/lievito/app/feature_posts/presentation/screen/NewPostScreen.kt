@@ -77,8 +77,8 @@ fun NewPostScreen(
     var imagePickerIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     var showImagePicker by rememberSaveable { mutableStateOf(false) }
 
-    val cameraState = rememberCameraLauncher()
-    val galleryState = rememberGalleryLauncher()
+    val cameraState = rememberCameraLauncher(replay = 1)
+    val galleryState = rememberGalleryLauncher(replay = 1)
 
     LaunchedEffect(uiState.isSuccess) {
         if (uiState.isSuccess) {
