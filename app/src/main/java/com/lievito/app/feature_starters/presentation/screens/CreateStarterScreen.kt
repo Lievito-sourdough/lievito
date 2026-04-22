@@ -76,10 +76,17 @@ import kotlinx.coroutines.selects.select
 @Composable
 fun CreateStarterScreen(
     viewModel: CreateStarterViewModel = hiltViewModel(),
-    onNavigateBack: () -> Unit
+    starterId: String? = null,
+    onNavigateBack: () -> Unit,
 ){
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val imagePickerConfig = rememberImagePickerConfig()
+
+    LaunchedEffect(starterId) {
+        if(starterId != null){
+            viewModel.loadStarter(starterId)
+        }
+    }
 
     CreateStarterScreenContent(
         uiState = uiState,
@@ -114,8 +121,13 @@ private fun CreateStarterScreenContent(
 
     var isEditing by remember {mutableStateOf(false)}
     var name by remember {mutableStateOf("")}
+    var note by remember { mutableStateOf("") }
     val focusManager = LocalFocusManager.current
 
+    LaunchedEffect(uiState.name, uiState.note){
+        if(name.isEmpty()) name = uiState.name
+        if(note.isEmpty()) note = uiState.note
+    }
     LaunchedEffect(Unit) {
         cameraState.flow.collect{ result ->
             isLoading = result is Resource.Loading
@@ -368,7 +380,6 @@ private fun CreateStarterScreenContent(
             textAlign = TextAlign.Left
         )
 
-        var note by remember { mutableStateOf("") }
         OutlinedTextField(
             value = note,
             onValueChange = {note = it},
@@ -383,7 +394,7 @@ private fun CreateStarterScreenContent(
              onNavigateBack()
          }
         ){
-            Text("Create starter")
+            Text("Save")
         }
     }
 }

@@ -28,7 +28,9 @@ data class DetailsUiState(
     val isLoading: Boolean = false,
     val error: String? = null,
     val showFeedDialog: Boolean = false,
+    val showDeleteDialog: Boolean = false,
     val feedings: List<Feeding> = emptyList(),
+    val feedRatio: String = "",
 )
 
 @HiltViewModel
@@ -57,7 +59,8 @@ class DetailsViewModel @Inject constructor(
             getStarterByIdUseCase(id).collect {starter ->
                 _uiState.value = _uiState.value.copy(
                     starter = starter,
-                    isLoading = false
+                    isLoading = false,
+                    feedRatio = starter?.defaultRatio ?: "",
                 )
             }
         }
@@ -82,6 +85,11 @@ class DetailsViewModel @Inject constructor(
         _uiState.update { it.copy(showFeedDialog = show) }
     }
 
+    fun setFeedingRatio(feedRatio: String){
+        _uiState.update { it.copy(feedRatio = feedRatio) }
+    }
+
+
     fun feedStarter(){
         viewModelScope.launch {
             val starter = _uiState.value.starter ?: return@launch
@@ -90,7 +98,7 @@ class DetailsViewModel @Inject constructor(
                 id = java.util.UUID.randomUUID().toString(),
                 starterId = starter.id,
                 feedingTime = System.currentTimeMillis(),
-                feedingRatio = starter.defaultRatio
+                feedingRatio = _uiState.value.feedRatio,
             )
             upsertFeedingUseCase(feeding)
             val updatedStarter = starter.copy(
@@ -109,6 +117,9 @@ class DetailsViewModel @Inject constructor(
         }
     }
 
+    fun setShowDeleteDialog(show: Boolean){
+        _uiState.update { it.copy(showDeleteDialog = show) }
+    }
     fun deleteStarter(){
         viewModelScope.launch {
             val starterId = _uiState.value.starter?.id ?: return@launch

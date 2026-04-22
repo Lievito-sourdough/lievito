@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import com.lievito.app.feature_starters.domain.model.Starter
+import com.lievito.app.feature_starters.domain.usecase.GetStarterByIdUseCase
+import java.util.UUID
 
 data class CreateStarterUiState(
     //val starter: Screen.Starter? = null,
@@ -24,13 +26,18 @@ data class CreateStarterUiState(
     val flourType: String = "White",
     val defaultRatio: String = "1:1:1",
     val status: String = "Active",
-    val feedInterval: Int = 24
+    val feedInterval: Int = 24,
+    val existingStarterId: String? = null,
+    val name: String = "",
+    val imageUrl: String? = null,
+    val note: String = "",
 
     )
 
 @HiltViewModel
 class CreateStarterViewModel @Inject constructor(
-    private val upsertStarterUseCase: UpsertStarterUseCase
+    private val upsertStarterUseCase: UpsertStarterUseCase,
+    private val getStarterByIdUseCase: GetStarterByIdUseCase
 ): ViewModel(){
     private val _uiState = MutableStateFlow(CreateStarterUiState())
     val uiState: StateFlow<CreateStarterUiState> = _uiState.asStateFlow()
@@ -52,10 +59,31 @@ class CreateStarterViewModel @Inject constructor(
 
     }
 
+    fun loadStarter(id: String){
+        viewModelScope.launch {
+            getStarterByIdUseCase(id).collect { starter ->
+                starter?.let {
+                    _uiState.update { state ->
+                        state.copy(
+                            existingStarterId = it.id,
+                            flourType = it.flourType,
+                            defaultRatio = it.defaultRatio,
+                            status = it.status,
+                            name = it.name,
+                            imageUrl = it.imageUrl,
+                            note = it.note
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     fun createStarter(name: String, imageUri: String?, note: String){
         viewModelScope.launch {
+            val id = _uiState.value.existingStarterId ?: UUID.randomUUID().toString()
             val starter = Starter(
-                id = java.util.UUID.randomUUID().toString(),
+                id = id,
                 name = name,
                 imageUrl = imageUri,
                 lastTimeFed = null,
@@ -68,4 +96,6 @@ class CreateStarterViewModel @Inject constructor(
             upsertStarterUseCase(starter.toEntity())
         }
     }
+
+
 }

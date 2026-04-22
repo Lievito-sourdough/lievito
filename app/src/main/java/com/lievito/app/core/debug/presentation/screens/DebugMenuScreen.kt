@@ -67,17 +67,16 @@ fun DebugMenuScreen(
 
         Button(onClick = onNavigateToBakingList) {
             Text("My Baking Sessions")
+        }
+        Button(onClick = onNavigateToCreateStarter) {
+            Text("Create starter")
+        }
 
-            Button(onClick = onNavigateToCreateStarter) {
-                Text("Create starter")
-            }
-
-            Button(onClick = onNavigateToStartersOverview) {
-                Text("Starters overview")
-            }
-            Button(onClick = onNavigateToStarterDetails) {
-                Text("Starter details")
-            }
+        Button(onClick = onNavigateToStartersOverview) {
+            Text("Starters overview")
+        }
+        Button(onClick = onNavigateToStarterDetails) {
+            Text("Starter details")
         }
 
         Button(onClick = onNavigateToDebugFollowers) {

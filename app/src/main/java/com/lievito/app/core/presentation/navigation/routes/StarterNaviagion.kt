@@ -9,6 +9,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
 import com.lievito.app.core.presentation.navigation.Screen
+import com.lievito.app.feature_starters.presentation.screens.CreateStarterScreen
 import com.lievito.app.feature_starters.presentation.screens.DetailsScreen
 import com.lievito.app.feature_starters.presentation.screens.OverviewScreen
 
@@ -36,7 +37,16 @@ fun NavGraphBuilder.starterNavigation(navController: NavHostController) {
                 navController.navigate(Screen.Starter.OVERVIEW) {
                     popUpTo(Screen.Starter.OVERVIEW) { inclusive = true }
                 }
-            }
+            },
+            onNavigateToEdit = {navController.navigate("edit_starter/$starterId")}
+        )
+    }
+
+    composable(Screen.Starter.EDIT) { backStackEntry ->
+        val starterId = backStackEntry.arguments?.getString("starterId")
+        CreateStarterScreen(
+            starterId = starterId,
+            onNavigateBack = { navController.popBackStack() }
         )
     }
 
