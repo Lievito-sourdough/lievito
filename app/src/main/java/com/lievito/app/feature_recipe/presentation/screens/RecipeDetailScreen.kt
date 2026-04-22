@@ -143,7 +143,7 @@ fun RecipeDetailScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(16.dp)
+                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 0.dp)
                 ) {
                     if (onBrowseRecipes != null) {
                         OutlinedButton(

@@ -68,11 +68,13 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                val bottomBarVisible = currentRoute?.let { route ->
+                    bottomBarAllowlist.any { route.startsWith(it) }
+                } == true
+
                 Scaffold(
                     bottomBar = {
-                        if (currentRoute?.let { route ->
-                            bottomBarAllowlist.any { route.startsWith(it) }
-                        } == true) {
+                        if (bottomBarVisible) {
                             LievitoNavigationBar(navController = navController)
                         }
                     }
@@ -81,7 +83,8 @@ class MainActivity : ComponentActivity() {
                         Surface(modifier = Modifier.fillMaxSize()) {
                             LievitoNavHost(
                                 navController = navController,
-                                modifier = Modifier.padding(padding),
+                                modifier = if (bottomBarVisible) Modifier.padding(padding) else Modifier,
+                                bottomBarVisible = bottomBarVisible,
                                 supabaseClient = supabaseClient,
                                 validateSessionUseCase = validateSessionUseCase,
                                 pendingDeepLink = pendingDeepLink,

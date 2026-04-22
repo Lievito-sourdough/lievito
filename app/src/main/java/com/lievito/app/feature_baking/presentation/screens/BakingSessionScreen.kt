@@ -171,66 +171,70 @@ private fun BakingSessionContent(
     val step = uiState.currentStep ?: return
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp)
+        modifier = modifier.fillMaxSize()
     ) {
-        Spacer(modifier = Modifier.height(8.dp))
-
-        BakingProgressIndicator(
-            completedSteps = uiState.completedSteps.size,
-            totalSteps = uiState.totalSteps
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        BakingStepCard(
-            step = step,
-            stepIndex = uiState.currentStepIndex,
-            totalSteps = uiState.totalSteps,
-            isCompleted = uiState.isStepCompleted,
-            isCurrent = true,
-            onToggleComplete = onToggleStepComplete
-        )
-
-        step.durationMinutes?.let { duration ->
-            Spacer(modifier = Modifier.height(16.dp))
-            CompactTimerBar(
-                timerSeconds = uiState.timerSeconds,
-                totalSeconds = duration * 60,
-                isRunning = uiState.isTimerRunning,
-                onStart = { onTimerStart(duration * 60) },
-                onPause = onPauseTimer,
-                onResume = onResumeTimer,
-                onReset = onResetTimer
-            )
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-        TextButton(
-            onClick = onViewOverview,
-            modifier = Modifier.align(Alignment.CenterHorizontally)
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
         ) {
-            Text("View Recipe Overview")
-        }
+            Spacer(modifier = Modifier.height(8.dp))
 
-        if (uiState.scaledIngredients.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(16.dp))
-            IngredientList(
-                ingredients = uiState.scaledIngredients,
-                modifier = Modifier.fillMaxWidth()
+            BakingProgressIndicator(
+                completedSteps = uiState.completedSteps.size,
+                totalSteps = uiState.totalSteps
             )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            BakingStepCard(
+                step = step,
+                stepIndex = uiState.currentStepIndex,
+                totalSteps = uiState.totalSteps,
+                isCompleted = uiState.isStepCompleted,
+                isCurrent = true,
+                onToggleComplete = onToggleStepComplete
+            )
+
+            step.durationMinutes?.let { duration ->
+                Spacer(modifier = Modifier.height(16.dp))
+                CompactTimerBar(
+                    timerSeconds = uiState.timerSeconds,
+                    totalSeconds = duration * 60,
+                    isRunning = uiState.isTimerRunning,
+                    onStart = { onTimerStart(duration * 60) },
+                    onPause = onPauseTimer,
+                    onResume = onResumeTimer,
+                    onReset = onResetTimer
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+            TextButton(
+                onClick = onViewOverview,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            ) {
+                Text("View Recipe Overview")
+            }
+
+            if (uiState.scaledIngredients.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(16.dp))
+                IngredientList(
+                    ingredients = uiState.scaledIngredients,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
         BakingNavigation(
             canGoPrevious = uiState.currentStepIndex > 0,
             canGoNext = uiState.isStepCompleted,
             isLastStep = uiState.isLastStep,
             isStepCompleted = uiState.isStepCompleted,
             onPrevious = onPrevious,
-            onNext = if (uiState.isLastStep) onCompleteBaking else onNext
+            onNext = if (uiState.isLastStep) onCompleteBaking else onNext,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 0.dp)
         )
     }
 }

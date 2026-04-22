@@ -56,9 +56,7 @@ fun PostScreen(
                 viewModel.fetchPosts()
             },
             state = pullToRefreshState,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
+            modifier = Modifier.fillMaxSize()
         ) {
             PostScreenContent(
                 uiState = uiState,
@@ -95,14 +93,15 @@ fun PostScreenContent(
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp, top = 0.dp)
         ) {
             item {
                 // Filter chips/labels as seen in Figma
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
+                        .padding(start=16.dp,end=16.dp,bottom=8.dp,top=0.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     FilterChip(
