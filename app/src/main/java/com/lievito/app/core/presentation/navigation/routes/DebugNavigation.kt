@@ -57,11 +57,7 @@ fun NavGraphBuilder.debugNavigation(navController: NavHostController) {
             onNavigateBack = {navController.popBackStack()}
         )
     }
-    composable(Screen.Starter.DETAILS){
-        DetailsScreen(
-            onNavigateBack = {navController.popBackStack()}
-        )
-    }
+
     composable (Screen.Starter.OVERVIEW){
        OverviewScreen(
            onNavigateToDetailScreen = { starterId ->

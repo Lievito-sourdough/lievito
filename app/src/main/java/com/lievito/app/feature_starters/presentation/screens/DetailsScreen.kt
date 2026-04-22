@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -30,6 +31,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -114,6 +116,7 @@ private fun PreviewStates(
 fun DetailsScreen(
     viewModel: DetailsViewModel = hiltViewModel(),
     onNavigateBack: () -> Unit,
+    onNavigateToEdit: () -> Unit,
 ){
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val imagePickerConfig = rememberImagePickerConfig()
@@ -124,6 +127,7 @@ fun DetailsScreen(
             modifier = Modifier.padding(innerPadding),
             uiState = uiState,
             onNavigateBack = onNavigateBack,
+            onNavigateToEdit = onNavigateToEdit,
             onSaveNote = viewModel::saveNote,
             onFeed = viewModel::feedStarter,
             onSetShowFeedDialog = viewModel::setShowFeedDialog,
@@ -131,6 +135,8 @@ fun DetailsScreen(
             galleryState = imagePickerConfig.galleryState,
             onSetImage = viewModel::setImage,
             onDeleteStarter = viewModel::deleteStarter,
+            onSetShowDeleteDialog = viewModel::setShowDeleteDialog,
+            onSetFeedingRatio = viewModel::setFeedingRatio,
         )
     }
 }
@@ -141,13 +147,16 @@ private fun DetailsScreenContent(
     modifier: Modifier = Modifier,
     uiState: DetailsUiState,
     onNavigateBack: () -> Unit,
+    onNavigateToEdit: () -> Unit,
     onSaveNote: (String) -> Unit,
     onSetShowFeedDialog: (Boolean) -> Unit,
+    onSetFeedingRatio: (String) -> Unit,
     onFeed:()-> Unit,
     cameraState: CameraPickerState,
     galleryState: GalleryPickerState,
     onSetImage: (String?) -> Unit,
     onDeleteStarter: () -> Unit,
+    onSetShowDeleteDialog: (Boolean) -> Unit,
 ){
     var showDialog by remember { mutableStateOf(false) }
     var selectedUri by remember {mutableStateOf<Uri?>(null)}
@@ -193,6 +202,28 @@ private fun DetailsScreenContent(
         )
     }
 
+    if (uiState.isLoading) {
+        CircularProgressIndicator()
+    } else {
+        uiState.starter?.let { starter ->
+
+    if(uiState.showDeleteDialog){
+        AlertDialog(
+            onDismissRequest = {onSetShowDeleteDialog(false)},
+            title = {Text("Delete ${starter.name}?")},
+            text = {Text("This can not be undone.")},
+            confirmButton = {
+                Button(onClick = {
+                    onDeleteStarter()
+                    onNavigateBack()
+                }) {Text("Delete")}
+            },
+            dismissButton = {
+                TextButton(onClick = {onSetShowDeleteDialog(false)}) {Text("Cancel") }
+            }
+        )
+    }
+
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -222,26 +253,19 @@ private fun DetailsScreenContent(
                         text = { Text("Delete") },
                         onClick = {
                             expanded = false
-                            onDeleteStarter()
-                            onNavigateBack()
+                            onSetShowDeleteDialog(true)
                         }
                     )
                     DropdownMenuItem(
                         text = {Text("Edit")},
                         onClick = {
                             expanded = false
-                            // edit
+                            onNavigateToEdit()
                         }
                     )
                 }
             },
         )
-
-        if (uiState.isLoading) {
-            CircularProgressIndicator()
-        } else {
-            uiState.starter?.let { starter ->
-
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -287,7 +311,21 @@ private fun DetailsScreenContent(
                         title = { Text("Feed ${starter.name}") },
                         text = {
                             Column{
-                                Text("Feed with ratio ${starter.defaultRatio}")
+                                Text("Feed with ratio ${uiState.feedRatio}")
+                                val options2 = listOf("1:1:1", "1:2:2", "1:5:5", "Custom")
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    options2.forEach {label ->
+                                        FilterChip(
+                                            selected = uiState.feedRatio == label,
+                                            onClick = {onSetFeedingRatio(label)},
+                                            label ={Text(label) }
+                                        )
+                                    }
+                                }
                             }
                         },
                         confirmButton = {Button(onClick = {onFeed()}) {Text("Feed")} },
