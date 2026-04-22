@@ -50,7 +50,8 @@ class UploadRecipeImageUseCase @Inject constructor(
             val webpBytes = bitmapToWebPBytes(resizedBitmap)
             Log.d(TAG, "WebP image size: ${webpBytes.size} bytes")
 
-            val fileName = "${recipeId ?: UUID.randomUUID()}.webp"
+            val uniqueId = UUID.randomUUID().toString().take(8)
+            val fileName = "${recipeId ?: UUID.randomUUID()}_$uniqueId.webp"
 
             supabaseClient.storage[BUCKET_NAME].upload(fileName, webpBytes) {
                 upsert = true

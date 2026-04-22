@@ -367,7 +367,8 @@ private fun StepContent(
                 pendingStepImageUri = pendingStepImageUris,
                 onStepImagePicked = { },
                 selectedStepIndexForImage = selectedStepIndexForImage,
-                onRemovePendingStepImage = onRemovePendingStepImage
+                onRemovePendingStepImage = onRemovePendingStepImage,
+                onRemoveStepImage = onRemovePendingStepImage
             )
 
             RecipeFormStep.IMAGES.ordinal -> {
@@ -386,7 +387,8 @@ private fun StepContent(
             RecipeFormStep.PREVIEW.ordinal -> PreviewStep(
                 modifier = Modifier,
                 uiState = uiState,
-                pendingImageUris = pendingImageUris
+                pendingImageUris = pendingImageUris.toList(),
+                pendingStepImageUris = pendingStepImageUris
             )
         }
     }

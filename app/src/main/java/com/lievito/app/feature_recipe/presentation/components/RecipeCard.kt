@@ -266,12 +266,6 @@ fun RecipeCard(
                     recipe.rating?.let { rating ->
                         RatingStarsSmall(rating = rating)
                     }
-                    Button(
-                        onClick = state.onBakeClick,
-                        modifier = Modifier.padding(start = 8.dp)
-                    ) {
-                        Text("Bake")
-                    }
                 }
             }
         }

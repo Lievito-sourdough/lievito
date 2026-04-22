@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 class CameraPickerUseCase(
     private val cameraLauncher: ActivityResultLauncher<Uri>,
 ) {
-    private val _flow = MutableSharedFlow<Resource<ImagePickerResult>>(replay = 1)
+    private val _flow = MutableSharedFlow<Resource<ImagePickerResult>>(replay = 0)
 
     operator fun invoke(): Flow<Resource<ImagePickerResult>> = _flow.asSharedFlow()
 
