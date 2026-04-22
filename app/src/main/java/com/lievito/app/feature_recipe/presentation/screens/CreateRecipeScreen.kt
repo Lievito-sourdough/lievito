@@ -24,7 +24,12 @@ import com.lievito.app.core.domain.model.Resource
 import com.lievito.app.feature_imagepicker.domain.model.ImagePickerResult
 import com.lievito.app.feature_imagepicker.presentation.components.CameraPickerState
 import com.lievito.app.feature_imagepicker.presentation.components.GalleryPickerState
+import com.lievito.app.feature_imagepicker.presentation.components.ImageCropResult
+import com.lievito.app.feature_imagepicker.presentation.components.ImageCropperDialog
+import com.lievito.app.feature_imagepicker.presentation.components.ImageCropUseCase
 import com.lievito.app.feature_imagepicker.presentation.components.ImagePickerDialog
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.core.net.toUri
 import com.lievito.app.feature_recipe.domain.model.Ingredient
 import com.lievito.app.feature_recipe.domain.model.RecipeStep
 import com.lievito.app.feature_recipe.presentation.components.ImagesStep
@@ -89,6 +94,64 @@ fun CreateRecipeScreenContent(
     var ingredientsMessage by remember { mutableStateOf<String?>(null) }
     var stepsMessage by remember { mutableStateOf<String?>(null) }
 
+    var pendingCropUri by remember { mutableStateOf<Uri?>(null) }
+    var showCropDialog by remember { mutableStateOf(false) }
+    var cropSourceUri by remember { mutableStateOf<Uri?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+
+    LaunchedEffect(pendingCropUri) {
+        pendingCropUri?.let { uri ->
+            cropSourceUri = uri
+            showCropDialog = true
+        }
+    }
+
+    if (showCropDialog && cropSourceUri != null) {
+        val useCase = when (imagePickerTarget) {
+            ImagePickerTarget.STEP_IMAGE -> ImageCropUseCase.STEP_IMAGE
+            else -> ImageCropUseCase.RECIPE_IMAGE
+        }
+        ImageCropperDialog(
+            sourceUri = cropSourceUri!!,
+            useCase = useCase,
+            onResult = { result ->
+                when (result) {
+                    is ImageCropResult.Success -> {
+                        val croppedUri = result.uri
+                        when (imagePickerTarget) {
+                            ImagePickerTarget.RECIPE_IMAGE -> pendingImageUris.add(croppedUri)
+                            ImagePickerTarget.STEP_IMAGE -> {
+                                if (selectedStepIndexForImage >= 0) {
+                                    pendingStepImageUris = pendingStepImageUris + (selectedStepIndexForImage to croppedUri)
+                                }
+                            }
+                            ImagePickerTarget.INGREDIENT_IMAGE -> {}
+                            null -> pendingImageUris.add(croppedUri)
+                        }
+                        pendingCropUri = null
+                        showImagePicker = false
+                    }
+                    is ImageCropResult.Error -> {
+                        pendingCropUri = null
+                        showImagePicker = false
+                    }
+                    ImageCropResult.Cancelled -> {
+                        pendingCropUri = null
+                        showImagePicker = false
+                    }
+                }
+                showCropDialog = false
+                cropSourceUri = null
+            },
+            onDismiss = {
+                showCropDialog = false
+                cropSourceUri = null
+                pendingCropUri = null
+                showImagePicker = false
+            }
+        )
+    }
+
     LaunchedEffect(Unit) {
         onIntent.collect { intent ->
             when (intent) {
@@ -115,18 +178,7 @@ fun CreateRecipeScreenContent(
                     is Resource.Success -> {
                         val uri = (result.data as? ImagePickerResult.Single)?.uri
                         if (uri != null) {
-                            when (imagePickerTarget) {
-                                ImagePickerTarget.RECIPE_IMAGE -> pendingImageUris.add(uri)
-                                ImagePickerTarget.STEP_IMAGE -> {
-                                    if (selectedStepIndexForImage >= 0) {
-                                        pendingStepImageUris =
-                                            pendingStepImageUris + (selectedStepIndexForImage to uri)
-                                    }
-                                }
-
-                                ImagePickerTarget.INGREDIENT_IMAGE -> {}
-                                null -> pendingImageUris.add(uri)
-                            }
+                            pendingCropUri = uri
                         }
                         showImagePicker = false
                     }
@@ -146,41 +198,12 @@ fun CreateRecipeScreenContent(
             galleryState.flow.collect { result ->
                 when (result) {
                     is Resource.Success -> {
-                        when (val data = result.data) {
-                            is ImagePickerResult.Single -> {
-                                data.uri.let { uri ->
-                                    when (imagePickerTarget) {
-                                        ImagePickerTarget.RECIPE_IMAGE -> pendingImageUris.add(uri)
-                                        ImagePickerTarget.STEP_IMAGE -> {
-                                            if (selectedStepIndexForImage >= 0) {
-                                                pendingStepImageUris =
-                                                    pendingStepImageUris + (selectedStepIndexForImage to uri)
-                                            }
-                                        }
-
-                                        ImagePickerTarget.INGREDIENT_IMAGE -> {}
-                                        null -> pendingImageUris.add(uri)
-                                    }
-                                }
-                            }
-
-                            is ImagePickerResult.Multiple -> {
-                                data.uris.forEach { uri ->
-                                    when (imagePickerTarget) {
-                                        ImagePickerTarget.RECIPE_IMAGE -> pendingImageUris.add(uri)
-                                        ImagePickerTarget.STEP_IMAGE -> {
-                                            if (selectedStepIndexForImage >= 0) {
-                                                pendingStepImageUris =
-                                                    pendingStepImageUris + (selectedStepIndexForImage to uri)
-                                            }
-                                        }
-
-                                        ImagePickerTarget.INGREDIENT_IMAGE -> {}
-                                        null -> pendingImageUris.add(uri)
-                                    }
-                                }
-                            }
+                        val uri = when (val data = result.data) {
+                            is ImagePickerResult.Single -> data.uri
+                            is ImagePickerResult.Multiple -> data.uris.firstOrNull()
+                                ?: return@collect
                         }
+                        pendingCropUri = uri
                         showImagePicker = false
                     }
 
@@ -190,7 +213,7 @@ fun CreateRecipeScreenContent(
 
                     else -> {}
                 }
-            }
+}
         }
     }
 

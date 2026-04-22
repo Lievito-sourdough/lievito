@@ -120,6 +120,7 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
     implementation(libs.androidx.exif)
+    implementation(libs.cropkit)
     ksp(libs.hilt.compiler)
 
     testImplementation(libs.junit.jupiter)

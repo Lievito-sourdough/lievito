@@ -21,10 +21,12 @@ supabaseBom = "3.1.1"
 ktor = "3.0.0"
 foundation = "1.10.6"
 coil = "3.0.4"
+appcompat = "1.7.0"
 room = "2.8.4"
 workmanager = "2.10.0"
 material3 = "1.4.0"
 exif = "1.4.2"
+cropkit = "1.0.2"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -63,7 +65,9 @@ ktor-serialization-kotlinx-json = { group = "io.ktor", name = "ktor-serializatio
 androidx-compose-foundation = { group = "androidx.compose.foundation", name = "foundation", version.ref = "foundation" }
 coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
 coil-network-okhttp = { group = "io.coil-kt.coil3", name = "coil-network-okhttp", version.ref = "coil" }
+androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
 androidx-exif = { group = "androidx.exifinterface", name = "exifinterface", version.ref = "exif" }
+cropkit = { group = "com.github.rubenalfon", name = "crop-kit", version.ref = "cropkit" }
 
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
