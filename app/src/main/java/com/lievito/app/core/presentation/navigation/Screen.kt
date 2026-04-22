@@ -40,6 +40,7 @@ object Screen {
         const val IMAGEPICKERTEST = "image_picker_test"
         const val PREFERENCES = "debug_preference"
         const val BAKING = "debug_baking"
+        const val FOLLOWERS = "debug_followers"
     }
 
     object Baking {

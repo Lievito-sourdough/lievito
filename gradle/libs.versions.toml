@@ -24,9 +24,9 @@ coil = "3.0.4"
 appcompat = "1.7.0"
 room = "2.8.4"
 workmanager = "2.10.0"
-material3 = "1.4.0"
 exif = "1.4.2"
 cropkit = "1.0.2"
+material3 = "1.5.0-alpha17"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
