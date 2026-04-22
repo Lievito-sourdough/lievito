@@ -23,16 +23,24 @@ fun Starter.feedProgress(atTime: Long?): Float {
 }
 
 fun Starter.formatRemainingTime(atTime: Long?): String{
+    if (feedInterval == 0) return "Dormant"
+
     val lastFed = lastTimeFed ?: return "Not fed yet"
     if(atTime == null) return "Not fed yet"
     val nextFeedingTime = lastFed + (feedInterval * 60 *60 *1000L)
     val remainingMs = nextFeedingTime - atTime
     if(remainingMs <= 0) return "Feed now!"
 
-    val hours = remainingMs / (1000*60*60)
+    val days = remainingMs / (1000 * 60 * 60 * 24)
+    val hours = (remainingMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)
     val minutes = (remainingMs % (1000 * 60 * 60))/(1000 * 60)
 
-    return if(hours > 0) "Feed in ${hours}h ${minutes}m" else "Feed in ${minutes}m"
+    return when {
+        days > 0 && hours > 0 -> "Feed in ${days}d ${hours}h"
+        days > 0 -> "Feed in ${days}d"
+        hours > 0 -> "Feed in ${hours}h ${minutes}m"
+        else -> "Feed in ${minutes}m"
+    }
 }
 
 fun Starter.formatLastFed(atTime: Long?): String {

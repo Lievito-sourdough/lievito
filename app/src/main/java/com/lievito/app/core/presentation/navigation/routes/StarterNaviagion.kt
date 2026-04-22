@@ -33,21 +33,28 @@ fun NavGraphBuilder.starterNavigation(navController: NavHostController) {
 
         DetailsScreen(
             viewModel = hiltViewModel(),
-            onNavigateBack = {
-                navController.navigate(Screen.Starter.OVERVIEW) {
-                    popUpTo(Screen.Starter.OVERVIEW) { inclusive = true }
-                }
-            },
+            onNavigateBack = { android.util.Log.d("Navigation", "onNavigateBack called", Exception("Stack trace"))
+                navController.popBackStack() },
             onNavigateToEdit = {navController.navigate("edit_starter/$starterId")}
         )
     }
 
-    composable(Screen.Starter.EDIT) { backStackEntry ->
+    composable(Screen.Starter.CREATE) {
+        CreateStarterScreen(
+            onNavigateBack = { navController.popBackStack() }
+        )
+    }
+
+    composable(
+        route = Screen.Starter.EDIT,
+        arguments = listOf(navArgument("starterId") { type = NavType.StringType })
+    ) { backStackEntry ->
         val starterId = backStackEntry.arguments?.getString("starterId")
         CreateStarterScreen(
             starterId = starterId,
             onNavigateBack = { navController.popBackStack() }
         )
     }
+
 
 }

@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
@@ -63,6 +64,7 @@ import com.lievito.app.R
 import com.lievito.app.core.domain.model.Resource
 import com.lievito.app.core.presentation.navigation.components.rememberImagePickerConfig
 import com.lievito.app.core.util.Preview
+import com.lievito.app.core.util.copyImageToAppStorage
 import com.lievito.app.feature_imagepicker.presentation.components.CameraPickerState
 import com.lievito.app.feature_imagepicker.presentation.components.GalleryPickerState
 import com.lievito.app.feature_imagepicker.domain.model.ImagePickerResult
@@ -70,7 +72,7 @@ import com.lievito.app.feature_imagepicker.presentation.components.ImagePickerDi
 
 import com.lievito.app.feature_starters.presentation.viewmodels.CreateStarterUiState
 import com.lievito.app.feature_starters.presentation.viewmodels.CreateStarterViewModel
-import kotlinx.coroutines.selects.select
+
 
 
 @Composable
@@ -81,6 +83,7 @@ fun CreateStarterScreen(
 ){
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val imagePickerConfig = rememberImagePickerConfig()
+
 
     LaunchedEffect(starterId) {
         if(starterId != null){
@@ -95,6 +98,7 @@ fun CreateStarterScreen(
         onSetFlourType = viewModel::setFlourType,
         onSetDefaultRatio = viewModel::setDefaultRatio,
         onSetStatus = viewModel::setStatus,
+        onSetImage = viewModel::setImage,
         onSetNotificationTime = viewModel::setNotificationTime,
         onCreateStarter = viewModel::createStarter,
         onNavigateBack = onNavigateBack,
@@ -110,14 +114,16 @@ private fun CreateStarterScreenContent(
     onSetFlourType: (String) -> Unit = {},
     onSetDefaultRatio: (String) -> Unit = {},
     onSetStatus: (String) -> Unit = {},
+    onSetImage: (String?) -> Unit = {},
     onSetNotificationTime: () -> Unit = {},
     onCreateStarter: (name: String, imageUri: String?, note: String) -> Unit = {_,_,_ ->},
     onNavigateBack: () -> Unit = {},
 ){
 
     var showDialog by remember { mutableStateOf(false) }
-    var selectedUri by remember {mutableStateOf<Uri?>(null)}
     var isLoading by remember {mutableStateOf(false)}
+    var selectedUri by remember {mutableStateOf<Uri?>(null)}
+    val context = LocalContext.current
 
     var isEditing by remember {mutableStateOf(false)}
     var name by remember {mutableStateOf("")}
@@ -134,7 +140,12 @@ private fun CreateStarterScreenContent(
             when(result){
                 is Resource.Success -> {
                     val uri = (result.data as? ImagePickerResult.Single)?.uri
-                    if (uri != null) selectedUri = uri
+                    if (uri != null) {
+                        var localPath = copyImageToAppStorage(context,uri)
+                        selectedUri = uri
+                        onSetImage(localPath)
+                        showDialog = false
+                    }
                 }
                 else -> {}
             }
@@ -147,7 +158,12 @@ private fun CreateStarterScreenContent(
             when (result){
                 is Resource.Success -> {
                     val uri = (result.data as? ImagePickerResult.Single)?.uri
-                    if (uri != null) selectedUri = uri
+                    if (uri != null){
+                        var localPath = copyImageToAppStorage(context,uri)
+                        selectedUri = uri
+                        onSetImage(localPath)
+                        showDialog = false
+                    }
                 }
                 else -> {}
             }
@@ -190,6 +206,14 @@ private fun CreateStarterScreenContent(
             if (selectedUri != null) {
                 AsyncImage(
                     model = selectedUri,
+                    contentDescription = "starter picture",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            }
+            else if (uiState.imageUrl != null){
+                AsyncImage(
+                    model = uiState.imageUrl,
                     contentDescription = "starter picture",
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
@@ -261,7 +285,6 @@ private fun CreateStarterScreenContent(
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            //verticalArrangement = Arrangement.spacedBy(8.dp),
             maxItemsInEachRow = 3
         ) {
             options.forEach{ label ->
@@ -333,7 +356,6 @@ private fun CreateStarterScreenContent(
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            //verticalArrangement = Arrangement.spacedBy(8.dp),
         ) { 
             days.forEach { day ->
                 FilterChip(
@@ -390,7 +412,7 @@ private fun CreateStarterScreenContent(
 
         Button(
          onClick = {
-             onCreateStarter(name, selectedUri?.toString(), note)
+             onCreateStarter(name, uiState.imageUrl, note)
              onNavigateBack()
          }
         ){

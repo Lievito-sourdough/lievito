@@ -61,56 +61,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.room.util.TableInfo
+import androidx.room.util.copy
 import coil3.compose.AsyncImage
 import com.lievito.app.R
 import com.lievito.app.core.domain.model.Resource
 import com.lievito.app.core.presentation.navigation.components.rememberImagePickerConfig
+import com.lievito.app.core.util.copyImageToAppStorage
 import com.lievito.app.feature_imagepicker.domain.model.ImagePickerResult
 import com.lievito.app.feature_imagepicker.presentation.components.CameraPickerState
 import com.lievito.app.feature_imagepicker.presentation.components.GalleryPickerState
 import com.lievito.app.feature_imagepicker.presentation.components.ImagePickerDialog
 import com.lievito.app.feature_starters.domain.model.Starter
 import com.lievito.app.feature_starters.domain.model.formatLastFed
-/*
-private class DetailsUiStateProvider: PreviewParameterProvider<DetailsUiState>{
-    private val uiStates = listOf(
-        DetailsUiState( /*
-            starter = Starter(
-                id = "1",
-                name = "Min første starter",
-                imageUrl = "",
-                lastTimeFed = System.currentTimeMillis() - (3_600_000L * 5),
-                feedInterval = 12,
-                flourType = "white",
-                defaultRatio = "1:1:1",
-                status = "refrigerated",
-                note = "litt lite igjen\n\n\nog hei",
-            ) */
-        )
-    )
-    override val values = uiStates.asSequence()
-}
-
-@PreviewLightDark
-@Composable
-private fun PreviewStates(
-    @PreviewParameter(DetailsUiStateProvider::class) uiState: DetailsUiState
-){
-    Preview{
-        DetailsScreenContent(
-            uiState = uiState,
-            onNavigateBack = {},
-            onSaveNote = {},
-            onSetShowFeedDialog = {},
-            onFeed = {},
-        )
-    }
-} */
-
 
 @Composable
 fun DetailsScreen(
@@ -161,6 +128,7 @@ private fun DetailsScreenContent(
     var showDialog by remember { mutableStateOf(false) }
     var selectedUri by remember {mutableStateOf<Uri?>(null)}
     var isLoading by remember {mutableStateOf(false)}
+    val context = LocalContext.current
 
     LaunchedEffect(Unit) {
         cameraState.flow.collect{ result ->
@@ -169,8 +137,9 @@ private fun DetailsScreenContent(
                 is Resource.Success -> {
                     val uri = (result.data as? ImagePickerResult.Single)?.uri
                     if (uri != null) {
+                        val localPath = copyImageToAppStorage(context, uri) ?: return@collect
                         selectedUri = uri
-                        onSetImage(uri.toString())
+                        onSetImage(localPath)
                     }
                 }
                 else -> {}
@@ -185,8 +154,9 @@ private fun DetailsScreenContent(
                 is Resource.Success -> {
                     val uri = (result.data as? ImagePickerResult.Single)?.uri
                     if (uri != null) {
+                        val localPath = copyImageToAppStorage(context, uri) ?: return@collect
                         selectedUri = uri
-                        onSetImage(uri.toString())
+                        onSetImage(localPath)
                     }
                 }
                 else -> {}
