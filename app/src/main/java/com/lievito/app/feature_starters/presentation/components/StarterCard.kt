@@ -39,7 +39,8 @@ fun StarterCard(starter: Starter,
 ) {
     Card(modifier = Modifier.fillMaxWidth(),
         onClick = onClick,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
+        //border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        ){
         Column(modifier = Modifier.padding(8.dp)) {
             Box(
                 modifier = Modifier
@@ -77,7 +78,7 @@ fun NewStarterCard(onClick: () -> Unit){
                 .fillMaxWidth()
                 .aspectRatio(2f),
             onClick = onClick,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+            //border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
         ){
             Box(
              modifier = Modifier.fillMaxSize(),

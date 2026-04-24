@@ -26,6 +26,8 @@ data class StartersUiState(
     val isLoading: Boolean = false,
     val error: String? = null,
     val currentTime: Long = System.currentTimeMillis(),
+    val showCreateStarterDialog: Boolean = false
+
 )
 
 
@@ -58,6 +60,10 @@ class StartersViewModel @Inject constructor(
                 delay(60_000)
             }
         }
+    }
+
+    fun setCreateStarterDialog(show: Boolean){
+        _uiState.update {it.copy(showCreateStarterDialog = show)}
     }
 }
 
