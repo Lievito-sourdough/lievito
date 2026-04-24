@@ -29,7 +29,6 @@ fun PostScreen(
     viewModel: PostViewModel = hiltViewModel(),
     onNewPostClick: () -> Unit,
     onEditPostClick: (postId: String) -> Unit,
-    onRecipesClick: () -> Unit,
     refreshTrigger: Boolean = false,
     onRefreshHandled: () -> Unit = {}
 ) {
@@ -49,7 +48,10 @@ fun PostScreen(
                 onClick = onNewPostClick,
                 modifier = Modifier.offset(y = 24.dp)
             ) {
-                Text("+", style = MaterialTheme.typography.headlineSmall)
+                Icon(
+                    painterResource(R.drawable.ic_add),
+                    contentDescription = "Add post"
+                )
             }
         }
     ) { padding ->
@@ -111,17 +113,11 @@ fun PostScreenContent(
                         selected = uiState.sortOrder == PostSortOrder.NEWEST,
                         onClick = { onSortOrderChange(PostSortOrder.NEWEST) },
                         label = { Text("Newest") },
-                        leadingIcon = if (uiState.sortOrder == PostSortOrder.NEWEST) {
-                            { Text("✓") }
-                        } else null
                     )
                     FilterChip(
                         selected = uiState.sortOrder == PostSortOrder.POPULAR,
                         onClick = { onSortOrderChange(PostSortOrder.POPULAR) },
                         label = { Text("Popular") },
-                        leadingIcon = if (uiState.sortOrder == PostSortOrder.POPULAR) {
-                            { Text("✓") }
-                        } else null
                     )
                 }
             }
