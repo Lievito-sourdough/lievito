@@ -45,7 +45,10 @@ fun PostScreen(
 
     Scaffold(
         floatingActionButton = {
-            FloatingActionButton(onClick = onNewPostClick) {
+            FloatingActionButton(
+                onClick = onNewPostClick,
+                modifier = Modifier.offset(y = 24.dp)
+            ) {
                 Text("+", style = MaterialTheme.typography.headlineSmall)
             }
         }
@@ -101,7 +104,7 @@ fun PostScreenContent(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start=16.dp,end=16.dp,bottom=8.dp,top=0.dp),
+                        .padding(start = 16.dp, end = 16.dp, bottom = 8.dp, top = 0.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     FilterChip(

@@ -82,21 +82,16 @@ fun NewPostScreen(
     val uiState by viewModel.uiState.collectAsState()
     var imagePickerIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     var showImagePicker by rememberSaveable { mutableStateOf(false) }
-    var pendingImageUri by rememberSaveable { mutableStateOf<String?>(null) }
-    var showCropDialog by rememberSaveable { mutableStateOf(false) }
-    var cropSourceUri by rememberSaveable { mutableStateOf<android.net.Uri?>(null) }
+    var pendingImageUris by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
+    var pendingImageIndex by rememberSaveable { mutableIntStateOf(0) }
 
     val cameraState = rememberCameraLauncher(replay = 1)
     val galleryState = rememberGalleryLauncher(replay = 1)
 
     val context = androidx.compose.ui.platform.LocalContext.current
 
-    LaunchedEffect(pendingImageUri) {
-        pendingImageUri?.let { uri ->
-            cropSourceUri = uri.toUri()
-            showCropDialog = true
-        }
-    }
+    val showCropDialog = pendingImageUris.isNotEmpty()
+    val cropSourceUri = pendingImageUris.getOrNull(pendingImageIndex)?.toUri()
 
     if (showCropDialog && cropSourceUri != null) {
         ImageCropperDialog(
@@ -106,30 +101,29 @@ fun NewPostScreen(
                 when (result) {
                     is ImageCropResult.Success -> {
                         val croppedUri = result.uri.toString()
-                        val index = imagePickerIndex
-                        if (index != null) {
-                            viewModel.replaceImage(index, croppedUri)
+                        val replaceIndex = imagePickerIndex
+                        if (replaceIndex != null) {
+                            viewModel.replaceImage(replaceIndex, croppedUri)
                         } else {
                             viewModel.addImages(listOf(croppedUri))
                         }
-                        imagePickerIndex = null
-                        pendingImageUri = null
                     }
                     is ImageCropResult.Error -> {
                         Log.e("NewPostScreen", "Crop error: ${result.message}")
-                        pendingImageUri = null
                     }
-                    ImageCropResult.Cancelled -> {
-                        pendingImageUri = null
-                    }
+                    ImageCropResult.Cancelled -> {}
                 }
-                showCropDialog = false
-                cropSourceUri = null
+                pendingImageIndex++
+                if (pendingImageIndex >= pendingImageUris.size) {
+                    pendingImageUris = emptyList()
+                    pendingImageIndex = 0
+                    imagePickerIndex = null
+                }
             },
             onDismiss = {
-                showCropDialog = false
-                cropSourceUri = null
-                pendingImageUri = null
+                pendingImageUris = emptyList()
+                pendingImageIndex = 0
+                imagePickerIndex = null
             }
         )
     }
@@ -147,7 +141,7 @@ fun NewPostScreen(
             if (result is Resource.Success) {
                 val uri = (result.data as ImagePickerResult.Single).uri.toString()
                 Log.d("NewPostScreen", "Camera result URI: $uri")
-                pendingImageUri = uri
+                pendingImageUris = listOf(uri)
                 showImagePicker = false
             }
         }
@@ -156,12 +150,11 @@ fun NewPostScreen(
     LaunchedEffect(Unit) {
         galleryState.flow.collect { result ->
             if (result is Resource.Success) {
-                val uri = when (val data = result.data) {
-                    is ImagePickerResult.Single -> data.uri.toString()
-                    is ImagePickerResult.Multiple -> data.uris.firstOrNull()?.toString()
-                        ?: return@collect
+                val uris = when (val data = result.data) {
+                    is ImagePickerResult.Single -> listOf(data.uri.toString())
+                    is ImagePickerResult.Multiple -> data.uris.map { it.toString() }
                 }
-                pendingImageUri = uri
+                pendingImageUris = uris
                 showImagePicker = false
             }
         }
