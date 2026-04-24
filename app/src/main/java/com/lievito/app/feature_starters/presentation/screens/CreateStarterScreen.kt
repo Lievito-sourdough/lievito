@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -36,21 +35,15 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,18 +54,13 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.tooling.preview.PreviewParameter
-import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.lievito.app.R
 import com.lievito.app.core.domain.model.Resource
 import com.lievito.app.core.presentation.navigation.components.rememberImagePickerConfig
-import com.lievito.app.core.util.Preview
 import com.lievito.app.core.util.copyImageToAppStorage
 import com.lievito.app.feature_imagepicker.presentation.components.CameraPickerState
 import com.lievito.app.feature_imagepicker.presentation.components.GalleryPickerState
@@ -81,9 +69,11 @@ import com.lievito.app.feature_imagepicker.presentation.components.ImagePickerDi
 
 import com.lievito.app.feature_starters.presentation.viewmodels.CreateStarterUiState
 import com.lievito.app.feature_starters.presentation.viewmodels.CreateStarterViewModel
-import androidx.activity.compose.rememberLauncherForActivityResult
 import android.Manifest
-
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.ui.text.input.KeyboardCapitalization
 
 
 @Composable
@@ -113,7 +103,7 @@ fun CreateStarterScreen(
         onSetNotificationTime = viewModel::setNotificationTime,
         onCreateStarter = viewModel::createStarter,
         onNavigateBack = onNavigateBack,
-        onSetReminderDays = viewModel::setReminderDays
+        onSetReminderDay = viewModel::setReminderDay
     )
 
 }
@@ -131,7 +121,7 @@ private fun CreateStarterScreenContent(
     onSetNotificationTime: (Int, Int) -> Unit = {_,_ ->},
     onCreateStarter: (name: String, imageUri: String?, note: String) -> Unit = {_,_,_ ->},
     onNavigateBack: () -> Unit = {},
-    onSetReminderDays: (Set<String>) -> Unit = {},
+    onSetReminderDay: (String) -> Unit = {},
 ){
 
     var showTimePicker by remember { mutableStateOf(false) }
@@ -288,7 +278,9 @@ private fun CreateStarterScreenContent(
                 textStyle = MaterialTheme.typography.headlineLarge,
                 singleLine = true,
                 keyboardActions = KeyboardActions(onDone = {isEditing = false}),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardOptions = KeyboardOptions(
+                    imeAction = ImeAction.Done,
+                    capitalization = KeyboardCapitalization.Words),
                 modifier = Modifier
                     .padding(top = 16.dp, bottom = 16.dp)
             )
@@ -393,64 +385,98 @@ private fun CreateStarterScreenContent(
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(
-            "Reminder days",
-            style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.fillMaxWidth(),
-            textAlign = TextAlign.Left
-        )
-
-        val days = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
-        var selectedDays by remember { mutableStateOf(uiState.reminderDays) }
-        //var selectedDays by remember {mutableStateOf<Set<String>>(days.toSet())}
-
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        ) { 
-            days.forEach { day ->
-                FilterChip(
-                    selected = day in uiState.reminderDays,
-                    onClick = {
-                        val updated = if (day in uiState.reminderDays){
-                            uiState.reminderDays - day
-                        }
-                        else {
-                            uiState.reminderDays + day
-                        }
-                        onSetReminderDays(updated)
-                    },
-                    label = {Text(day)}
-                )
+        if (uiState.status == "Active" || uiState.status == "Refrigerated") {
+            Spacer(modifier = Modifier.height(8.dp))
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer
+                ),
+                shape = RoundedCornerShape(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_info),
+                        contentDescription = "info",
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = if (uiState.status == "Active")
+                            "A starter kept at room temperature is considered active and should be fed once a day"
+                        else
+                            "A starter kept in the refrigerator should be fed once a week",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(
-            "Notification time",
-            style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.fillMaxWidth(),
-            textAlign = TextAlign.Left
-        )
+        if(uiState.status == "Refrigerated") {
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                "Reminder day",
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Left
+            )
 
-        OutlinedButton(
-            onClick = {showTimePicker = true}
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ){
-                Icon(
-                    painter = painterResource(R.drawable.ic_alarm),
-                    contentDescription = "notification time",
-                    tint = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    if (uiState.reminderHour != null)
-                    "Reminder set to %02d:%02d".format(uiState.reminderHour, uiState.reminderMinute)
-                    else "Set reminder")
+            val days =
+                listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+            //var selectedDays by remember { mutableStateOf(uiState.reminderDays) }
+
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            ) {
+                days.forEach { day ->
+                    FilterChip(
+                        selected = uiState.reminderDays?.contains(day) == true,
+                        onClick = {
+                            onSetReminderDay(day)
+                        },
+                        label = { Text(day) }
+                    )
+                }
+            }
+        }
+
+        if(uiState.status == "Active" || uiState.status == "Refrigerated") {
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                "Notification time",
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Left
+            )
+
+            OutlinedButton(
+                onClick = { showTimePicker = true }
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_alarm),
+                        contentDescription = "notification time",
+                        tint = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        if (uiState.reminderHour != null)
+                            "Reminder set to %02d:%02d".format(
+                                uiState.reminderHour,
+                                uiState.reminderMinute
+                            )
+                        else "Set reminder"
+                    )
+                }
             }
         }
 
@@ -464,6 +490,10 @@ private fun CreateStarterScreenContent(
         OutlinedTextField(
             value = note,
             onValueChange = {note = it},
+            keyboardOptions = KeyboardOptions(
+                imeAction = ImeAction.Done,
+                capitalization = KeyboardCapitalization.Sentences
+            ),
             modifier = Modifier.fillMaxWidth()
         )
 

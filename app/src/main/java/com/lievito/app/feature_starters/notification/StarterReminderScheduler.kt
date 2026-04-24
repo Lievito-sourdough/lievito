@@ -9,7 +9,7 @@ fun scheduleStarterReminder(
     context: Context,
     starterId: String,
     starterName: String,
-    reminderDays: Set<String>,
+    reminderDays: String?,
     hour: Int,
     minute: Int
 ) {
@@ -26,7 +26,7 @@ fun scheduleStarterReminder(
     val data = workDataOf(
         "starterId" to starterId,
         "starterName" to starterName,
-        "reminderDays" to reminderDays.toTypedArray()
+        "reminderDays" to reminderDays
     )
 
     val request = PeriodicWorkRequestBuilder<StarterReminderWorker>(1, TimeUnit.DAYS)
