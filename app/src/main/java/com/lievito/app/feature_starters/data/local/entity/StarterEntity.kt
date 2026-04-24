@@ -16,6 +16,9 @@ data class StarterEntity (
     @ColumnInfo val default_ratio: String,
     @ColumnInfo val status: String,
     @ColumnInfo val note: String,
+    @ColumnInfo val reminder_hour: Int? = null,
+    @ColumnInfo val reminder_minute: Int? = null,
+    @ColumnInfo val reminder_days: String? = null
 )
 
 
@@ -28,7 +31,10 @@ fun StarterEntity.toDomain() = Starter(
     flourType = flour_type,
     defaultRatio = default_ratio,
     status = status,
-    note = note
+    note = note,
+    reminderHour = reminder_hour,
+    reminderMinute = reminder_minute,
+    reminderDays = reminder_days
 )
 
 fun Starter.toEntity() = StarterEntity(
@@ -40,5 +46,8 @@ fun Starter.toEntity() = StarterEntity(
     flour_type = flourType,
     default_ratio = defaultRatio,
     status = status,
-    note = note
+    note = note,
+    reminder_hour = reminderHour,
+    reminder_minute = reminderMinute,
+    reminder_days = reminderDays
 )

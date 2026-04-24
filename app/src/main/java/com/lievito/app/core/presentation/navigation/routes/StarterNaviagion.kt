@@ -9,6 +9,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
 import com.lievito.app.core.presentation.navigation.Screen
+import com.lievito.app.feature_recipe.domain.model.RecipeType
+import com.lievito.app.feature_recipe.presentation.screens.RecipeListScreen
 import com.lievito.app.feature_starters.presentation.screens.CreateStarterScreen
 import com.lievito.app.feature_starters.presentation.screens.DetailsScreen
 import com.lievito.app.feature_starters.presentation.screens.OverviewScreen
@@ -19,7 +21,19 @@ fun NavGraphBuilder.starterNavigation(navController: NavHostController) {
             onNavigateToDetailScreen = { starterId ->
                 navController.navigate(Screen.Starter.detailRoute(starterId))},
             onNavigateToCreateStarterScreen = {navController.navigate(Screen.Starter.CREATE)},
-            onNavigateToMakeStarterScreen = {navController.navigate("${Screen.Recipe.LIST}?recipeType=STARTER")}
+            onNavigateToMakeStarterScreen = {navController.navigate(Screen.Starter.RECIPE_LIST)}
+        )
+    }
+
+    composable(Screen.Starter.RECIPE_LIST) {
+        RecipeListScreen(
+            initialRecipeType = RecipeType.STARTER,
+            onRecipeClick = { navController.navigate(Screen.Recipe.detailRoute(it)) },
+            onCreateClick = { navController.navigate(Screen.Recipe.CREATE) },
+            onBackClick = { navController.popBackStack() },
+            onBakeClick = { recipeId ->
+                navController.navigate(Screen.Baking.sessionNewRoute(recipeId))
+            }
         )
     }
 
