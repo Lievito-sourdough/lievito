@@ -1,6 +1,6 @@
 package com.lievito.app.feature_starters.presentation.viewmodels
 
-import android.R
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lievito.app.core.presentation.navigation.Screen
@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import com.lievito.app.feature_starters.domain.model.Starter
 import com.lievito.app.feature_starters.domain.usecase.GetStarterByIdUseCase
+import com.lievito.app.feature_starters.notification.scheduleStarterReminder
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
 
 data class CreateStarterUiState(
@@ -30,10 +32,14 @@ data class CreateStarterUiState(
     val name: String = "",
     val imageUrl: String? = null,
     val note: String = "",
+    val reminderHour: Int? = null,
+    val reminderMinute: Int? = null,
+    val reminderDays: Set<String> = emptySet(),
     )
 
 @HiltViewModel
 class CreateStarterViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val upsertStarterUseCase: UpsertStarterUseCase,
     private val getStarterByIdUseCase: GetStarterByIdUseCase
 ): ViewModel(){
@@ -63,8 +69,11 @@ class CreateStarterViewModel @Inject constructor(
         _uiState.update { it.copy(imageUrl = imageUrl) }
         }
 
-    fun setNotificationTime(){
-
+    fun setNotificationTime(hour: Int, minute: Int){
+        _uiState.update { it.copy(
+            reminderHour = hour,
+            reminderMinute = minute,
+        )}
     }
 
     fun loadStarter(id: String){
@@ -80,12 +89,19 @@ class CreateStarterViewModel @Inject constructor(
                             feedInterval = it.feedInterval,
                             name = it.name,
                             imageUrl = it.imageUrl,
-                            note = it.note
+                            note = it.note,
+                            reminderHour = it.reminderHour,
+                            reminderMinute = it.reminderMinute,
+                            reminderDays = it.reminderDays?.split(",")?.toSet() ?: emptySet()
                         )
                     }
                 }
             }
         }
+    }
+
+    fun setReminderDays(days: Set<String>) {
+        _uiState.update { it.copy(reminderDays = days) }
     }
 
     fun createStarter(name: String, imageUri: String?, note: String){
@@ -100,9 +116,27 @@ class CreateStarterViewModel @Inject constructor(
                 flourType = _uiState.value.flourType,
                 defaultRatio = _uiState.value.defaultRatio,
                 status = _uiState.value.status,
-                note = note
+                note = note,
+                reminderHour = uiState.value.reminderHour,
+                reminderMinute = uiState.value.reminderMinute,
+                reminderDays = _uiState.value.reminderDays.joinToString(","),
             )
             upsertStarterUseCase(starter.toEntity())
+
+            val hour = _uiState.value.reminderHour
+            val minute = _uiState.value.reminderMinute
+            if (hour != null && minute != null) {
+                scheduleStarterReminder(
+                    context = context,
+                    starterId = id,
+                    starterName = name,
+                    hour = hour,
+                    minute = minute,
+                    reminderDays = _uiState.value.reminderDays,
+                )
+            }
+
+
         }
     }
 

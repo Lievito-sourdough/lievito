@@ -24,7 +24,6 @@ data class BottomTab(
 
 val bottomNavRoutes = setOf(
     "post_feed",
-    "recipe_list",
     "starters_list",
     "recipe_list",
     "profile/me",

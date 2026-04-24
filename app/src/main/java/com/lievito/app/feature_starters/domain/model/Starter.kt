@@ -12,6 +12,9 @@ data class Starter(
     val defaultRatio: String,
     val status: String,
     val note: String,
+    val reminderHour: Int?,
+    val reminderMinute: Int?,
+    val reminderDays: String? = null
 )
 
 fun Starter.feedProgress(atTime: Long?): Float {

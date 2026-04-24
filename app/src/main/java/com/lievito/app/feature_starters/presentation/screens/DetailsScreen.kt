@@ -32,6 +32,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -405,9 +406,62 @@ private fun DetailsScreenContent(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(32.dp))
 
+        Text(
+            "Notifications", style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Left
+        )
+        Card(colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondary),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier
+                .fillMaxWidth())
+        {
+            Column(
+            modifier = Modifier.padding(16.dp).fillMaxSize(),
+            verticalArrangement = Arrangement.SpaceEvenly
+            ) { Row(modifier = Modifier.fillMaxWidth()) {
+                Text("Time", style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(120.dp))
                 Text(
+                    if (starter.reminderHour != null && starter.reminderMinute != null)
+                        "%02d:%02d".format(starter.reminderHour, starter.reminderMinute)
+                    else "Not set",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    Text("On days", style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(120.dp))
+
+                    val selectedDays = starter.reminderDays?.split(",")?.toSet() ?: emptySet()
+
+                    if (selectedDays.isEmpty()) {
+                        Text("Not set", style = MaterialTheme.typography.bodyMedium)
+                    } else {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            selectedDays.forEach { day ->
+                                FilterChip(
+                                    selected = true,
+                                    onClick = {},
+                                    enabled = false,
+                                    label = { Text(day) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        disabledSelectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(32.dp))
+        Text(
                     "Notes", style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Left

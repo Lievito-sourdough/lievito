@@ -22,14 +22,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import android.net.Uri
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
@@ -39,7 +45,10 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -72,6 +81,8 @@ import com.lievito.app.feature_imagepicker.presentation.components.ImagePickerDi
 
 import com.lievito.app.feature_starters.presentation.viewmodels.CreateStarterUiState
 import com.lievito.app.feature_starters.presentation.viewmodels.CreateStarterViewModel
+import androidx.activity.compose.rememberLauncherForActivityResult
+import android.Manifest
 
 
 
@@ -102,10 +113,12 @@ fun CreateStarterScreen(
         onSetNotificationTime = viewModel::setNotificationTime,
         onCreateStarter = viewModel::createStarter,
         onNavigateBack = onNavigateBack,
+        onSetReminderDays = viewModel::setReminderDays
     )
 
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CreateStarterScreenContent(
     uiState: CreateStarterUiState,
@@ -115,11 +128,13 @@ private fun CreateStarterScreenContent(
     onSetDefaultRatio: (String) -> Unit = {},
     onSetStatus: (String) -> Unit = {},
     onSetImage: (String?) -> Unit = {},
-    onSetNotificationTime: () -> Unit = {},
+    onSetNotificationTime: (Int, Int) -> Unit = {_,_ ->},
     onCreateStarter: (name: String, imageUri: String?, note: String) -> Unit = {_,_,_ ->},
     onNavigateBack: () -> Unit = {},
+    onSetReminderDays: (Set<String>) -> Unit = {},
 ){
 
+    var showTimePicker by remember { mutableStateOf(false) }
     var showDialog by remember { mutableStateOf(false) }
     var isLoading by remember {mutableStateOf(false)}
     var selectedUri by remember {mutableStateOf<Uri?>(null)}
@@ -129,6 +144,21 @@ private fun CreateStarterScreenContent(
     var name by remember {mutableStateOf("")}
     var note by remember { mutableStateOf("") }
     val focusManager = LocalFocusManager.current
+
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (!isGranted) {
+            // Her kan du evt. vise en Snackbar om at de ikke får varsler
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
     LaunchedEffect(uiState.name, uiState.note){
         if(name.isEmpty()) name = uiState.name
@@ -175,6 +205,27 @@ private fun CreateStarterScreenContent(
             cameraState = cameraState,
             galleryState = galleryState,
             onDismiss = {showDialog = false}
+        )
+    }
+
+    if(showTimePicker){
+        val timePickerState = rememberTimePickerState(
+            initialHour = uiState.reminderHour ?: 8,
+            initialMinute = uiState.reminderMinute ?: 0
+        )
+        AlertDialog(
+            onDismissRequest = { showTimePicker = false },
+            title = { Text("Set reminder time") },
+            text = { TimePicker(state = timePickerState) },
+            confirmButton = {
+                Button(onClick = {
+                    onSetNotificationTime(timePickerState.hour, timePickerState.minute)
+                    showTimePicker = false
+                }) { Text("OK") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTimePicker = false }) { Text("Cancel") }
+            }
         )
     }
 
@@ -351,7 +402,8 @@ private fun CreateStarterScreenContent(
         )
 
         val days = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
-        var selectedDays by remember {mutableStateOf<Set<String>>(days.toSet())}
+        var selectedDays by remember { mutableStateOf(uiState.reminderDays) }
+        //var selectedDays by remember {mutableStateOf<Set<String>>(days.toSet())}
 
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
@@ -359,14 +411,15 @@ private fun CreateStarterScreenContent(
         ) { 
             days.forEach { day ->
                 FilterChip(
-                    selected = day in selectedDays,
+                    selected = day in uiState.reminderDays,
                     onClick = {
-                        selectedDays = if (day in selectedDays){
-                            selectedDays - day
+                        val updated = if (day in uiState.reminderDays){
+                            uiState.reminderDays - day
                         }
                         else {
-                            selectedDays + day
+                            uiState.reminderDays + day
                         }
+                        onSetReminderDays(updated)
                     },
                     label = {Text(day)}
                 )
@@ -382,16 +435,22 @@ private fun CreateStarterScreenContent(
         )
 
         OutlinedButton(
-            onClick = onSetNotificationTime
+            onClick = {showTimePicker = true}
         ) {
-            Row(){
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ){
                 Icon(
                     painter = painterResource(R.drawable.ic_alarm),
                     contentDescription = "notification time",
-                    tint = MaterialTheme.colorScheme.onPrimary
+                    tint = MaterialTheme.colorScheme.onSurface
                 )
-                Text("Reminder set to ")
-
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    if (uiState.reminderHour != null)
+                    "Reminder set to %02d:%02d".format(uiState.reminderHour, uiState.reminderMinute)
+                    else "Set reminder")
             }
         }
 

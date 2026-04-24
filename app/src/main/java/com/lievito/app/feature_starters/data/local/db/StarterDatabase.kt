@@ -10,7 +10,7 @@ import com.lievito.app.feature_starters.data.local.entity.StarterEntity
 
 @Database(
     entities = [StarterEntity::class, FeedingEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class StarterDatabase : RoomDatabase() {
