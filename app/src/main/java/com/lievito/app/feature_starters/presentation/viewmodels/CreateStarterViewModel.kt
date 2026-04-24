@@ -30,7 +30,6 @@ data class CreateStarterUiState(
     val name: String = "",
     val imageUrl: String? = null,
     val note: String = "",
-
     )
 
 @HiltViewModel
@@ -106,6 +105,8 @@ class CreateStarterViewModel @Inject constructor(
             upsertStarterUseCase(starter.toEntity())
         }
     }
+
+
 
 
 }

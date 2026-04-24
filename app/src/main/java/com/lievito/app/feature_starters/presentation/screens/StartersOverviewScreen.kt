@@ -15,8 +15,11 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -38,67 +41,25 @@ import com.lievito.app.feature_starters.presentation.components.NewStarterCard
 import com.lievito.app.feature_starters.presentation.components.StarterCard
 import com.lievito.app.feature_starters.presentation.viewmodels.StartersUiState
 import com.lievito.app.feature_starters.presentation.viewmodels.StartersViewModel
+import io.ktor.content.TextContent
 
-
-private class StartersUiStateProvider: PreviewParameterProvider<StartersUiState> {
-    private val uiStates = listOf(
-        StartersUiState(
-            starters = listOf( /*
-                Starter(
-                    id = "1",
-                    name = "Min første starter",
-                    imageUrl = "",
-                    lastTimeFed = System.currentTimeMillis() - (3_600_000L / 10), // Matet for 30 min siden
-                    feedInterval = 12,
-                    flourType = "Rye",
-                    defaultRatio = "1:2:2",
-                    status = "active",
-                    note = ""
-
-                ),
-                Starter(
-                    id = "2",
-                    name = "Min andre starter",
-                    imageUrl = "",
-                    lastTimeFed = System.currentTimeMillis() - (3_600_000L * 5),
-                    feedInterval = 8,
-                    flourType = "Whole wheate",
-                    defaultRatio = "1:5:5",
-                    status = "active",
-                    note = ""
-                ) */
-            )
-        )
-    )
-    override val values = uiStates.asSequence()
-}
-
-@PreviewLightDark
-@Composable
-private fun PreviewStates(
-    @PreviewParameter(StartersUiStateProvider::class) uiState: StartersUiState
-){
-    Preview{
-        OverviewScreenContent(
-            uiState = uiState,
-            onNavigateToDetailScreen = {},
-            onNavigateToCreateStarterScreen = {}
-        )
-    }
-}
 
 @Composable
 fun OverviewScreen(
     viewModel: StartersViewModel = hiltViewModel(),
     onNavigateToDetailScreen: (String) -> Unit,
-    onNavigateToCreateStarterScreen: () -> Unit
+    onNavigateToCreateStarterScreen: () -> Unit,
+    onNavigateToMakeStarterScreen: () -> Unit,
 ){
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     OverviewScreenContent(
         uiState = uiState,
         onNavigateToDetailScreen = onNavigateToDetailScreen,
-        onNavigateToCreateStarterScreen = onNavigateToCreateStarterScreen
+        onNavigateToCreateStarterScreen = onNavigateToCreateStarterScreen,
+        onNavigateToMakeStarterScreen = onNavigateToMakeStarterScreen,
+        onSetCreateStarterDialog = viewModel::setCreateStarterDialog
+
     )
 }
 
@@ -106,8 +67,32 @@ fun OverviewScreen(
 private fun OverviewScreenContent(
     uiState: StartersUiState,
     onNavigateToDetailScreen: (String) -> Unit,
-    onNavigateToCreateStarterScreen: () -> Unit
+    onNavigateToCreateStarterScreen: () -> Unit,
+    onNavigateToMakeStarterScreen: () -> Unit,
+    onSetCreateStarterDialog: (Boolean) -> Unit,
+
 ){
+    if(uiState.showCreateStarterDialog){
+        AlertDialog(
+            onDismissRequest = {onSetCreateStarterDialog(false)},
+            title = { Text("Choose how to create your starter")},
+            text = {
+                Column() {
+                    Button(onClick = {
+                        onSetCreateStarterDialog(false)
+                        onNavigateToCreateStarterScreen()
+                    }) { Text("Register starter") }
+                    Button(onClick = {
+                        onSetCreateStarterDialog(false)
+                        onNavigateToMakeStarterScreen()
+                    }) { Text("Create starter from recipe") }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {TextButton(onClick = {onSetCreateStarterDialog(false)}){Text("Cancel") }}
+        )
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -149,7 +134,7 @@ private fun OverviewScreenContent(
                 StarterCard( starter = starter, currentTime = uiState.currentTime, onClick = { onNavigateToDetailScreen(starter.id) })
             }
             item {
-                NewStarterCard(onClick = onNavigateToCreateStarterScreen)
+                NewStarterCard(onClick = {onSetCreateStarterDialog(true)})
             }
         }
     }

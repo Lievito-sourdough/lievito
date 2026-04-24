@@ -18,7 +18,8 @@ fun NavGraphBuilder.starterNavigation(navController: NavHostController) {
         OverviewScreen(
             onNavigateToDetailScreen = { starterId ->
                 navController.navigate(Screen.Starter.detailRoute(starterId))},
-            onNavigateToCreateStarterScreen = {navController.navigate(Screen.Starter.CREATE)}
+            onNavigateToCreateStarterScreen = {navController.navigate(Screen.Starter.CREATE)},
+            onNavigateToMakeStarterScreen = {navController.navigate("${Screen.Recipe.LIST}?recipeType=STARTER")}
         )
     }
 
