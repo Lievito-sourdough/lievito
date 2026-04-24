@@ -1,5 +1,6 @@
 package com.lievito.app.feature_starters.presentation.viewmodels
 
+import android.content.Context
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModel
@@ -7,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.lievito.app.feature_starters.domain.model.Starter
 import com.lievito.app.feature_starters.domain.usecase.GetStarterByIdUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import jakarta.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,6 +20,7 @@ import com.lievito.app.feature_starters.domain.usecase.UpsertStarterUseCase
 import com.lievito.app.feature_starters.domain.usecase.GetFeedingsCountUseCase
 import com.lievito.app.feature_starters.domain.usecase.UpsertFeedingUseCase
 import androidx.compose.runtime.getValue
+import androidx.core.app.NotificationManagerCompat
 import com.lievito.app.feature_starters.domain.model.Feeding
 import com.lievito.app.feature_starters.domain.usecase.DeleteStarterUseCase
 import kotlinx.coroutines.flow.update
@@ -35,6 +38,7 @@ data class DetailsUiState(
 
 @HiltViewModel
 class DetailsViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val getStarterByIdUseCase: GetStarterByIdUseCase,
     private val upsertStarterUseCase: UpsertStarterUseCase,
     private val getFeedingsCountUseCase: GetFeedingsCountUseCase,
@@ -109,6 +113,9 @@ class DetailsViewModel @Inject constructor(
             upsertStarterUseCase(updatedStarter.toEntity())
 
             _uiState.update { it.copy(showFeedDialog = false) }
+
+            NotificationManagerCompat.from(context)
+                .cancel(starter.id.hashCode())
         }
     }
 

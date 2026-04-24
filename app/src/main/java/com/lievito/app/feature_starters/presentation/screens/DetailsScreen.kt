@@ -243,7 +243,7 @@ private fun DetailsScreenContent(
                         .padding(horizontal = 16.dp)
                         .aspectRatio(2f)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(MaterialTheme.colorScheme.onSurfaceVariant)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
                         .clickable { showDialog = true }
 
                 ) {
@@ -259,7 +259,7 @@ private fun DetailsScreenContent(
                         Icon(
                             painter = painterResource(R.drawable.ic_add),
                             contentDescription = "Add picture",
-                            tint = MaterialTheme.colorScheme.onPrimary,
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.align(Alignment.Center))
                     }
                 }
@@ -317,7 +317,7 @@ private fun DetailsScreenContent(
                 ) {
                     Card(
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.secondary
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant
                         ),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
@@ -333,7 +333,7 @@ private fun DetailsScreenContent(
                             Text(
                                 text = "Last fed",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSecondary
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
                                 text = starter.formatLastFed(starter.lastTimeFed),
@@ -345,7 +345,7 @@ private fun DetailsScreenContent(
                     }
                     Card(
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.secondary
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant
                         ),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
@@ -361,7 +361,7 @@ private fun DetailsScreenContent(
                             Text(
                                 text = "Total times fed",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSecondary
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
                                 text = uiState.feedings.size.toString(),
@@ -381,7 +381,7 @@ private fun DetailsScreenContent(
                     textAlign = TextAlign.Left
                 )
                 Card(colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.secondary),
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -414,7 +414,7 @@ private fun DetailsScreenContent(
             textAlign = TextAlign.Left
         )
         Card(colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.secondary),
+            containerColor = MaterialTheme.colorScheme.surfaceVariant),
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier
                 .fillMaxWidth())
@@ -422,35 +422,54 @@ private fun DetailsScreenContent(
             Column(
             modifier = Modifier.padding(16.dp).fillMaxSize(),
             verticalArrangement = Arrangement.SpaceEvenly
-            ) { Row(modifier = Modifier.fillMaxWidth()) {
-                Text("Time", style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(120.dp))
-                Text(
-                    if (starter.reminderHour != null && starter.reminderMinute != null)
-                        "%02d:%02d".format(starter.reminderHour, starter.reminderMinute)
-                    else "Not set",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
+            ) {
                 Row(modifier = Modifier.fillMaxWidth()) {
-                    Text("On days", style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(120.dp))
+                    Text(
+                        "Time",
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.width(120.dp)
+                    )
+                    Text(
+                        if (starter.reminderHour != null && starter.reminderMinute != null)
+                            "%02d:%02d".format(starter.reminderHour, starter.reminderMinute)
+                        else "Not set",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
 
-                    val selectedDays = starter.reminderDays?.split(",")?.toSet() ?: emptySet()
+                if (starter.status == "Active") {
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            "Frequency",
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.width(120.dp)
+                        )
+                        Text("Once a day", style = MaterialTheme.typography.bodyMedium)
+                    }
+                } else if (starter.status == "Refrigerated") {
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            "On day",
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.width(120.dp)
+                        )
 
-                    if (selectedDays.isEmpty()) {
-                        Text("Not set", style = MaterialTheme.typography.bodyMedium)
-                    } else {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            selectedDays.forEach { day ->
+                        //val selectedDays = starter.reminderDays?.split(",")?.toSet() ?: emptySet()
+
+                        if (starter.reminderDays.isNullOrEmpty()) {
+                            Text("Not set", style = MaterialTheme.typography.bodyMedium)
+                        } else {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
                                 FilterChip(
                                     selected = true,
                                     onClick = {},
                                     enabled = false,
-                                    label = { Text(day) },
+                                    label = { Text(starter.reminderDays) },
                                     colors = FilterChipDefaults.filterChipColors(
-                                        disabledSelectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                                        disabledSelectedContainerColor = MaterialTheme.colorScheme.primary,
+                                        disabledLabelColor = MaterialTheme.colorScheme.onPrimary
                                     )
                                 )
                             }
