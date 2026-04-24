@@ -108,16 +108,20 @@ fun NewPostScreen(
                             viewModel.addImages(listOf(croppedUri))
                         }
                     }
+
                     is ImageCropResult.Error -> {
                         Log.e("NewPostScreen", "Crop error: ${result.message}")
                     }
-                    ImageCropResult.Cancelled -> {}
+
+                    ImageCropResult.Cancelled -> {
+                    }
                 }
                 pendingImageIndex++
                 if (pendingImageIndex >= pendingImageUris.size) {
                     pendingImageUris = emptyList()
                     pendingImageIndex = 0
                     imagePickerIndex = null
+
                 }
             },
             onDismiss = {
@@ -346,7 +350,8 @@ fun NewPostScreenContent(
                                     val visibleItems = layoutInfo.visibleItemsInfo
 
                                     // 1. Find the item currently being dragged
-                                    val currentItem = visibleItems.find { it.key == imageUrl } ?: return@detectDragGestures
+                                    val currentItem = visibleItems.find { it.key == imageUrl }
+                                        ?: return@detectDragGestures
 
                                     // 2. Calculate the "Center" point of where the item is being held
                                     val currentOffset = currentItem.offset + draggedDistance
@@ -362,8 +367,10 @@ fun NewPostScreenContent(
 
                                     if (targetItem != null) {
                                         // Convert LazyColumn index back to List index
-                                        val newIndex = (targetItem.index - 1).coerceIn(uiState.post.images.indices)
-                                        val oldIndex = (currentItem.index - 1).coerceIn(uiState.post.images.indices)
+                                        val newIndex =
+                                            (targetItem.index - 1).coerceIn(uiState.post.images.indices)
+                                        val oldIndex =
+                                            (currentItem.index - 1).coerceIn(uiState.post.images.indices)
 
                                         if (oldIndex != newIndex) {
                                             // Calculate how much to snap the draggedDistance
@@ -393,11 +400,14 @@ fun NewPostScreenContent(
                 OutlinedButton(
                     onClick = onAddImageClick,
                     shape = RoundedCornerShape(24.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.Black),
                     border = ButtonDefaults.outlinedButtonBorder(enabled = true).copy(width = 1.dp),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
                 ) {
-                    Icon(painterResource(R.drawable.ic_comment), contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(
+                        painterResource(R.drawable.ic_comment),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text("New image", style = MaterialTheme.typography.labelLarge)
                 }
@@ -410,18 +420,21 @@ fun NewPostScreenContent(
 @Composable
 fun NewPostScreenPreview() {
     LievitoTheme {
-        NewPostScreenContent(uiState = NewPostState(post = Post(
-            id = "1",
-            title = "Title",
-            content = "My first post!",
-            createdAt = "",
-            updatedAt = "",
-            author = User("hello", "ok", "ok", ""),
-            commentsCount = 0,
-            likesCount = 0,
-            images = listOf("1", "2"),
-            isLikedByMe = false,
-        ))
+        NewPostScreenContent(
+            uiState = NewPostState(
+                post = Post(
+                    id = "1",
+                    title = "Title",
+                    content = "My first post!",
+                    createdAt = "",
+                    updatedAt = "",
+                    author = User("hello", "ok", "ok", ""),
+                    commentsCount = 0,
+                    likesCount = 0,
+                    images = listOf("1", "2"),
+                    isLikedByMe = false,
+                )
+            )
         )
     }
 }
