@@ -16,9 +16,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -111,32 +111,16 @@ fun StepNavigation(
             modifier = Modifier
                 .fillMaxWidth()
                 .imePadding()
-                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            OutlinedButton(
+                onClick = onBack,
                 modifier = Modifier
-                    .background(
-                        MaterialTheme.colorScheme.primaryContainer,
-                        MaterialTheme.shapes.small
-                    )
-                    .clickable(onClick = onBack)
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
             ) {
-                if (currentStep != 0) {
-                    Icon(
-                        painter = painterResource(ic_arrow_back),
-                        contentDescription = "Go back",
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                    Spacer(modifier = Modifier.size(4.dp))
-                }
                 Text(
-                    text = if (currentStep == 0) "Cancel" else "Back",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                    text = if (currentStep == 0) "Cancel" else "Back"
                 )
             }
 

@@ -1,6 +1,7 @@
 package com.lievito.app.core.presentation.navigation.components
 
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
@@ -38,7 +39,10 @@ fun LievitoNavigationBar(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
 
-    NavigationBar {
+    NavigationBar(
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface
+    ) {
         bottomTabs.forEach { item ->
             val selected = currentDestination?.hierarchy?.any { dest ->
                 item.route?.let { route -> dest.route?.startsWith(route) } ?: false
