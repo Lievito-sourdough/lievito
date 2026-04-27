@@ -26,7 +26,8 @@ fun BakingNavigation(
     isStepCompleted: Boolean,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isStarter: Boolean = false,
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -46,7 +47,7 @@ fun BakingNavigation(
                 enabled = isStepCompleted,
                 modifier = Modifier.weight(1f)
             ) {
-                Text("Complete Baking")
+                Text(if(isStarter) "Save Starter" else "Complete Baking")
             }
         } else {
             Button(

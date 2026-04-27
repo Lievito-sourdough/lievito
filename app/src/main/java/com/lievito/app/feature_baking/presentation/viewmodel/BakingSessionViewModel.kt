@@ -131,6 +131,7 @@ class BakingSessionViewModel @Inject constructor(
             is BakingSessionEvent.OnNextStep -> nextStep()
             is BakingSessionEvent.OnPreviousStep -> previousStep()
             is BakingSessionEvent.OnCompleteBaking -> completeBaking()
+            is BakingSessionEvent.OnCompleteStarter -> completeStarter()
             is BakingSessionEvent.OnViewOverview -> {
                 viewModelScope.launch { _intent.send(BakingSessionIntent.ShowOverview) }
             }
@@ -275,6 +276,22 @@ class BakingSessionViewModel @Inject constructor(
         viewModelScope.launch {
             persistBaking()
             _intent.send(BakingSessionIntent.NavigateHome)
+        }
+    }
+
+    private fun completeStarter(){
+        val state = _uiState.value
+        val newCompletedSteps = state.completedSteps + state.currentStepIndex
+        _uiState.update {
+            it.copy(
+                completedSteps = newCompletedSteps,
+                isCompleted = true,
+                baking = it.baking?.copy(completedSteps = newCompletedSteps, isCompleted = true)
+            )
+        }
+        viewModelScope.launch {
+            persistBaking()
+            _intent.send(BakingSessionIntent.NavigateToCreateStarter)
         }
     }
 

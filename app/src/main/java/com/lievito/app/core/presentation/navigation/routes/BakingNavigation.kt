@@ -45,6 +45,9 @@ fun NavGraphBuilder.bakingNavigation(navController: NavHostController) {
                 navController.navigate(Screen.Home.MAIN) {
                     popUpTo(Screen.Home.MAIN) { inclusive = true }
                 }
+            },
+            onNavigateToCreateStarter = {
+                navController.navigate(Screen.Starter.CREATE)
             }
         )
     }

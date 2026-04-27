@@ -266,6 +266,12 @@ fun RecipeCard(
                     recipe.rating?.let { rating ->
                         RatingStarsSmall(rating = rating)
                     }
+                    Button(
+                        onClick = state.onBakeClick,
+                        modifier = Modifier.padding(start = 8.dp)
+                    ) {
+                        Text(if (recipe.recipeType == RecipeType.STARTER) "Create starter" else "Bake")
+                    }
                 }
             }
         }
