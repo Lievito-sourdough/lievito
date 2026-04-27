@@ -33,9 +33,6 @@ fun NavGraphBuilder.postsNavigation(navController: NavController) {
             onEditPostClick = { postId ->
                 navController.navigate(Screen.Post.editRoute(postId))
             },
-            onRecipesClick = {
-                navController.navigate(Screen.Recipe.LIST)
-            },
             refreshTrigger = refreshTrigger,
             onRefreshHandled = { refreshTrigger = false },
         )

@@ -219,7 +219,7 @@ fun RecipeListScreenContent(
                 )
             }
         }
-    ) { paddingValues ->
+    ) { _ ->
         PullToRefreshBox(
             isRefreshing = uiState.isRefreshing,
             onRefresh = { onEvent(RecipeListEvent.OnRefresh) },
@@ -233,8 +233,7 @@ fun RecipeListScreenContent(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 item {
-                    Column(
-                    ) {
+                    Column {
                         Text(
                             text = "Recipes",
                             style = MaterialTheme.typography.headlineMedium,
