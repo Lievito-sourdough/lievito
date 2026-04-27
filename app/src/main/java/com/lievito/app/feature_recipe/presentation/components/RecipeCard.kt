@@ -270,7 +270,7 @@ fun RecipeCard(
                         onClick = state.onBakeClick,
                         modifier = Modifier.padding(start = 8.dp)
                     ) {
-                        Text("Bake")
+                        Text(if (recipe.recipeType == RecipeType.STARTER) "Create starter" else "Bake")
                     }
                 }
             }
