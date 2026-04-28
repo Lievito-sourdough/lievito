@@ -6,6 +6,7 @@ import com.lievito.app.feature_posts.domain.model.Post
 
 interface PostRepository {
     suspend fun fetchPosts(): List<Post>
+    suspend fun fetchPostsByUser(userId: String): List<Post>
 
     suspend fun fetchDetailedPost(postId: String): DetailedPost
 

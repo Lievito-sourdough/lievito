@@ -70,6 +70,7 @@ class RecipeRepositoryImpl @Inject constructor(
             val limit = filters?.limit ?: 20
             val cursor = filters?.cursor
             val recipeType = filters?.recipeType
+            val authorId = filters?.authorId
 
             val query = supabaseClient.postgrest["recipes"].select {
                 if (cursor != null) {
@@ -77,6 +78,9 @@ class RecipeRepositoryImpl @Inject constructor(
                 }
                 if (recipeType != null) {
                     filter { eq("recipe_type", recipeType.name) }
+                }
+                if (authorId != null) {
+                    filter { eq("user_id", authorId) }
                 }
                 limit((limit + 1).toLong())
             }

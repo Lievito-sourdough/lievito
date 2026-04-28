@@ -45,6 +45,14 @@ object PostModule {
 
     @Provides
     @Singleton
+    fun provideGetPostsByUserUseCase(
+        repository: PostRepository
+    ): GetPostsByUserUseCase {
+        return GetPostsByUserUseCase(repository)
+    }
+
+    @Provides
+    @Singleton
     fun provideGetDetailedPostUseCase(
         repository: PostRepository
     ): GetDetailedPostUseCase {

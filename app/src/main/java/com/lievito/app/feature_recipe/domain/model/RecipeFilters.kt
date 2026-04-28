@@ -14,6 +14,7 @@ data class RecipeFilters(
     val isOfficial: Boolean? = null,
     val searchQuery: String? = null,
     val recipeType: RecipeType? = null,
+    val authorId: String? = null,
     val cursor: String? = null,
     val limit: Int = 20
 )

@@ -53,4 +53,14 @@ object Screen {
         fun sessionNewRoute(recipeId: String) = "baking_session/new:$recipeId"
         fun overviewRoute(bakingId: String) = "baking_overview/$bakingId"
     }
+
+    object Profile {
+        const val DETAIL = "profile/{userId}"
+        const val ME = "profile/me"
+        const val SEARCH = "profile_search"
+        const val EDIT = "profile_edit"
+        const val SETTINGS = "profile_settings"
+
+        fun detailRoute(userId: String) = "profile/$userId"
+    }
 }

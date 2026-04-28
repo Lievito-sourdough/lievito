@@ -13,6 +13,7 @@ import com.lievito.app.core.presentation.navigation.routes.debugNavigation
 import com.lievito.app.core.presentation.navigation.routes.homeNavigation
 import com.lievito.app.core.presentation.navigation.routes.recipeNavigation
 import com.lievito.app.core.presentation.navigation.routes.postsNavigation
+import com.lievito.app.core.presentation.navigation.routes.profileNavigation
 import com.lievito.app.feature_onboarding.domain.usecase.ValidateSessionUseCase
 import io.github.jan.supabase.SupabaseClient
 
@@ -42,6 +43,7 @@ fun LievitoNavHost(
         recipeNavigation(navController)
         postsNavigation(navController)
         bakingNavigation(navController)
+        profileNavigation(navController)
 
         if (BuildConfig.DEBUG) {
             debugNavigation(navController)

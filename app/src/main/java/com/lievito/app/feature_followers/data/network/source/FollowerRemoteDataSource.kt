@@ -33,9 +33,9 @@ class FollowerRemoteDataSource(
     }
 
     suspend fun isFollowing(user: String): Boolean {
-        val userId = getCurrentUserId() ?: "";
+        val userId = getCurrentUserId() ?: ""
         if (userId.isEmpty()) {
-            Log.e("FollowerRemoteDataSource", "Auth user not found");
+            Log.e("FollowerRemoteDataSource", "Auth user not found")
             return false
         }
 
@@ -47,8 +47,8 @@ class FollowerRemoteDataSource(
                         eq("follower", userId)
                         eq("following", user)
                     }
-                }
-            return result.data.isNotEmpty();
+                }.decodeList<FollowDto>()
+            return result.isNotEmpty()
         } catch (e: Exception) {
             throw e
         }
