@@ -35,6 +35,9 @@ fun NavGraphBuilder.postsNavigation(navController: NavController) {
             },
             refreshTrigger = refreshTrigger,
             onRefreshHandled = { refreshTrigger = false },
+            onAuthorClick = { userId ->
+                navController.navigate(Screen.Profile.detailRoute(userId))
+            }
         )
     }
 

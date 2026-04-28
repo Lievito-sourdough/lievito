@@ -50,11 +50,14 @@ fun SocialPost(
     onCommentClick: () -> Unit,
     modifier: Modifier = Modifier,
     onEditClick: ((postId: String) -> Unit)? = null,
+    onAuthorClick: ((userId: String) -> Unit)? = null,
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
         shape = MaterialTheme.shapes.extraLarge,
-        modifier = modifier.padding(horizontal = 8.dp)
+        modifier = modifier
+            .padding(horizontal = 8.dp)
+            .clickable { /* Navigate to post detail maybe? */ }
     ) {
         Column(
             modifier = Modifier
@@ -65,33 +68,42 @@ fun SocialPost(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (post.author.profilePicture.isNotEmpty())
-                    AsyncImage(
-                        model = post.author.profilePicture,
-                        contentDescription = null,
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape),
-                        contentScale = ContentScale.Crop,
-                        fallback = painterResource(R.drawable.ic_account_circle)
-                    )
-                else
-                    Icon(
-                        painter = painterResource(R.drawable.ic_account_circle),
-                        contentDescription = null,
-                        modifier = Modifier.size(40.dp)
-                    )
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = post.author.displayName,
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
-                    )
-                    Text(
-                        text = "${DateUtils.formatRelativeTime(post.createdAt)} by ${post.author.username}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable(enabled = onAuthorClick != null) {
+                            onAuthorClick?.invoke(post.author.userId)
+                        },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (post.author.profilePicture.isNotEmpty())
+                        AsyncImage(
+                            model = post.author.profilePicture,
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape),
+                            contentScale = ContentScale.Crop,
+                            fallback = painterResource(R.drawable.ic_account_circle)
+                        )
+                    else
+                        Icon(
+                            painter = painterResource(R.drawable.ic_account_circle),
+                            contentDescription = null,
+                            modifier = Modifier.size(40.dp)
+                        )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = post.author.displayName,
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                        )
+                        Text(
+                            text = "${DateUtils.formatRelativeTime(post.createdAt)} by ${post.author.username}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
                 if (onEditClick != null) {
                     IconButton(

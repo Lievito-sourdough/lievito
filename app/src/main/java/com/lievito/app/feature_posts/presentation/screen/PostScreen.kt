@@ -30,7 +30,8 @@ fun PostScreen(
     onNewPostClick: () -> Unit,
     onEditPostClick: (postId: String) -> Unit,
     refreshTrigger: Boolean = false,
-    onRefreshHandled: () -> Unit = {}
+    onRefreshHandled: () -> Unit = {},
+    onAuthorClick: (userId: String) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val pullToRefreshState = rememberPullToRefreshState()
@@ -75,7 +76,8 @@ fun PostScreen(
                 onDeleteComment = viewModel::deleteComment,
                 onSendComment = viewModel::submitCommentOrReply,
                 onSortOrderChange = viewModel::onSortOrderChange,
-                onEditPostClick = onEditPostClick
+                onEditPostClick = onEditPostClick,
+                onAuthorClick = onAuthorClick
             )
         }
     }
@@ -95,6 +97,7 @@ fun PostScreenContent(
     onSendComment: (String) -> Unit,
     onSortOrderChange: (PostSortOrder) -> Unit = {},
     onEditPostClick: (postId: String) -> Unit = {},
+    onAuthorClick: (userId: String) -> Unit = {},
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
@@ -130,7 +133,8 @@ fun PostScreenContent(
                     onCommentClick = { onCommentClick(post) },
                     onEditClick = if (isOwnPost) {
                         { onEditPostClick(post.id) }
-                    } else null
+                    } else null,
+                    onAuthorClick = { onAuthorClick(post.author.userId) }
                 )
                 Spacer(modifier = Modifier.height(16.dp))
             }

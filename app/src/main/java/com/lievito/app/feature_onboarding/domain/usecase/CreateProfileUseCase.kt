@@ -2,7 +2,7 @@ package com.lievito.app.feature_onboarding.domain.usecase
 
 import android.util.Log
 import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.postgrest.from
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import javax.inject.Inject
@@ -40,8 +40,22 @@ class CreateProfileUseCase @Inject constructor(
                 profileMap["profile_picture"] = it
             }
 
-            supabaseClient.postgrest["profiles"].insert(profileMap)
-            Log.d(TAG, "Profile created successfully!")
+            // Insert into profiles
+            supabaseClient.from("profiles").insert(profileMap)
+            
+            // Also initialize profile_details with defaults
+            val detailsMap = mapOf(
+                "user_id" to userId,
+                "bio" to "",
+                "followers" to 0,
+                "following" to 0,
+                "recipes" to 0,
+                "posts" to 0,
+                "private_profile" to false
+            )
+            supabaseClient.from("profile_details").insert(detailsMap)
+
+            Log.d(TAG, "Profile and details created successfully!")
 
             emit(CreateProfileResult.Success)
         } catch (e: Exception) {

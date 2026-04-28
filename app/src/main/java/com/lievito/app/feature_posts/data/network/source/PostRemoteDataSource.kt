@@ -99,21 +99,35 @@ class PostRemoteDataSource(
     }
 
     suspend fun getPosts(): List<Post> {
+        return getPostsByFilter(null)
+    }
+
+    suspend fun getPostsByUser(userId: String): List<Post> {
+        return getPostsByFilter(userId)
+    }
+
+    private suspend fun getPostsByFilter(userId: String?): List<Post> {
         try {
             val result = supabase
                 .from("post")
-                .select(columns = Columns.raw("*,author:profiles!user_id(*)"))
+                .select(columns = Columns.raw("*,author:profiles!user_id(*)")) {
+                    if (userId != null) {
+                        filter {
+                            eq("user_id", userId)
+                        }
+                    }
+                }
 
             val posts = result.decodeList<PostDto>()
             if (posts.isEmpty()) return emptyList()
 
-            val userId = getCurrentUserId()
-            val likedPostIds = if(userId != null) {
+            val currentUserId = getCurrentUserId()
+            val likedPostIds = if(currentUserId != null) {
                 val postIds = posts.map { it.id } as List<String>
                 supabase.from("post_likes")
                     .select {
                         filter {
-                            eq("user_id", userId)
+                            eq("user_id", currentUserId)
                             isIn("post_id", postIds)
                         }
                     }.decodeList<LikePostDto>().map { it.postId }.toSet()

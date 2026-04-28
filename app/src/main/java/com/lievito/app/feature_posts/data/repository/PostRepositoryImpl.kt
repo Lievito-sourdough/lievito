@@ -22,6 +22,10 @@ class PostRepositoryImpl (
         return posts
     }
 
+    override suspend fun fetchPostsByUser(userId: String): List<Post> {
+        return remoteDataSource.getPostsByUser(userId)
+    }
+
     override suspend fun getCurrentUserId(): String? {
         return remoteDataSource.getCurrentUserId()
     }
