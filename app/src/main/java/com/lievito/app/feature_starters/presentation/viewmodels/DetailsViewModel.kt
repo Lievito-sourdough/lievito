@@ -34,6 +34,7 @@ data class DetailsUiState(
     val showDeleteDialog: Boolean = false,
     val feedings: List<Feeding> = emptyList(),
     val feedRatio: String = "",
+    val isCustomRatio: Boolean = false,
 )
 
 @HiltViewModel
@@ -48,6 +49,7 @@ class DetailsViewModel @Inject constructor(
 ) : ViewModel(){
     private val _uiState = MutableStateFlow(DetailsUiState())
     val uiState: StateFlow<DetailsUiState> = _uiState.asStateFlow()
+    private val presetRatios = listOf("1:1:1", "1:2:2", "1:5:5")
 
     init {
         val starterId = savedStateHandle.get<String>("starterId")
@@ -65,6 +67,7 @@ class DetailsViewModel @Inject constructor(
                     starter = starter,
                     isLoading = false,
                     feedRatio = starter?.defaultRatio ?: "",
+                    isCustomRatio = !presetRatios.contains(starter?.defaultRatio)
                 )
             }
         }
@@ -90,7 +93,11 @@ class DetailsViewModel @Inject constructor(
     }
 
     fun setFeedingRatio(feedRatio: String){
-        _uiState.update { it.copy(feedRatio = feedRatio) }
+        val isCustom = feedRatio == "Custom" || !presetRatios.contains(feedRatio)
+        _uiState.update { it.copy(
+            feedRatio = if (feedRatio == "Custom") "" else feedRatio,
+            isCustomRatio = isCustom
+        )}
     }
 
 

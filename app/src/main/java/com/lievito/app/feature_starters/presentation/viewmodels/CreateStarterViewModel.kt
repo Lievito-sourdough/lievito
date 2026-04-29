@@ -19,6 +19,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.Calendar
 import java.util.Locale
 import java.util.UUID
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 
 data class CreateStarterUiState(
     val isLoading: Boolean = false,
@@ -35,7 +37,12 @@ data class CreateStarterUiState(
     val reminderMinute: Int? = Calendar.getInstance().get(Calendar.MINUTE),
     val reminderDays: String? = Calendar.getInstance().getDisplayName(
         Calendar.DAY_OF_WEEK, Calendar.LONG, Locale.ENGLISH),
+    val isCustomRatio: Boolean = false,
     )
+
+sealed class CreateStarterIntent {
+    data class NavigateToDetails(val starterId: String) : CreateStarterIntent()
+}
 
 @HiltViewModel
 class CreateStarterViewModel @Inject constructor(
@@ -45,14 +52,21 @@ class CreateStarterViewModel @Inject constructor(
 ): ViewModel(){
     private val _uiState = MutableStateFlow(CreateStarterUiState())
     val uiState: StateFlow<CreateStarterUiState> = _uiState.asStateFlow()
+    private val _intent = Channel<CreateStarterIntent>()
+    val intent = _intent.receiveAsFlow()
 
+    private val presetRatios = listOf("1:1:1", "1:2:2", "1:5:5")
 
     fun setFlourType(flourType: String) {
         _uiState.update { it.copy(flourType = flourType) }
     }
 
-    fun setDefaultRatio(defaultRatio: String){
-        _uiState.update { it.copy(defaultRatio = defaultRatio) }
+    fun setDefaultRatio(defaultRatio: String) {
+        val isCustom = defaultRatio == "Custom" || !presetRatios.contains(defaultRatio)
+        _uiState.update { it.copy(
+            defaultRatio = if (defaultRatio == "Custom") it.defaultRatio else defaultRatio,
+            isCustomRatio = isCustom
+        )}
     }
 
     fun setStatus(status: String) {
@@ -91,6 +105,7 @@ class CreateStarterViewModel @Inject constructor(
                             existingStarterId = it.id,
                             flourType = it.flourType,
                             defaultRatio = it.defaultRatio,
+                            isCustomRatio = !presetRatios.contains(it.defaultRatio),
                             status = it.status,
                             feedInterval = it.feedInterval,
                             name = it.name,
@@ -142,8 +157,7 @@ class CreateStarterViewModel @Inject constructor(
                     reminderDays = _uiState.value.reminderDays,
                 )
             }
-
-
+            _intent.send(CreateStarterIntent.NavigateToDetails(id))
         }
     }
 
