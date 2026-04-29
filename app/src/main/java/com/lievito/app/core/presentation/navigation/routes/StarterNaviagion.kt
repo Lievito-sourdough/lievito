@@ -50,13 +50,21 @@ fun NavGraphBuilder.starterNavigation(navController: NavHostController) {
             viewModel = hiltViewModel(),
             onNavigateBack = { android.util.Log.d("Navigation", "onNavigateBack called", Exception("Stack trace"))
                 navController.popBackStack() },
-            onNavigateToEdit = {navController.navigate("edit_starter/$starterId")}
+            onNavigateToEdit = {navController.navigate("edit_starter/$starterId")},
+            onNavigateToOverview = {navController.navigate(Screen.Starter.OVERVIEW){
+                popUpTo(Screen.Starter.OVERVIEW) { inclusive = true }
+            }},
         )
     }
 
     composable(Screen.Starter.CREATE) {
         CreateStarterScreen(
-            onNavigateBack = { navController.popBackStack() }
+            onNavigateBack = { navController.popBackStack() },
+            onNavigateToDetails = { starterId ->
+                navController.navigate(Screen.Starter.detailRoute(starterId)) {
+                    popUpTo(Screen.Starter.CREATE) { inclusive = true }
+                }
+            }
         )
     }
 
@@ -67,7 +75,12 @@ fun NavGraphBuilder.starterNavigation(navController: NavHostController) {
         val starterId = backStackEntry.arguments?.getString("starterId")
         CreateStarterScreen(
             starterId = starterId,
-            onNavigateBack = { navController.popBackStack() }
+            onNavigateBack = { navController.popBackStack() },
+            onNavigateToDetails = { starterId ->
+                navController.navigate(Screen.Starter.detailRoute(starterId)) {
+                    popUpTo(Screen.Starter.CREATE) { inclusive = true }
+                }
+            }
         )
     }
 

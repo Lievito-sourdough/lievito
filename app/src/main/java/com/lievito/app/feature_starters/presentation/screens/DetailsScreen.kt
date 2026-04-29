@@ -85,6 +85,7 @@ fun DetailsScreen(
     viewModel: DetailsViewModel = hiltViewModel(),
     onNavigateBack: () -> Unit,
     onNavigateToEdit: () -> Unit,
+    onNavigateToOverview: () -> Unit,
 ){
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val imagePickerConfig = rememberImagePickerConfig()
@@ -95,6 +96,7 @@ fun DetailsScreen(
             modifier = Modifier.padding(innerPadding),
             uiState = uiState,
             onNavigateBack = onNavigateBack,
+            onNavigateToOverview = onNavigateToOverview,
             onNavigateToEdit = onNavigateToEdit,
             onSaveNote = viewModel::saveNote,
             onFeed = viewModel::feedStarter,
@@ -115,6 +117,7 @@ private fun DetailsScreenContent(
     modifier: Modifier = Modifier,
     uiState: DetailsUiState,
     onNavigateBack: () -> Unit,
+    onNavigateToOverview: () -> Unit,
     onNavigateToEdit: () -> Unit,
     onSaveNote: (String) -> Unit,
     onSetShowFeedDialog: (Boolean) -> Unit,
@@ -130,6 +133,7 @@ private fun DetailsScreenContent(
     var selectedUri by remember {mutableStateOf<Uri?>(null)}
     var isLoading by remember {mutableStateOf(false)}
     val context = LocalContext.current
+    val presetRatios = listOf("1:1:1", "1:2:2", "1:5:5")
 
     LaunchedEffect(Unit) {
         cameraState.flow.collect{ result ->
@@ -207,7 +211,7 @@ private fun DetailsScreenContent(
         TopAppBar(
             title = { Text(uiState.starter?.name ?: "Details") },
             navigationIcon = {
-                IconButton(onClick = onNavigateBack) {
+                IconButton(onClick = onNavigateToOverview) {
                     Icon(painter = painterResource(R.drawable.ic_arrow_back), contentDescription = "back")
                 }
             },
@@ -277,6 +281,7 @@ private fun DetailsScreenContent(
                 }
 
                 if(uiState.showFeedDialog){
+                    var customRatio by remember { mutableStateOf("") }
                     AlertDialog(
                         onDismissRequest = { onSetShowFeedDialog(false) },
                         title = { Text("Feed ${starter.name}") },
@@ -291,11 +296,20 @@ private fun DetailsScreenContent(
                                 ) {
                                     options2.forEach {label ->
                                         FilterChip(
-                                            selected = uiState.feedRatio == label,
+                                            selected = if (label == "Custom") uiState.isCustomRatio
+                                            else uiState.feedRatio == label && !uiState.isCustomRatio,
                                             onClick = {onSetFeedingRatio(label)},
                                             label ={Text(label) }
                                         )
                                     }
+                                }
+                                if(uiState.isCustomRatio){
+                                    OutlinedTextField(
+                                        value = if (presetRatios.contains(uiState.feedRatio)) "" else uiState.feedRatio,
+                                        onValueChange = { onSetFeedingRatio(it) },
+                                        label = {Text("Enter ratio (e.g 1:3:3)")},
+                                        singleLine = true,
+                                    )
                                 }
                             }
                         },
@@ -336,7 +350,7 @@ private fun DetailsScreenContent(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                text = starter.formatLastFed(starter.lastTimeFed),
+                                text = starter.formatLastFed(System.currentTimeMillis()),
                                 style = MaterialTheme.typography.headlineSmall,
                                 modifier = Modifier.fillMaxWidth(),
                                 textAlign = TextAlign.Center

@@ -74,6 +74,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import com.lievito.app.feature_starters.presentation.viewmodels.CreateStarterIntent
 
 
 @Composable
@@ -81,6 +82,7 @@ fun CreateStarterScreen(
     viewModel: CreateStarterViewModel = hiltViewModel(),
     starterId: String? = null,
     onNavigateBack: () -> Unit,
+    onNavigateToDetails: (String) -> Unit,
 ){
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val imagePickerConfig = rememberImagePickerConfig()
@@ -89,6 +91,14 @@ fun CreateStarterScreen(
     LaunchedEffect(starterId) {
         if(starterId != null){
             viewModel.loadStarter(starterId)
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.intent.collect { intent ->
+            when (intent) {
+                is CreateStarterIntent.NavigateToDetails -> onNavigateToDetails(intent.starterId)
+            }
         }
     }
 
@@ -123,7 +133,7 @@ private fun CreateStarterScreenContent(
     onNavigateBack: () -> Unit = {},
     onSetReminderDay: (String) -> Unit = {},
 ){
-
+    val presetRatios = listOf("1:1:1", "1:2:2", "1:5:5")
     var showTimePicker by remember { mutableStateOf(false) }
     var showDialog by remember { mutableStateOf(false) }
     var isLoading by remember {mutableStateOf(false)}
@@ -355,9 +365,20 @@ private fun CreateStarterScreenContent(
         ) {
             options2.forEach {label ->
                 FilterChip(
-                    selected = uiState.defaultRatio == label,
+                    selected = if (label == "Custom") uiState.isCustomRatio
+                                else uiState.defaultRatio == label && !uiState.isCustomRatio,
                     onClick = {onSetDefaultRatio(label)},
                     label ={Text(label) }
+                )
+            }
+            if (uiState.isCustomRatio) {
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = if (presetRatios.contains(uiState.defaultRatio)) "" else uiState.defaultRatio,
+                    onValueChange = { onSetDefaultRatio(it) },
+                    label = { Text("Custom ratio (e.g. 1:3:3)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }
@@ -502,7 +523,6 @@ private fun CreateStarterScreenContent(
         Button(
          onClick = {
              onCreateStarter(name, uiState.imageUrl, note)
-             onNavigateBack()
          }
         ){
             Text("Save")
