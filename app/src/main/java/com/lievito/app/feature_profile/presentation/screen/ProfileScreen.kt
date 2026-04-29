@@ -100,19 +100,38 @@ fun ProfileScreenContent(
     onAuthorClick: (String) -> Unit = {},
     onLogoutClick: () -> Unit = {}
 ) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Profile", fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(onClick = { onEvent(ProfileEvent.OnBackClick) }, colors = IconButtonDefaults.filledTonalIconButtonColors()) {
+    Scaffold { _ ->
+        Column(
+            modifier = Modifier.fillMaxSize()
+        ) {
+            if (uiState.isLoading) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+            } else if (uiState.error != null) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(text = uiState.error, color = MaterialTheme.colorScheme.error)
+                }
+            } else if (uiState.profile != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = { onEvent(ProfileEvent.OnBackClick) }) {
                         Icon(
                             painter = painterResource(R.drawable.ic_arrow_back),
                             contentDescription = "Back"
                         )
                     }
-                },
-                actions = {
+                    Text(
+                        text = "Profile",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
+                    )
                     IconButton(onClick = { onEvent(ProfileEvent.OnSearchClick) }) {
                         Icon(
                             painter = painterResource(R.drawable.ic_search),
@@ -126,26 +145,9 @@ fun ProfileScreenContent(
                         )
                     }
                 }
-            )
-        }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
-            if (uiState.isLoading) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-            } else if (uiState.error != null) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(text = uiState.error, color = MaterialTheme.colorScheme.error)
-                }
-            } else if (uiState.profile != null) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 16.dp)
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp, top = 0.dp)
                 ) {
                     item {
                         DetailedProfileCard(
@@ -157,7 +159,7 @@ fun ProfileScreenContent(
                             onUnfollowClick = { onEvent(ProfileEvent.OnUnfollowClick) },
                             onSettingsClick = { onEvent(ProfileEvent.OnSettingsClick) },
                             onLogoutClick = onLogoutClick,
-                            modifier = Modifier.padding(16.dp)
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
 
