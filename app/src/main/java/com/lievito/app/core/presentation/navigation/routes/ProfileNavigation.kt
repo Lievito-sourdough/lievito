@@ -19,8 +19,8 @@ fun NavGraphBuilder.profileNavigation(navController: NavController) {
             onEditProfileClick = { navController.navigate(Screen.Profile.EDIT) },
             onSettingsClick = { navController.navigate(Screen.Profile.SETTINGS) },
             onSearchClick = { navController.navigate(Screen.Profile.SEARCH) },
-            onRecipeClick = {  },
-            onPostClick = {  },
+            onRecipeClick = { recipeId -> navController.navigate(Screen.Recipe.detailRoute(recipeId)) },
+            onPostClick = { postId -> navController.navigate(Screen.Post.feedRoute(postId)) },
             onProfileClick = {  },
         )
     }
@@ -31,8 +31,8 @@ fun NavGraphBuilder.profileNavigation(navController: NavController) {
             onEditProfileClick = { navController.navigate(Screen.Profile.EDIT) },
             onSettingsClick = { navController.navigate(Screen.Profile.SETTINGS) },
             onSearchClick = { navController.navigate(Screen.Profile.SEARCH) },
-            onRecipeClick = {  },
-            onPostClick = {  },
+            onRecipeClick = { recipeId -> navController.navigate(Screen.Recipe.detailRoute(recipeId)) },
+            onPostClick = { postId -> navController.navigate(Screen.Post.feedRoute(postId)) },
             onProfileClick = {  },
         )
     }

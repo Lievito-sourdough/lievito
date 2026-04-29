@@ -29,8 +29,10 @@ object Screen {
 
     object Post {
         const val FEED = "post_feed"
+        const val FEED_WITH_POST = "post_feed?postId={postId}"
         const val NEW_EDIT = "edit_post?postId={postId}"
 
+        fun feedRoute(postId: String? = null) = if (postId != null) "post_feed?postId=$postId" else "post_feed"
         fun editRoute(postId: String) = "edit_post?postId=$postId"
         fun newRoute() = "edit_post"
     }

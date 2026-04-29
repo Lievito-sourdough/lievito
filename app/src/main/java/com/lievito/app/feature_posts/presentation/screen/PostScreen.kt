@@ -31,7 +31,8 @@ fun PostScreen(
     onEditPostClick: (postId: String) -> Unit,
     refreshTrigger: Boolean = false,
     onRefreshHandled: () -> Unit = {},
-    onAuthorClick: (userId: String) -> Unit
+    onAuthorClick: (userId: String) -> Unit,
+    initialPostId: String? = null
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val pullToRefreshState = rememberPullToRefreshState()
@@ -40,6 +41,15 @@ fun PostScreen(
         if (refreshTrigger) {
             viewModel.fetchPosts()
             onRefreshHandled()
+        }
+    }
+
+    LaunchedEffect(initialPostId, uiState.posts) {
+        if (initialPostId != null && uiState.posts.isNotEmpty()) {
+            val post = uiState.posts.find { it.id == initialPostId }
+            if (post != null && uiState.selectedPost?.id != initialPostId) {
+                viewModel.selectPost(post)
+            }
         }
     }
 
