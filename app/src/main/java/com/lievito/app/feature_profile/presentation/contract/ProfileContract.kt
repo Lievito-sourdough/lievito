@@ -1,8 +1,10 @@
 package com.lievito.app.feature_profile.presentation.contract
 
+import com.lievito.app.feature_posts.domain.model.Comment
 import com.lievito.app.feature_posts.domain.model.Post
 import com.lievito.app.feature_profile.domain.model.Profile
 import com.lievito.app.feature_recipe.domain.model.Recipe
+import com.lievito.app.feature_posts.presentation.viewmodel.CommentWithReplies
 
 /**
  * UI State for ProfileScreen.
@@ -15,7 +17,13 @@ data class ProfileUiState(
     val error: String? = null,
     val isMyProfile: Boolean = false,
     val isFollowing: Boolean = false,
-    val activeTab: ProfileTab = ProfileTab.POSTS
+    val activeTab: ProfileTab = ProfileTab.POSTS,
+    val selectedPost: Post? = null,
+    val comments: List<CommentWithReplies> = emptyList(),
+    val isCommentsLoading: Boolean = false,
+    val replyingTo: Comment? = null,
+    val editingComment: Comment? = null,
+    val currentUserId: String? = null
 )
 
 enum class ProfileTab {
@@ -35,8 +43,18 @@ sealed class ProfileEvent {
     data object OnSearchClick : ProfileEvent()
     data object OnBackClick : ProfileEvent()
     data object OnRefresh : ProfileEvent()
-
     data object OnLogoutClick : ProfileEvent()
+
+    data class OnLikePost(val postId: String) : ProfileEvent()
+    data class OnCommentClick(val postId: String) : ProfileEvent()
+    data class OnDismissComments(val unit: Unit = Unit) : ProfileEvent()
+    data class OnLikeComment(val commentId: String) : ProfileEvent()
+    data class OnToggleReplies(val commentId: String) : ProfileEvent()
+    data class OnReplyClick(val comment: Comment?) : ProfileEvent()
+    data class OnEditComment(val comment: Comment?) : ProfileEvent()
+    data class OnDeleteComment(val commentId: String) : ProfileEvent()
+    data class OnSendComment(val content: String) : ProfileEvent()
+    data class OnRecipeClick(val recipeId: String) : ProfileEvent()
 }
 
 /**

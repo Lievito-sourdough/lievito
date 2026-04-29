@@ -14,7 +14,18 @@ import com.lievito.app.feature_posts.presentation.screen.NewPostScreen
 import com.lievito.app.feature_posts.presentation.screen.PostScreen
 
 fun NavGraphBuilder.postsNavigation(navController: NavController) {
-    composable(Screen.Post.FEED) {
+    composable(
+        route = Screen.Post.FEED_WITH_POST,
+        arguments = listOf(
+            navArgument("postId") {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            }
+        )
+    ) { backStackEntry ->
+        val postId = backStackEntry.arguments?.getString("postId")
+
         var refreshTrigger by remember { mutableStateOf(false) }
 
         // Listen for result from NewPostScreen
@@ -37,7 +48,8 @@ fun NavGraphBuilder.postsNavigation(navController: NavController) {
             onRefreshHandled = { refreshTrigger = false },
             onAuthorClick = { userId ->
                 navController.navigate(Screen.Profile.detailRoute(userId))
-            }
+            },
+            initialPostId = postId
         )
     }
 

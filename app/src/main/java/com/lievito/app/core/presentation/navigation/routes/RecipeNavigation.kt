@@ -71,9 +71,7 @@ fun NavGraphBuilder.recipeNavigation(navController: NavHostController) {
         RecipeDetailScreen(
             viewModel = hiltViewModel(),
             onBackClick = {
-                navController.navigate(Screen.Recipe.LIST) {
-                    popUpTo(Screen.Recipe.LIST) { inclusive = true }
-                }
+                navController.popBackStack()
             },
             onEditClick = { navController.navigate(Screen.Recipe.editRoute(it)) },
             onBakeClick = { recipeId ->

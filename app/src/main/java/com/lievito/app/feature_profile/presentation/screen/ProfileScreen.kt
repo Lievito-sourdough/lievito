@@ -9,6 +9,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -16,6 +17,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lievito.app.R
+import com.lievito.app.feature_posts.presentation.component.CommentSheet
 import com.lievito.app.feature_posts.presentation.component.SocialPost
 import com.lievito.app.feature_profile.presentation.component.DetailedProfileCard
 import com.lievito.app.feature_profile.presentation.contract.ProfileEvent
@@ -28,9 +30,6 @@ import com.lievito.app.feature_recipe.presentation.components.rememberRecipeCard
 import com.lievito.app.feature_profile.domain.model.Profile
 import androidx.compose.ui.tooling.preview.Preview
 import com.lievito.app.feature_onboarding.presentation.viewmodels.LogoutViewModel
-import com.lievito.app.feature_posts.domain.usecase.LikePostUseCase
-import com.lievito.app.feature_posts.presentation.viewmodel.PostViewModel
-import dagger.hilt.android.lifecycle.HiltViewModel
 
 @Preview(showBackground = true)
 @Composable
@@ -100,38 +99,20 @@ fun ProfileScreenContent(
     onAuthorClick: (String) -> Unit = {},
     onLogoutClick: () -> Unit = {}
 ) {
-    Scaffold { _ ->
-        Column(
-            modifier = Modifier.fillMaxSize()
-        ) {
-            if (uiState.isLoading) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-            } else if (uiState.error != null) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(text = uiState.error, color = MaterialTheme.colorScheme.error)
-                }
-            } else if (uiState.profile != null) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                windowInsets = WindowInsets(0.dp),
+                title = { Text("Profile") },
+                navigationIcon = {
                     IconButton(onClick = { onEvent(ProfileEvent.OnBackClick) }) {
                         Icon(
                             painter = painterResource(R.drawable.ic_arrow_back),
                             contentDescription = "Back"
                         )
                     }
-                    Text(
-                        text = "Profile",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f)
-                    )
+                },
+                actions = {
                     IconButton(onClick = { onEvent(ProfileEvent.OnSearchClick) }) {
                         Icon(
                             painter = painterResource(R.drawable.ic_search),
@@ -145,6 +126,29 @@ fun ProfileScreenContent(
                         )
                     }
                 }
+            )
+        }
+    ) { padding ->
+        val layoutDirection = LocalLayoutDirection.current
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(
+                    start = padding.calculateStartPadding(layoutDirection),
+                    top = padding.calculateTopPadding(),
+                    end = padding.calculateEndPadding(layoutDirection),
+                    bottom = 0.dp
+                )
+        ) {
+            if (uiState.isLoading) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+            } else if (uiState.error != null) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(text = uiState.error, color = MaterialTheme.colorScheme.error)
+                }
+            } else if (uiState.profile != null) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp, top = 0.dp)
@@ -185,8 +189,8 @@ fun ProfileScreenContent(
                                     items(uiState.posts) { post ->
                                         SocialPost(
                                             post = post,
-                                            onLikeClick = { /* TODO */ },
-                                            onCommentClick = { /* TODO */ },
+                                            onLikeClick = { onEvent(ProfileEvent.OnLikePost(post.id)) },
+                                            onCommentClick = { onEvent(ProfileEvent.OnCommentClick(post.id)) },
                                             onAuthorClick = onAuthorClick,
                                             modifier = Modifier.padding(vertical = 8.dp)
                                         )
@@ -203,19 +207,36 @@ fun ProfileScreenContent(
                                         val cardState = rememberRecipeCardState(
                                             recipe = recipe,
                                             isCurrentUserAuthor = uiState.isMyProfile,
-                                            onClick = { onEvent(ProfileEvent.LoadProfile(recipe.id)) /* This looks wrong, should be NavigateToRecipeDetail */ },
+                                            onClick = { onEvent(ProfileEvent.OnRecipeClick(recipe.id)) },
                                             onFavoriteClick = { /* TODO */ },
                                             onBakeClick = { /* TODO */ }
                                         )
                                         RecipeCard(
                                             state = cardState,
-                                            modifier = Modifier.padding(16.dp)
+                                            modifier = Modifier.fillMaxWidth()
                                         )
                                     }
                                 }
                             }
                         }
                     }
+                }
+
+                if (uiState.selectedPost != null) {
+                    CommentSheet(
+                        comments = uiState.comments,
+                        currentUserId = uiState.currentUserId,
+                        onDismissRequest = { onEvent(ProfileEvent.OnDismissComments()) },
+                        onLikeComment = { onEvent(ProfileEvent.OnLikeComment(it)) },
+                        onToggleReplies = { onEvent(ProfileEvent.OnToggleReplies(it)) },
+                        onReplyClick = { onEvent(ProfileEvent.OnReplyClick(it)) },
+                        onEditComment = { onEvent(ProfileEvent.OnEditComment(it)) },
+                        onDeleteComment = { onEvent(ProfileEvent.OnDeleteComment(it)) },
+                        onSendComment = { onEvent(ProfileEvent.OnSendComment(it)) },
+                        replyingTo = uiState.replyingTo,
+                        editingComment = uiState.editingComment,
+                        isLoading = uiState.isCommentsLoading
+                    )
                 }
             }
         }
