@@ -13,13 +13,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import java.io.ByteArrayOutputStream
-import javax.inject.Inject
 import androidx.core.graphics.scale
 
 /**
  * Use Case for uploading profile picture
  */
-class UploadProfilePictureUseCase @Inject constructor(
+class UploadProfilePictureUseCase(
     private val supabaseClient: SupabaseClient,
     private val context: Context
 ) {

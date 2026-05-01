@@ -7,7 +7,11 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.lievito.app.core.presentation.navigation.Screen
+import com.lievito.app.feature_profile.presentation.screen.EditProfileScreen
+import com.lievito.app.feature_profile.presentation.screen.PrivacySettingsScreen
 import com.lievito.app.feature_profile.presentation.screen.ProfileScreen
+import com.lievito.app.feature_profile.presentation.screen.SearchProfilesScreen
+import com.lievito.app.feature_profile.presentation.screen.SettingsScreen
 
 fun NavGraphBuilder.profileNavigation(navController: NavController) {
     composable(
@@ -38,17 +42,41 @@ fun NavGraphBuilder.profileNavigation(navController: NavController) {
     }
 
     composable(route = Screen.Profile.EDIT) {
-        // Placeholder for Edit Profile
-        Text("Edit Profile Screen")
+        EditProfileScreen(
+            onBackClick = { navController.popBackStack() }
+        )
     }
 
     composable(route = Screen.Profile.SETTINGS) {
-        // Placeholder for Settings
-        Text("Settings Screen")
+        SettingsScreen(
+            onBackClick = { navController.popBackStack() },
+            onEditProfileClick = { navController.navigate(Screen.Profile.EDIT) },
+            onPrivacySettingsClick = { navController.navigate(Screen.Profile.PRIVACY_SETTINGS) },
+            onLogout = {
+                navController.navigate(Screen.Auth.WELCOME) {
+                    popUpTo(0) { inclusive = true }
+                }
+            }
+        )
+    }
+
+    composable(route = Screen.Profile.PRIVACY_SETTINGS) {
+        PrivacySettingsScreen(
+            onBackClick = { navController.popBackStack() },
+            onLogout = {
+                navController.navigate(Screen.Auth.WELCOME) {
+                    popUpTo(0) { inclusive = true }
+                }
+            }
+        )
     }
 
     composable(route = Screen.Profile.SEARCH) {
-        // Placeholder for Search
-        Text("Search Profiles Screen")
+        SearchProfilesScreen(
+            onBackClick = { navController.popBackStack() },
+            onNavigateToProfile = { userId ->
+                navController.navigate(Screen.Profile.detailRoute(userId))
+            }
+        )
     }
 }

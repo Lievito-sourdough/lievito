@@ -1,10 +1,13 @@
 package com.lievito.app.feature_profile.di
 
+import com.lievito.app.feature_followers.domain.usecase.GetFollowedIdsUseCase
 import com.lievito.app.feature_profile.data.network.source.ProfileRemoteDataSource
 import com.lievito.app.feature_profile.data.repository.ProfileRepositoryImpl
 import com.lievito.app.feature_profile.domain.repository.ProfileRepository
+import com.lievito.app.feature_profile.domain.usecase.DeleteAccountUseCase
 import com.lievito.app.feature_profile.domain.usecase.GetProfileUseCase
 import com.lievito.app.feature_profile.domain.usecase.SearchProfilesUseCase
+import com.lievito.app.feature_profile.domain.usecase.UpdateProfileUseCase
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -43,8 +46,26 @@ object ProfileModule {
     @Provides
     @Singleton
     fun provideSearchProfilesUseCase(
-        repository: ProfileRepository
+        repository: ProfileRepository,
+        getFollowedIdsUseCase: GetFollowedIdsUseCase
     ): SearchProfilesUseCase {
-        return SearchProfilesUseCase(repository)
+        return SearchProfilesUseCase(repository, getFollowedIdsUseCase)
+    }
+
+    @Provides
+    @Singleton
+    fun provideDeleteAccountUseCase(
+        repository: ProfileRepository,
+        supabaseClient: SupabaseClient
+    ): DeleteAccountUseCase {
+        return DeleteAccountUseCase(repository, supabaseClient)
+    }
+
+    @Provides
+    @Singleton
+    fun provideUpdateProfileUseCase(
+        repository: ProfileRepository
+    ): UpdateProfileUseCase {
+        return UpdateProfileUseCase(repository)
     }
 }

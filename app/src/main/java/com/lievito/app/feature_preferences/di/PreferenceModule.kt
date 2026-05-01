@@ -6,6 +6,8 @@ import com.lievito.app.feature_preferences.data.local.dao.PreferenceDao
 import com.lievito.app.feature_preferences.data.local.db.PreferenceDatabase
 import com.lievito.app.feature_preferences.data.repository.PreferenceRepositoryImpl
 import com.lievito.app.feature_preferences.domain.repository.PreferenceRepository
+import com.lievito.app.feature_preferences.domain.usecase.ReadPreferenceUseCase
+import com.lievito.app.feature_preferences.domain.usecase.UpsertPreferenceUseCase
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -39,5 +41,21 @@ object PreferenceModule {
         dao: PreferenceDao
     ): PreferenceRepository {
         return PreferenceRepositoryImpl(dao)
+    }
+
+    @Provides
+    @Singleton
+    fun provideReadPreferenceUseCase(
+        repository: PreferenceRepository
+    ): ReadPreferenceUseCase {
+        return ReadPreferenceUseCase(repository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideUpsertPreferenceUseCase(
+        repository: PreferenceRepository
+    ): UpsertPreferenceUseCase {
+        return UpsertPreferenceUseCase(repository)
     }
 }

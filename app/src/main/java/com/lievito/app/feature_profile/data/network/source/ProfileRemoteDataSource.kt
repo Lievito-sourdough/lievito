@@ -3,11 +3,13 @@ package com.lievito.app.feature_profile.data.network.source
 import android.util.Log
 import com.lievito.app.feature_profile.data.network.dto.DetailedProfileDto
 import com.lievito.app.feature_profile.data.network.dto.ProfileDetailsDto
-import com.lievito.app.feature_profile.data.network.dto.UpdateProfileDto
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 class ProfileRemoteDataSource(
     private val supabase: SupabaseClient
@@ -52,16 +54,43 @@ class ProfileRemoteDataSource(
         }
     }
 
-    suspend fun updateProfile(update: UpdateProfileDto) {
+    suspend fun updateProfileDetails(userId: String, bio: String?, isPrivate: Boolean?) {
         try {
-            supabase.from("profile_details").upsert(update)
+            val updateData = buildJsonObject {
+                if (bio != null) put("bio", bio)
+                if (isPrivate != null) put("private_profile", isPrivate)
+            }
+            
+            supabase.from("profile_details").update(updateData) {
+                filter {
+                    eq("user_id", userId)
+                }
+            }
         } catch (e: Exception) {
-            Log.e("ProfileRemoteDataSource", "Error updating profile", e)
+            Log.e("ProfileRemoteDataSource", "Error updating profile details", e)
             throw e
         }
     }
 
-    suspend fun searchProfiles(query: String): List<DetailedProfileDto> {
+    suspend fun updateProfileMain(userId: String, displayName: String?, profilePicture: String?) {
+        try {
+            val updateData = buildJsonObject {
+                if (displayName != null) put("display_name", displayName)
+                put("profile_picture", profilePicture)
+            }
+            
+            supabase.from("profiles").update(updateData) {
+                filter {
+                    eq("user_id", userId)
+                }
+            }
+        } catch (e: Exception) {
+            Log.e("ProfileRemoteDataSource", "Error updating profile main", e)
+            throw e
+        }
+    }
+
+    suspend fun searchProfiles(query: String, limit: Long = 20, offset: Long = 0): List<DetailedProfileDto> {
         return try {
             supabase.from("profiles")
                 .select(columns = Columns.raw("*, profile_details(*)")) {
@@ -71,10 +100,20 @@ class ProfileRemoteDataSource(
                             ilike("display_name", "%$query%")
                         }
                     }
+                    range(offset, offset + limit - 1)
                 }.decodeList<DetailedProfileDto>()
         } catch (e: Exception) {
             Log.e("ProfileRemoteDataSource", "Error searching profiles for $query", e)
             return emptyList()
+        }
+    }
+
+    suspend fun deleteAccount() {
+        try {
+            supabase.postgrest.rpc("delete_own_user")
+        } catch (e: Exception) {
+            Log.e("ProfileRemoteDataSource", "Error calling delete_own_user RPC", e)
+            throw e
         }
     }
 }

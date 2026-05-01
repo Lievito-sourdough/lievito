@@ -5,12 +5,11 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
-import javax.inject.Inject
 
 /**
  * Forgetting passwrod usecase
  */
-class ForgotPasswordUseCase @Inject constructor(
+class ForgotPasswordUseCase(
     private val supabaseClient: SupabaseClient
 ) {
     companion object {

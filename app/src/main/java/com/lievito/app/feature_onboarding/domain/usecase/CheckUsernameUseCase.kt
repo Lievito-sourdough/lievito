@@ -6,12 +6,11 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
-import javax.inject.Inject
 
 /**
  * Check if a username is available
  */
-class CheckUsernameUseCase @Inject constructor(
+class CheckUsernameUseCase(
     private val supabaseClient: SupabaseClient
 ) {
     companion object {
