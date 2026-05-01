@@ -1,9 +1,13 @@
 package com.lievito.app.core.presentation.navigation
 
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.padding
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import com.lievito.app.BuildConfig
@@ -33,10 +37,37 @@ fun LievitoNavHost(
         pendingDeepLink = pendingDeepLink
     )
 
+    val motionScheme = MaterialTheme.motionScheme
+
     NavHost(
         navController = navController,
         startDestination = authSessionManager.initialDestination,
-        modifier = modifier
+        modifier = modifier,
+        enterTransition = {
+            scaleIn(
+                initialScale = 0.9f,
+                animationSpec = motionScheme.slowSpatialSpec()
+            ) + fadeIn(animationSpec = motionScheme.slowEffectsSpec())
+        },
+        exitTransition = {
+            scaleOut(
+                targetScale = 1.1f,
+                animationSpec = motionScheme.slowSpatialSpec()
+            ) + fadeOut(animationSpec = motionScheme.slowEffectsSpec())
+        },
+        popEnterTransition = {
+            scaleIn(
+                initialScale = 1.1f,
+                animationSpec = motionScheme.slowSpatialSpec()
+            ) + fadeIn(animationSpec = motionScheme.slowEffectsSpec())
+        },
+        popExitTransition = {
+            scaleOut(
+                targetScale = 0.9f,
+                transformOrigin = TransformOrigin.Center,
+                animationSpec = motionScheme.slowSpatialSpec()
+            ) + fadeOut(animationSpec = motionScheme.slowEffectsSpec())
+        }
     ) {
         authNavigation(navController)
         recipeNavigation(navController)
