@@ -18,7 +18,7 @@ fun NavGraphBuilder.debugNavigation(navController: NavHostController) {
         DebugMenuScreen(
             onNavigateToImagePickerTest = { navController.navigate(Screen.Debug.IMAGEPICKERTEST) },
             onNavigateToDebugPreference = { navController.navigate(Screen.Debug.PREFERENCES) },
-            onNavigateToHome = { navController.navigate(Screen.Home.MAIN) },
+            onNavigateToHome = { navController.navigate(Screen.Post.FEED) },
             onNavigateToDebugBaking = { navController.navigate(Screen.Debug.BAKING) },
             onNavigateToBakingList = { navController.navigate(Screen.Baking.listRoute()) },
             onNavigateToCreateStarter = {navController.navigate(Screen.Starter.CREATE)},
