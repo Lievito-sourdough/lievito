@@ -2,11 +2,14 @@ package com.lievito.app.feature_recipe.presentation.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,16 +17,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -33,10 +34,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.lievito.app.R.drawable.ic_add
-import com.lievito.app.R.drawable.ic_arrow_back
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lievito.app.R.drawable.ic_add
+import com.lievito.app.R.drawable.ic_arrow_back
 import com.lievito.app.feature_recipe.domain.model.Recipe
 import com.lievito.app.feature_recipe.domain.model.RecipeFilters
 import com.lievito.app.feature_recipe.domain.model.RecipeType
@@ -52,6 +53,7 @@ import com.lievito.app.feature_recipe.presentation.components.rememberRecipeType
 import com.lievito.app.feature_recipe.presentation.contract.RecipeListEvent
 import com.lievito.app.feature_recipe.presentation.contract.RecipeListIntent
 import com.lievito.app.feature_recipe.presentation.contract.RecipeListUiState
+import com.lievito.app.feature_recipe.presentation.contract.RecipeSortOrder
 import com.lievito.app.feature_recipe.presentation.viewmodel.RecipeListViewModel
 import java.time.Instant
 
@@ -206,62 +208,79 @@ fun RecipeListScreenContent(
 
     Scaffold(
         modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = { Text("Recipes") },
-                navigationIcon = {
-                    if (onBackClick != null) {
-                        IconButton(
-                            onClick = onBackClick,
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.onPrimary
-                            )
-                        ) {
-                            Icon(
-                                painter = painterResource(ic_arrow_back),
-                                contentDescription = "Navigate back"
-                            )
-                        }
-                    }
-                }
-            )
-        },
         floatingActionButton = {
-            FloatingActionButton(onClick = onCreateClick) {
+            FloatingActionButton(
+                onClick = onCreateClick,
+                modifier = Modifier.offset(y = 24.dp)
+            ) {
                 Icon(
                     painter = painterResource(ic_add),
                     contentDescription = "Create recipe"
                 )
             }
         }
-    ) { paddingValues ->
+    ) { _ ->
         PullToRefreshBox(
             isRefreshing = uiState.isRefreshing,
             onRefresh = { onEvent(RecipeListEvent.OnRefresh) },
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
         ) {
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 item {
-                    RecipeSearchBar(
-                        query = searchQuery,
-                        onQueryChange = { onEvent(RecipeListEvent.OnSearchQueryChange(it)) },
-                        onSearch = { onEvent(RecipeListEvent.OnSearchQueryChange(searchQuery)) }
-                    )
-                }
+                    Column {
+                        Text(
+                            text = "Recipes",
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold
+                        )
 
-                item {
-                    RecipeTypeFilter(state = typeFilterState)
-                }
+                        Spacer(modifier = Modifier.height(8.dp))
 
-                item {
-                    RecipeTagsFilter(state = tagsFilterState)
+                        RecipeSearchBar(
+                            query = searchQuery,
+                            onQueryChange = { onEvent(RecipeListEvent.OnSearchQueryChange(it)) },
+                            onSearch = { onEvent(RecipeListEvent.OnSearchQueryChange(searchQuery)) }
+                        )
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            FilterChip(
+                                selected = uiState.sortOrder == RecipeSortOrder.NEWEST,
+                                onClick = {
+                                    onEvent(
+                                        RecipeListEvent.OnSortOrderChange(
+                                            RecipeSortOrder.NEWEST
+                                        )
+                                    )
+                                },
+                                label = { Text("Newest") }
+                            )
+                            FilterChip(
+                                selected = uiState.sortOrder == RecipeSortOrder.POPULAR,
+                                onClick = {
+                                    onEvent(
+                                        RecipeListEvent.OnSortOrderChange(
+                                            RecipeSortOrder.POPULAR
+                                        )
+                                    )
+                                },
+                                label = { Text("Popular") }
+                            )
+                        }
+
+                        RecipeTypeFilter(state = typeFilterState)
+                        RecipeTagsFilter(state = tagsFilterState)
+                    }
                 }
 
                 item {

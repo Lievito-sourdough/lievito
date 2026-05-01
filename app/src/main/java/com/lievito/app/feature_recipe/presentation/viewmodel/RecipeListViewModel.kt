@@ -11,6 +11,7 @@ import com.lievito.app.feature_recipe.domain.usecase.GetTagsUseCase
 import com.lievito.app.feature_recipe.presentation.contract.RecipeListEvent
 import com.lievito.app.feature_recipe.presentation.contract.RecipeListIntent
 import com.lievito.app.feature_recipe.presentation.contract.RecipeListUiState
+import com.lievito.app.feature_recipe.presentation.contract.RecipeSortOrder
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -115,6 +116,13 @@ class RecipeListViewModel @Inject constructor(
             is RecipeListEvent.OnRecipeTypeToggle -> {
                 updateFilters(_uiState.value.filters.copy(recipeType = event.recipeType))
             }
+
+            is RecipeListEvent.OnSortOrderChange -> {
+                val sortedRecipes = sortRecipes(_uiState.value.recipes, event.sortOrder)
+                _uiState.update {
+                    it.copy(sortOrder = event.sortOrder, recipes = sortedRecipes)
+                }
+            }
         }
     }
 
@@ -140,9 +148,10 @@ class RecipeListViewModel @Inject constructor(
 
                     is Resource.Success -> {
                         nextCursor = result.data.nextCursor
+                        val sortedRecipes = sortRecipes(result.data.recipes, _uiState.value.sortOrder)
                         _uiState.update {
                             it.copy(
-                                recipes = result.data.recipes,
+                                recipes = sortedRecipes,
                                 isLoading = false,
                                 isRefreshing = false,
                                 hasMore = result.data.hasMore,
@@ -210,5 +219,12 @@ class RecipeListViewModel @Inject constructor(
         nextCursor = null
         _uiState.update { it.copy(filters = filters) }
         loadRecipes()
+    }
+
+    private fun sortRecipes(recipes: List<com.lievito.app.feature_recipe.domain.model.Recipe>, sortOrder: RecipeSortOrder): List<com.lievito.app.feature_recipe.domain.model.Recipe> {
+        return when (sortOrder) {
+            RecipeSortOrder.NEWEST -> recipes.sortedByDescending { it.createdAt }
+            RecipeSortOrder.POPULAR -> recipes.sortedByDescending { it.rating ?: 0f }
+        }
     }
 }

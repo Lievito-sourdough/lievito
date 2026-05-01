@@ -30,8 +30,10 @@ object Screen {
 
     object Post {
         const val FEED = "post_feed"
+        const val FEED_WITH_POST = "post_feed?postId={postId}"
         const val NEW_EDIT = "edit_post?postId={postId}"
 
+        fun feedRoute(postId: String? = null) = if (postId != null) "post_feed?postId=$postId" else "post_feed"
         fun editRoute(postId: String) = "edit_post?postId=$postId"
         fun newRoute() = "edit_post"
     }
@@ -52,6 +54,7 @@ object Screen {
         const val IMAGEPICKERTEST = "image_picker_test"
         const val PREFERENCES = "debug_preference"
         const val BAKING = "debug_baking"
+        const val FOLLOWERS = "debug_followers"
     }
 
     object Baking {
@@ -63,5 +66,15 @@ object Screen {
         fun sessionRoute(bakingId: String) = "baking_session/$bakingId"
         fun sessionNewRoute(recipeId: String) = "baking_session/new:$recipeId"
         fun overviewRoute(bakingId: String) = "baking_overview/$bakingId"
+    }
+
+    object Profile {
+        const val DETAIL = "profile/{userId}"
+        const val ME = "profile/me"
+        const val SEARCH = "profile_search"
+        const val EDIT = "profile_edit"
+        const val SETTINGS = "profile_settings"
+
+        fun detailRoute(userId: String) = "profile/$userId"
     }
 }

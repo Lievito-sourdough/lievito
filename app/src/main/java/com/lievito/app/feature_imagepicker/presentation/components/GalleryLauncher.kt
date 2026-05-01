@@ -68,7 +68,7 @@ data class GalleryPickerState(
  * @return GalleryPickerState with flow for results and launch callback
  */
 @Composable
-fun rememberGalleryLauncher(): GalleryPickerState {
+fun rememberGalleryLauncher(replay: Int = 0): GalleryPickerState {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var useCase by remember { mutableStateOf<GalleryPickerUseCase?>(null) }
@@ -105,9 +105,10 @@ fun rememberGalleryLauncher(): GalleryPickerState {
         }
     }
 
-    useCase = remember(galleryLauncher) {
+    useCase = remember(galleryLauncher, replay) {
         GalleryPickerUseCase(
-            galleryLauncher = galleryLauncher
+            galleryLauncher = galleryLauncher,
+            replay = replay
         )
     }
 

@@ -21,3 +21,4 @@ abstract class RecipeModule {
         recipeRepositoryImpl: RecipeRepositoryImpl
     ): RecipeRepository
 }
+

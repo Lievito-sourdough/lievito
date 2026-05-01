@@ -29,9 +29,10 @@ fun PostScreen(
     viewModel: PostViewModel = hiltViewModel(),
     onNewPostClick: () -> Unit,
     onEditPostClick: (postId: String) -> Unit,
-    onRecipesClick: () -> Unit,
     refreshTrigger: Boolean = false,
-    onRefreshHandled: () -> Unit = {}
+    onRefreshHandled: () -> Unit = {},
+    onAuthorClick: (userId: String) -> Unit,
+    initialPostId: String? = null
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val pullToRefreshState = rememberPullToRefreshState()
@@ -43,22 +44,35 @@ fun PostScreen(
         }
     }
 
-    Scaffold(
-        floatingActionButton = {
-            FloatingActionButton(onClick = onNewPostClick) {
-                Text("+", style = MaterialTheme.typography.headlineSmall)
+    LaunchedEffect(initialPostId, uiState.posts) {
+        if (initialPostId != null && uiState.posts.isNotEmpty()) {
+            val post = uiState.posts.find { it.id == initialPostId }
+            if (post != null && uiState.selectedPost?.id != initialPostId) {
+                viewModel.selectPost(post)
             }
         }
-    ) { padding ->
+    }
+
+    Scaffold(
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = onNewPostClick,
+                modifier = Modifier.offset(y = 24.dp)
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_add),
+                    contentDescription = "Add post"
+                )
+            }
+        }
+    ) { _ ->
         PullToRefreshBox(
             isRefreshing = uiState.isLoading,
             onRefresh = {
                 viewModel.fetchPosts()
             },
             state = pullToRefreshState,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
+            modifier = Modifier.fillMaxSize()
         ) {
             PostScreenContent(
                 uiState = uiState,
@@ -72,7 +86,8 @@ fun PostScreen(
                 onDeleteComment = viewModel::deleteComment,
                 onSendComment = viewModel::submitCommentOrReply,
                 onSortOrderChange = viewModel::onSortOrderChange,
-                onEditPostClick = onEditPostClick
+                onEditPostClick = onEditPostClick,
+                onAuthorClick = onAuthorClick
             )
         }
     }
@@ -92,34 +107,30 @@ fun PostScreenContent(
     onSendComment: (String) -> Unit,
     onSortOrderChange: (PostSortOrder) -> Unit = {},
     onEditPostClick: (postId: String) -> Unit = {},
+    onAuthorClick: (userId: String) -> Unit = {},
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp, top = 0.dp)
         ) {
             item {
                 // Filter chips/labels as seen in Figma
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
+                        .padding(start = 16.dp, end = 16.dp, bottom = 8.dp, top = 0.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     FilterChip(
                         selected = uiState.sortOrder == PostSortOrder.NEWEST,
                         onClick = { onSortOrderChange(PostSortOrder.NEWEST) },
                         label = { Text("Newest") },
-                        leadingIcon = if (uiState.sortOrder == PostSortOrder.NEWEST) {
-                            { Text("✓") }
-                        } else null
                     )
                     FilterChip(
                         selected = uiState.sortOrder == PostSortOrder.POPULAR,
                         onClick = { onSortOrderChange(PostSortOrder.POPULAR) },
                         label = { Text("Popular") },
-                        leadingIcon = if (uiState.sortOrder == PostSortOrder.POPULAR) {
-                            { Text("✓") }
-                        } else null
                     )
                 }
             }
@@ -132,7 +143,8 @@ fun PostScreenContent(
                     onCommentClick = { onCommentClick(post) },
                     onEditClick = if (isOwnPost) {
                         { onEditPostClick(post.id) }
-                    } else null
+                    } else null,
+                    onAuthorClick = { onAuthorClick(post.author.userId) }
                 )
                 Spacer(modifier = Modifier.height(16.dp))
             }

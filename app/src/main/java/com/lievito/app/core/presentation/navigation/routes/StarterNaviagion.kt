@@ -2,6 +2,7 @@ package com.lievito.app.core.presentation.navigation.routes
 
 import com.lievito.app.feature_starters.presentation.screens.FeedingHistoryScreen
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType

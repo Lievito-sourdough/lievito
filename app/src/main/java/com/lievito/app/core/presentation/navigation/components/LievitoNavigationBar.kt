@@ -1,6 +1,7 @@
 package com.lievito.app.core.presentation.navigation.components
 
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
@@ -12,6 +13,7 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.lievito.app.R
+import com.lievito.app.core.presentation.navigation.Screen
 
 data class BottomTab(
     val route: String?,
@@ -21,15 +23,16 @@ data class BottomTab(
 
 val bottomNavRoutes = setOf(
     "post_feed",
-    "recipe_list",
     "starters_list",
+    "recipe_list",
+    "profile/me",
 )
 
 val bottomTabs = listOf(
     BottomTab("post_feed", "Feed", R.drawable.ic_comment),
     BottomTab("recipe_list", "Recipes", R.drawable.ic_menu_book),
     BottomTab("starters_list", "Starters", R.drawable.ic_star_outlined),
-    BottomTab(null, "Profile", R.drawable.ic_account_circle)
+    BottomTab(Screen.Profile.ME, "Profile", R.drawable.ic_account_circle),
 )
 
 @Composable
@@ -39,7 +42,10 @@ fun LievitoNavigationBar(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
 
-    NavigationBar {
+    NavigationBar(
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface
+    ) {
         bottomTabs.forEach { item ->
             val selected = currentDestination?.hierarchy?.any { dest ->
                 item.route?.let { route -> dest.route?.startsWith(route) } ?: false

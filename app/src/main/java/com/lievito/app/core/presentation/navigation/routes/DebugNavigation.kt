@@ -4,6 +4,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import com.lievito.app.core.debug.presentation.screens.DebugBakingScreen
+import com.lievito.app.core.debug.presentation.screens.DebugFollowersScreen
 import com.lievito.app.core.debug.presentation.screens.DebugMenuScreen
 import com.lievito.app.core.debug.presentation.screens.ImagePickerTestScreen
 import com.lievito.app.core.presentation.navigation.Screen
@@ -17,14 +18,18 @@ fun NavGraphBuilder.debugNavigation(navController: NavHostController) {
         DebugMenuScreen(
             onNavigateToImagePickerTest = { navController.navigate(Screen.Debug.IMAGEPICKERTEST) },
             onNavigateToDebugPreference = { navController.navigate(Screen.Debug.PREFERENCES) },
-            onNavigateToRecipeList = { navController.navigate(Screen.Recipe.LIST) },
             onNavigateToHome = { navController.navigate(Screen.Home.MAIN) },
             onNavigateToDebugBaking = { navController.navigate(Screen.Debug.BAKING) },
             onNavigateToBakingList = { navController.navigate(Screen.Baking.listRoute()) },
             onNavigateToCreateStarter = {navController.navigate(Screen.Starter.CREATE)},
             onNavigateToStartersOverview = {navController.navigate(Screen.Starter.OVERVIEW)},
-            onNavigateToStarterDetails = {navController.navigate(Screen.Starter.DETAILS)}
+            onNavigateToStarterDetails = {navController.navigate(Screen.Starter.DETAILS)},
+            onNavigateToDebugFollowers = { navController.navigate(Screen.Debug.FOLLOWERS) }
         )
+    }
+
+    composable(Screen.Debug.FOLLOWERS) {
+        DebugFollowersScreen(onNavigateBack = { navController.popBackStack() })
     }
 
     composable(Screen.Debug.BAKING) {

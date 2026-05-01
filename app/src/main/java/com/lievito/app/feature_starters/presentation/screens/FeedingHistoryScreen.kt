@@ -71,7 +71,7 @@ private fun FeedingHistoryScreenContent(
             Text(
                 text = "Feeding history",
                 style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.padding(bottom = 12.dp)
+                modifier = Modifier.padding(bottom = 12.dp, top = 30.dp)
             )
         }
         items(uiState.feedings) { feeding ->

@@ -1,6 +1,7 @@
 package com.lievito.app.feature_recipe.presentation.components
 
 import android.net.Uri
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,8 +16,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 
 import androidx.compose.material3.HorizontalDivider
@@ -48,9 +52,17 @@ import androidx.core.net.toUri
 fun PreviewStep(
     modifier: Modifier = Modifier,
     uiState: RecipeFormUiState,
-    pendingImageUris: List<Uri>
+    pendingImageUris: List<Uri>,
+    pendingStepImageUris: Map<Int, Uri> = emptyMap()
 ) {
-    val recipe = remember(uiState, pendingImageUris) {
+    val stepsWithImages = remember(uiState.steps, pendingStepImageUris) {
+        uiState.steps.mapIndexed { index, step ->
+            val pendingUri = pendingStepImageUris[index]
+            step.copy(imageUrl = pendingUri?.toString() ?: step.imageUrl)
+        }
+    }
+
+    val recipe = remember(uiState, pendingImageUris, stepsWithImages) {
         Recipe(
             id = "",
             author = null,
@@ -66,7 +78,7 @@ fun PreviewStep(
             baseYield = uiState.baseYield,
             rating = null,
             ingredients = uiState.ingredients,
-            steps = uiState.steps,
+            steps = stepsWithImages,
             tags = emptyList(),
             createdAt = Instant.now(),
             updatedAt = Instant.now()
@@ -79,21 +91,62 @@ fun PreviewStep(
             .padding(16.dp)
             .verticalScroll(rememberScrollState())
     ) {
-        if (pendingImageUris.isNotEmpty() || recipe.images.isNotEmpty()) {
-            val imageUri = pendingImageUris.firstOrNull()
-                ?: recipe.primaryImage?.imageUrl?.toUri()
-            if (imageUri != null) {
-                AsyncImage(
-                    model = imageUri,
-                    contentDescription = "Recipe image",
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(250.dp)
-                        .clip(MaterialTheme.shapes.medium),
-                    contentScale = ContentScale.Crop
-                )
-                Spacer(modifier = Modifier.height(16.dp))
+        val allImages = remember(pendingImageUris, recipe.images) {
+            val pendingUris = pendingImageUris.map { it.toString() }
+            val existingUrls = recipe.images.map { it.imageUrl }
+            pendingUris + existingUrls
+        }
+
+        if (allImages.isNotEmpty()) {
+            val pagerState = rememberPagerState(pageCount = { allImages.size })
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(250.dp)
+            ) {
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxSize()
+                ) { page ->
+                    val imageUrl = allImages.getOrNull(page)
+                    if (imageUrl != null) {
+                        AsyncImage(
+                            model = imageUrl,
+                            contentDescription = "Recipe image",
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(MaterialTheme.shapes.medium),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                }
+
+                if (allImages.size > 1) {
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        repeat(allImages.size) { index ->
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .background(
+                                        if (index == pagerState.currentPage) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceVariant
+                                        },
+                                        RoundedCornerShape(4.dp)
+                                    )
+                            )
+                        }
+                    }
+                }
             }
+            Spacer(modifier = Modifier.height(16.dp))
         }
 
         Text(
@@ -106,7 +159,7 @@ fun PreviewStep(
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
                 text = recipe.recipeType.displayName(),

@@ -1,5 +1,7 @@
 package com.lievito.app.core.presentation.navigation
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
@@ -12,6 +14,7 @@ import com.lievito.app.core.presentation.navigation.routes.homeNavigation
 import com.lievito.app.core.presentation.navigation.routes.recipeNavigation
 import com.lievito.app.core.presentation.navigation.routes.postsNavigation
 import com.lievito.app.core.presentation.navigation.routes.starterNavigation
+import com.lievito.app.core.presentation.navigation.routes.profileNavigation
 import com.lievito.app.feature_onboarding.domain.usecase.ValidateSessionUseCase
 import io.github.jan.supabase.SupabaseClient
 
@@ -19,6 +22,7 @@ import io.github.jan.supabase.SupabaseClient
 fun LievitoNavHost(
     navController: NavHostController,
     modifier: Modifier = Modifier,
+    bottomBarVisible: Boolean = true,
     supabaseClient: SupabaseClient,
     validateSessionUseCase: ValidateSessionUseCase,
     pendingDeepLink: String? = null,
@@ -40,6 +44,7 @@ fun LievitoNavHost(
         recipeNavigation(navController)
         postsNavigation(navController)
         bakingNavigation(navController)
+        profileNavigation(navController)
         starterNavigation(navController)
 
         if (BuildConfig.DEBUG) {

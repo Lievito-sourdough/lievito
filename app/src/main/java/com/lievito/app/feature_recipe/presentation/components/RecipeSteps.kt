@@ -2,6 +2,7 @@ package com.lievito.app.feature_recipe.presentation.components
 
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -261,32 +262,33 @@ fun StepsStep(
     pendingStepImageUri: Map<Int, Uri>,
     onStepImagePicked: () -> Unit,
     selectedStepIndexForImage: Int,
-    onRemovePendingStepImage: (Int) -> Unit = {}
+    onRemovePendingStepImage: (Int) -> Unit = {},
+    onRemoveStepImage: (Int) -> Unit = {}
 ) {
     var initialized by remember { mutableStateOf(false) }
     val steps = remember { mutableStateListOf<StepInput>() }
 
-    LaunchedEffect(pendingStepImageUri) {
-        pendingStepImageUri.forEach { (stepIndex, uri) ->
-            if (stepIndex in steps.indices) {
-                steps[stepIndex] = steps[stepIndex].copy(imageUri = uri)
+    LaunchedEffect(uiState.steps, pendingStepImageUri) {
+        if (uiState.steps.isNotEmpty()) {
+            if (!initialized) {
+                steps.clear()
+                steps.addAll(uiState.steps.map { step ->
+                    StepInput(
+                        title = step.title ?: "",
+                        instruction = step.instruction,
+                        duration = step.durationMinutes?.toString() ?: "",
+                        stepType = step.stepType,
+                        imageUri = step.imageUrl?.toUri()
+                    )
+                })
+                initialized = true
             }
-        }
-    }
 
-    LaunchedEffect(uiState.steps) {
-        if (!initialized && uiState.steps.isNotEmpty()) {
-            steps.clear()
-            steps.addAll(uiState.steps.map { step ->
-                StepInput(
-                    title = step.title ?: "",
-                    instruction = step.instruction,
-                    duration = step.durationMinutes?.toString() ?: "",
-                    stepType = step.stepType,
-                    imageUri = step.imageUrl?.toUri()
-                )
-            })
-            initialized = true
+            pendingStepImageUri.forEach { (stepIndex, uri) ->
+                if (stepIndex in steps.indices) {
+                    steps[stepIndex] = steps[stepIndex].copy(imageUri = uri)
+                }
+            }
         }
     }
 
@@ -364,7 +366,12 @@ fun StepsStep(
                     steps.removeAt(index)
                     syncSteps(steps, onSyncToViewModel)
                 },
-                onPickImage = { onPickStepImage(index) }
+                onPickImage = { onPickStepImage(index) },
+                onRemoveImage = {
+                    onRemovePendingStepImage(index)
+                    steps[index] = steps[index].copy(imageUri = null)
+                    syncSteps(steps, onSyncToViewModel)
+                }
             )
             Spacer(modifier = Modifier.height(8.dp))
         }
@@ -392,7 +399,8 @@ fun StepCard(
     stepIndex: Int,
     onUpdate: (StepInput) -> Unit,
     onRemove: () -> Unit,
-    onPickImage: () -> Unit
+    onPickImage: () -> Unit,
+    onRemoveImage: () -> Unit
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp)) {
@@ -417,15 +425,27 @@ fun StepCard(
             Spacer(modifier = Modifier.height(8.dp))
 
             if (step.imageUri != null) {
-                AsyncImage(
-                    model = step.imageUri,
-                    contentDescription = "Step image",
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(150.dp)
-                        .clip(MaterialTheme.shapes.small),
-                    contentScale = ContentScale.Crop
-                )
+                Box {
+                    AsyncImage(
+                        model = step.imageUri,
+                        contentDescription = "Step image",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(150.dp)
+                            .clip(MaterialTheme.shapes.small),
+                        contentScale = ContentScale.Crop
+                    )
+                    IconButton(
+                        onClick = onRemoveImage,
+                        modifier = Modifier.align(Alignment.TopEnd)
+                    ) {
+                        Icon(
+                            painter = painterResource(ic_delete),
+                            contentDescription = "Remove image",
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
                 Spacer(modifier = Modifier.height(8.dp))
             }
 
