@@ -25,6 +25,7 @@ val bottomNavRoutes = setOf(
     "post_feed",
     "starters_list",
     "recipe_list",
+    "baking_list",
     "profile/me",
 )
 
@@ -32,6 +33,7 @@ val bottomTabs = listOf(
     BottomTab("post_feed", "Feed", R.drawable.ic_comment),
     BottomTab("recipe_list", "Recipes", R.drawable.ic_menu_book),
     BottomTab("starters_list", "Starters", R.drawable.ic_star_outlined),
+    BottomTab("baking_list", "Baking", R.drawable.ic_alarm),
     BottomTab(Screen.Profile.ME, "Profile", R.drawable.ic_account_circle),
 )
 
