@@ -54,6 +54,24 @@ class FollowerRemoteDataSource(
         }
     }
 
+    suspend fun getFollowedIds(followingIds: List<String>): List<String> {
+        val userId = getCurrentUserId() ?: return emptyList()
+        try {
+            val result = supabase
+                .from("profile_follower")
+                .select {
+                    filter {
+                        eq("follower", userId)
+                        isIn("following", followingIds)
+                    }
+                }.decodeList<FollowDto>()
+            return result.mapNotNull { it.following }
+        } catch (e: Exception) {
+            Log.e("FollowerRemoteDataSource", "Error checking followed IDs", e)
+            return emptyList()
+        }
+    }
+
     suspend fun getAllFollowing(): List<FollowDto> {
         val userId = getCurrentUserId() ?: ""
         if (userId.isEmpty()) {

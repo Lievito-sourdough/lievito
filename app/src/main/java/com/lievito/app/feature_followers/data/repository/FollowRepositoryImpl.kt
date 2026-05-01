@@ -20,6 +20,10 @@ class FollowRepositoryImpl(
         return remoteDataSource.isFollowing(user.userId)
     }
 
+    override suspend fun getFollowedIds(userIds: List<String>): List<String> {
+        return remoteDataSource.getFollowedIds(userIds)
+    }
+
     override suspend fun getFollowing(): List<User> {
         val dtos = remoteDataSource.getAllFollowing()
         return dtos.mapNotNull { it.followingUser?.toDomain() }

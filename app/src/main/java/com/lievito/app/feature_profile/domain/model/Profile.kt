@@ -10,5 +10,6 @@ data class Profile(
     val recipes: Int,
     val posts: Int,
     val bio: String = "",
-    val isPrivate: Boolean = false
+    val isPrivate: Boolean = false,
+    val isFollowing: Boolean = false
 )

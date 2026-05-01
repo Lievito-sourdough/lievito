@@ -4,6 +4,7 @@ import com.lievito.app.feature_followers.data.network.source.FollowerRemoteDataS
 import com.lievito.app.feature_followers.data.repository.FollowRepositoryImpl
 import com.lievito.app.feature_followers.domain.repository.FollowRepository
 import com.lievito.app.feature_followers.domain.usecase.FollowUseCase
+import com.lievito.app.feature_followers.domain.usecase.GetFollowedIdsUseCase
 import com.lievito.app.feature_followers.domain.usecase.GetFollowingUseCase
 import com.lievito.app.feature_followers.domain.usecase.IsFollowingUseCase
 import com.lievito.app.feature_followers.domain.usecase.UnfollowUseCase
@@ -57,6 +58,14 @@ object FollowModule {
         repository: FollowRepository
     ): IsFollowingUseCase {
         return IsFollowingUseCase(repository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideGetFollowedIdsUseCase(
+        repository: FollowRepository
+    ): GetFollowedIdsUseCase {
+        return GetFollowedIdsUseCase(repository)
     }
 
     @Provides

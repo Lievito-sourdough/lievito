@@ -6,7 +6,6 @@ import io.github.jan.supabase.postgrest.from
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.Serializable
-import javax.inject.Inject
 
 @Serializable
 private data class ProfileInsertDto(
@@ -27,7 +26,10 @@ private data class ProfileDetailsInsertDto(
     val private_profile: Boolean = false
 )
 
-class CreateProfileUseCase @Inject constructor(
+/**
+ * Create profile usecase
+ */
+class CreateProfileUseCase(
     private val supabaseClient: SupabaseClient
 ) {
     companion object {

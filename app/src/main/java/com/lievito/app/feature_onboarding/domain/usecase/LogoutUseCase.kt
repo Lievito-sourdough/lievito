@@ -7,14 +7,13 @@ import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
-import javax.inject.Inject
 
 /**
  * Use case for logging out a user.
  *
  * @param supabaseClient The Supabase client instance, injected by hilt
  */
-class LogoutUseCase @Inject constructor(
+class LogoutUseCase(
     private val supabaseClient: SupabaseClient
 ) {
     operator fun invoke(): Flow<AuthResult<Session>> = flow {
