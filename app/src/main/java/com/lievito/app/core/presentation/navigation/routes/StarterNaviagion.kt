@@ -1,7 +1,7 @@
 package com.lievito.app.core.presentation.navigation.routes
 
+import com.lievito.app.feature_starters.presentation.screens.FeedingHistoryScreen
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -54,6 +54,15 @@ fun NavGraphBuilder.starterNavigation(navController: NavHostController) {
             onNavigateToOverview = {navController.navigate(Screen.Starter.OVERVIEW){
                 popUpTo(Screen.Starter.OVERVIEW) { inclusive = true }
             }},
+            onNavigateToFeedingHistory = {navController.navigate("feeding_history/$starterId")}
+        )
+    }
+    composable(
+        route = Screen.Starter.FEEDING_HISTORY,
+        arguments = listOf(navArgument("starterId") { type = NavType.StringType })
+    ){
+        FeedingHistoryScreen(
+            onNavigateBack = {navController.popBackStack()}
         )
     }
 

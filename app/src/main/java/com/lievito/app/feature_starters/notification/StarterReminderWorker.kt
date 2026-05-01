@@ -64,7 +64,7 @@ class StarterReminderWorker(
 
             val notification = NotificationCompat.Builder(applicationContext, "starter_reminder")
                 .setSmallIcon(R.drawable.ic_alarm)
-                .setContentTitle("Remember to feed your starter today!")
+                .setContentTitle("Time to feed your starter!")
                 .setContentText("$starterName needs feeding")
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setContentIntent(pendingIntent)

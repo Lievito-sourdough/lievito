@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -86,6 +87,7 @@ fun DetailsScreen(
     onNavigateBack: () -> Unit,
     onNavigateToEdit: () -> Unit,
     onNavigateToOverview: () -> Unit,
+    onNavigateToFeedingHistory: () -> Unit,
 ){
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val imagePickerConfig = rememberImagePickerConfig()
@@ -107,6 +109,7 @@ fun DetailsScreen(
             onDeleteStarter = viewModel::deleteStarter,
             onSetShowDeleteDialog = viewModel::setShowDeleteDialog,
             onSetFeedingRatio = viewModel::setFeedingRatio,
+            onNavigateToFeedingHistory = onNavigateToFeedingHistory,
         )
     }
 }
@@ -128,6 +131,7 @@ private fun DetailsScreenContent(
     onSetImage: (String?) -> Unit,
     onDeleteStarter: () -> Unit,
     onSetShowDeleteDialog: (Boolean) -> Unit,
+    onNavigateToFeedingHistory: () -> Unit,
 ){
     var showDialog by remember { mutableStateOf(false) }
     var selectedUri by remember {mutableStateOf<Uri?>(null)}
@@ -279,6 +283,14 @@ private fun DetailsScreenContent(
                 Button(onClick = {onSetShowFeedDialog(true) }, shape = RoundedCornerShape(8.dp)) {
                     Text(text = "Feed now")
                 }
+
+        TextButton(
+            shape = RoundedCornerShape(8.dp),
+            onClick = onNavigateToFeedingHistory,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("See all feedings")
+        }
 
                 if(uiState.showFeedDialog){
                     var customRatio by remember { mutableStateOf("") }

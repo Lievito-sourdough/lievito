@@ -42,6 +42,7 @@ object Screen {
         const val DETAILS = "starter_details/{starterId}"
         const val EDIT = "edit_starter/{starterId}"
         const val RECIPE_LIST = "starter_recipe_list"
+        const val FEEDING_HISTORY = "feeding_history/{starterId}"
 
         fun detailRoute(starterId: String) = "starter_details/$starterId"
     }
