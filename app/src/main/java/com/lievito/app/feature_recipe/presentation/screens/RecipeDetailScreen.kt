@@ -6,10 +6,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -20,10 +24,17 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -35,8 +46,10 @@ import androidx.compose.ui.unit.dp
 import com.lievito.app.R
 import com.lievito.app.R.drawable.ic_arrow_back
 import com.lievito.app.feature_recipe.domain.model.RecipeType
+import com.lievito.app.feature_recipe.presentation.components.InteractiveRatingStars
 import com.lievito.app.feature_recipe.presentation.components.RecipeDetailHeader
 import com.lievito.app.feature_recipe.presentation.components.displayName
+import com.lievito.app.feature_recipe.presentation.contract.RatingState
 import com.lievito.app.feature_recipe.presentation.contract.RecipeDetailEvent
 import com.lievito.app.feature_recipe.presentation.contract.RecipeDetailIntent
 import com.lievito.app.feature_recipe.presentation.viewmodel.RecipeDetailViewModel
@@ -54,6 +67,20 @@ fun RecipeDetailScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    var showRatingSnackbar by remember { mutableStateOf(false) }
+
+    LaunchedEffect(showRatingSnackbar) {
+        if (showRatingSnackbar) {
+            snackbarHostState.showSnackbar("Rating submitted!")
+            showRatingSnackbar = false
+        }
+    }
+
+    fun onRatingSubmit(rating: Int) {
+        viewModel.onEvent(RecipeDetailEvent.OnRatingSelected(rating))
+        showRatingSnackbar = true
+    }
 
     LaunchedEffect(Unit) {
         viewModel.intent.collect { intent ->
@@ -85,6 +112,7 @@ fun RecipeDetailScreen(
 
     Scaffold(
         modifier = modifier,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(uiState.recipe?.name ?: "Recipe") },
@@ -216,12 +244,22 @@ fun RecipeDetailScreen(
                 }
 
                 currentRecipe != null -> {
+                    val ratingValue = when (val state = uiState.ratingState) {
+                        is RatingState.Rated -> state.value
+                        else -> null
+                    }
+                    val isRatingLoading = uiState.ratingState is RatingState.Loading
+
                     RecipeDetailHeader(
                         recipe = currentRecipe,
                         currentImageIndex = currentImageIndex,
                         onImagePageChanged = {
                             viewModel.onEvent(RecipeDetailEvent.OnImagePageChanged(it))
-                        }
+                        },
+                        onRatingSelected = if (!viewModel.isCurrentUserAuthor) {
+                            { rating -> onRatingSubmit(rating) }
+                        } else null,
+                        isRatingLoading = isRatingLoading
                     )
                 }
             }

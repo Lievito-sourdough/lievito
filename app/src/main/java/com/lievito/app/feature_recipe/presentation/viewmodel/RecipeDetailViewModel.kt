@@ -7,6 +7,9 @@ import com.lievito.app.core.domain.model.Resource
 import com.lievito.app.feature_recipe.domain.usecase.DeleteRecipeUseCase
 import com.lievito.app.feature_recipe.domain.usecase.GetCurrentUserProfileUseCase
 import com.lievito.app.feature_recipe.domain.usecase.GetRecipeDetailUseCase
+import com.lievito.app.feature_recipe.domain.usecase.GetRecipeRatingUseCase
+import com.lievito.app.feature_recipe.domain.usecase.UpsertRecipeRatingUseCase
+import com.lievito.app.feature_recipe.presentation.contract.RatingState
 import com.lievito.app.feature_recipe.presentation.contract.RecipeDetailEvent
 import com.lievito.app.feature_recipe.presentation.contract.RecipeDetailIntent
 import com.lievito.app.feature_recipe.presentation.contract.RecipeDetailUiState
@@ -25,7 +28,9 @@ class RecipeDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val getRecipeDetailUseCase: GetRecipeDetailUseCase,
     private val deleteRecipeUseCase: DeleteRecipeUseCase,
-    private val getCurrentUserProfileUseCase: GetCurrentUserProfileUseCase
+    private val getCurrentUserProfileUseCase: GetCurrentUserProfileUseCase,
+    private val getRecipeRatingUseCase: GetRecipeRatingUseCase,
+    private val upsertRecipeRatingUseCase: UpsertRecipeRatingUseCase
 ) : ViewModel() {
 
     private val recipeId: String = checkNotNull(savedStateHandle["recipeId"])
@@ -48,6 +53,9 @@ class RecipeDetailViewModel @Inject constructor(
             getCurrentUserProfileUseCase().collect { result ->
                 if (result is Resource.Success) {
                     currentUserId = result.data?.userId
+                    if (currentUserId != null && !isCurrentUserAuthor) {
+                        loadUserRating()
+                    }
                 }
             }
         }
@@ -94,6 +102,48 @@ class RecipeDetailViewModel @Inject constructor(
             is RecipeDetailEvent.OnAuthorClick -> {
                 viewModelScope.launch {
                     _intent.send(RecipeDetailIntent.NavigateToAuthorProfile)
+                }
+            }
+            is RecipeDetailEvent.OnRatingSelected -> {
+                submitRating(event.rating)
+            }
+        }
+    }
+
+    private fun submitRating(rating: Int) {
+        val userId = currentUserId ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(ratingState = RatingState.Loading) }
+            upsertRecipeRatingUseCase(recipeId, userId, rating).collect { result ->
+                when (result) {
+                    is Resource.Success -> {
+                        _uiState.update { it.copy(ratingState = RatingState.Rated(rating)) }
+                        loadRecipe()
+                    }
+                    is Resource.Error -> {
+                        _uiState.update { it.copy(ratingState = RatingState.Error(result.message ?: "Failed to save rating")) }
+                    }
+                    is Resource.Loading -> {}
+                }
+            }
+        }
+    }
+
+    private fun loadUserRating() {
+        val userId = currentUserId ?: return
+        viewModelScope.launch {
+            getRecipeRatingUseCase(recipeId, userId).collect { result ->
+                when (result) {
+                    is Resource.Success -> {
+                        val rating = result.data
+                        _uiState.update {
+                            it.copy(ratingState = if (rating != null) RatingState.Rated(rating) else RatingState.NotRated)
+                        }
+                    }
+                    is Resource.Error -> {
+                        _uiState.update { it.copy(ratingState = RatingState.NotRated) }
+                    }
+                    is Resource.Loading -> {}
                 }
             }
         }

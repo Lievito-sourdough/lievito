@@ -45,7 +45,9 @@ fun RecipeDetailHeader(
     recipe: Recipe,
     currentImageIndex: Int,
     onImagePageChanged: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onRatingSelected: ((Int) -> Unit)? = null,
+    isRatingLoading: Boolean = false
 ) {
     Column(
         modifier = modifier
@@ -114,9 +116,11 @@ fun RecipeDetailHeader(
                 RecipeBadge()
             }
             Spacer(modifier = Modifier.weight(1f))
-            recipe.rating?.let { rating ->
-                RatingStars(rating = rating)
-            }
+            RatingStars(
+                rating = recipe.rating,
+                onRatingSelected = onRatingSelected,
+                isLoading = isRatingLoading
+            )
         }
 
         Spacer(modifier = Modifier.height(12.dp))
