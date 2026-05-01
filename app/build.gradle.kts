@@ -28,6 +28,10 @@ android {
     namespace = "com.lievito.app"
     compileSdk = 36
 
+    lint {
+        disable += "UnusedMaterial3ScaffoldPaddingParameter"
+    }
+
     defaultConfig {
         applicationId = "com.lievito.app"
         minSdk = 26
@@ -121,6 +125,7 @@ dependencies {
     implementation(libs.coil.network.okhttp)
     implementation(libs.androidx.exif)
     implementation(libs.cropkit)
+    implementation(libs.androidx.material3)
     ksp(libs.hilt.compiler)
 
     testImplementation(libs.junit.jupiter)

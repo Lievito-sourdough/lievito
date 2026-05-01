@@ -65,7 +65,7 @@ fun PostScreen(
                 )
             }
         }
-    ) { padding ->
+    ) { _ ->
         PullToRefreshBox(
             isRefreshing = uiState.isLoading,
             onRefresh = {

@@ -27,6 +27,7 @@ object Screen {
         fun editRoute(recipeId: String) = "edit_recipe/$recipeId"
     }
 
+
     object Post {
         const val FEED = "post_feed"
         const val FEED_WITH_POST = "post_feed?postId={postId}"
@@ -35,6 +36,17 @@ object Screen {
         fun feedRoute(postId: String? = null) = if (postId != null) "post_feed?postId=$postId" else "post_feed"
         fun editRoute(postId: String) = "edit_post?postId=$postId"
         fun newRoute() = "edit_post"
+    }
+
+    object Starter{
+        const val OVERVIEW = "starters_list"
+        const val CREATE = "create_starter"
+        const val DETAILS = "starter_details/{starterId}"
+        const val EDIT = "edit_starter/{starterId}"
+        const val RECIPE_LIST = "starter_recipe_list"
+        const val FEEDING_HISTORY = "feeding_history/{starterId}"
+
+        fun detailRoute(starterId: String) = "starter_details/$starterId"
     }
 
     object Debug {

@@ -26,3 +26,4 @@ abstract class RecipeModule {
         recipeRatingRepositoryImpl: RecipeRatingRepositoryImpl
     ): RecipeRatingRepository
 }
+

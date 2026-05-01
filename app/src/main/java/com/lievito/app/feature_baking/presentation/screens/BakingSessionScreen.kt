@@ -46,6 +46,7 @@ import com.lievito.app.feature_baking.presentation.contract.BakingSessionEvent
 import com.lievito.app.feature_baking.presentation.contract.BakingSessionIntent
 import com.lievito.app.feature_baking.presentation.contract.BakingSessionUiState
 import com.lievito.app.feature_baking.presentation.viewmodel.BakingSessionViewModel
+import com.lievito.app.feature_recipe.domain.model.RecipeType
 import com.lievito.app.feature_recipe.presentation.components.IngredientList
 
 /**
@@ -59,6 +60,7 @@ fun BakingSessionScreen(
     onBackClick: () -> Unit,
     onViewOverview: () -> Unit,
     onNavigateHome: () -> Unit,
+    onNavigateToCreateStarter: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
@@ -82,6 +84,7 @@ fun BakingSessionScreen(
                 is BakingSessionIntent.ShowOverview -> onViewOverview()
                 is BakingSessionIntent.NavigateBack -> onBackClick()
                 is BakingSessionIntent.NavigateHome -> onNavigateHome()
+                is BakingSessionIntent.NavigateToCreateStarter -> onNavigateToCreateStarter()
             }
         }
     }
@@ -147,7 +150,9 @@ fun BakingSessionScreen(
                     onPauseTimer = { viewModel.onEvent(BakingSessionEvent.OnPauseTimer) },
                     onResumeTimer = { viewModel.onEvent(BakingSessionEvent.OnResumeTimer) },
                     onResetTimer = { viewModel.onEvent(BakingSessionEvent.OnResetTimer) },
-                    modifier = Modifier.padding(paddingValues)
+                    onCompleteStarter = {viewModel.onEvent(BakingSessionEvent.OnCompleteStarter)},
+                    modifier = Modifier.padding(paddingValues),
+
                 )
             }
         }
@@ -167,6 +172,7 @@ private fun BakingSessionContent(
     onResumeTimer: () -> Unit,
     onResetTimer: () -> Unit,
     modifier: Modifier = Modifier,
+    onCompleteStarter: () -> Unit,
 ) {
     val step = uiState.currentStep ?: return
 
@@ -232,8 +238,13 @@ private fun BakingSessionContent(
             canGoNext = uiState.isStepCompleted,
             isLastStep = uiState.isLastStep,
             isStepCompleted = uiState.isStepCompleted,
+            isStarter = uiState.recipe?.recipeType == RecipeType.STARTER,
             onPrevious = onPrevious,
-            onNext = if (uiState.isLastStep) onCompleteBaking else onNext,
+            onNext = when {
+                uiState.isLastStep && uiState.recipe?.recipeType == RecipeType.STARTER -> onCompleteStarter
+                uiState.isLastStep -> onCompleteBaking
+                else -> onNext
+            },
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 0.dp)
         )
     }

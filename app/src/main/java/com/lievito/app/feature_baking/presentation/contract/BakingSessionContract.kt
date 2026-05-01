@@ -66,6 +66,7 @@ sealed class BakingSessionEvent {
     data object OnNextStep : BakingSessionEvent()
     data object OnPreviousStep : BakingSessionEvent()
     data object OnCompleteBaking : BakingSessionEvent()
+    data object OnCompleteStarter : BakingSessionEvent()
     data object OnViewOverview : BakingSessionEvent()
     data object OnToggleStepComplete : BakingSessionEvent()
     data class OnPortionsChanged(val portions: Float) : BakingSessionEvent()
@@ -82,4 +83,5 @@ sealed class BakingSessionIntent {
     data object NavigateBack : BakingSessionIntent()
     data object NavigateHome : BakingSessionIntent()
     data object ShowOverview : BakingSessionIntent()
+    data object NavigateToCreateStarter : BakingSessionIntent()
 }

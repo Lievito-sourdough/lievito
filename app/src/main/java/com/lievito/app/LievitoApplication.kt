@@ -1,6 +1,9 @@
 package com.lievito.app
 
 import android.app.Application
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.os.Build
 import dagger.hilt.android.HiltAndroidApp
 
 /**
@@ -12,4 +15,20 @@ class LievitoApplication : Application() {
     // App wide initialization, analytics, crash reporting etc.
     // Library setup
     // Single ton dependencies
+
+    override fun onCreate(){
+        super.onCreate()
+        createNotificationChannel()
+    }
+
+    private fun createNotificationChannel(){
+        val channel = NotificationChannel(
+            "starter_reminder",
+            "Starter Reminders",
+            NotificationManager.IMPORTANCE_DEFAULT
+        )
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(channel)
+    }
+
 }
