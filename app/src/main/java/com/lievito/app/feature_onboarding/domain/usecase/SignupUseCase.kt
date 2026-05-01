@@ -9,9 +9,8 @@ import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
-import javax.inject.Inject
 
-class SignupUseCase @Inject constructor(
+class SignupUseCase(
     private val supabaseClient: SupabaseClient
 ) {
     companion object {

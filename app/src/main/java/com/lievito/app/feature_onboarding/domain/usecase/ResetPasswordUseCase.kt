@@ -5,12 +5,11 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
-import javax.inject.Inject
 
 /**
  * Reset password usecase
  */
-class ResetPasswordUseCase @Inject constructor(
+class ResetPasswordUseCase(
     private val supabaseClient: SupabaseClient
 ) {
     companion object {

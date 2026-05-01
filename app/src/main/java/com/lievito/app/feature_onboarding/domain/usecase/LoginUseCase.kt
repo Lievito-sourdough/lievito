@@ -13,9 +13,8 @@ import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.rpc
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
-import javax.inject.Inject
 
-class LoginUseCase @Inject constructor(
+class LoginUseCase(
     private val supabaseClient: SupabaseClient
 ) {
     companion object {

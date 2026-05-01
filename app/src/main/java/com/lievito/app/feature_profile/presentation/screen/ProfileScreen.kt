@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -70,6 +71,10 @@ fun ProfileScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    LaunchedEffect(Unit) {
+        viewModel.onEvent(ProfileEvent.OnRefresh)
+    }
+
     LaunchedEffect(viewModel) {
         viewModel.intent.collect { intent ->
             when (intent) {
@@ -130,7 +135,9 @@ fun ProfileScreenContent(
         }
     ) { padding ->
         val layoutDirection = LocalLayoutDirection.current
-        Column(
+        PullToRefreshBox(
+            isRefreshing = uiState.isLoading,
+            onRefresh = { onEvent(ProfileEvent.OnRefresh) },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(
@@ -140,11 +147,7 @@ fun ProfileScreenContent(
                     bottom = 0.dp
                 )
         ) {
-            if (uiState.isLoading) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-            } else if (uiState.error != null) {
+            if (uiState.error != null) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(text = uiState.error, color = MaterialTheme.colorScheme.error)
                 }

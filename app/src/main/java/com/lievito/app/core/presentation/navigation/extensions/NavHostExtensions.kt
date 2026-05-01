@@ -39,4 +39,10 @@ private val protectedRoutes = setOf(
     Screen.Starter.CREATE,
     Screen.Starter.DETAILS,
     Screen.Starter.EDIT,
+    "profile/",
+    Screen.Profile.ME,
+    Screen.Profile.SEARCH,
+    Screen.Profile.EDIT,
+    Screen.Profile.SETTINGS,
+    Screen.Profile.PRIVACY_SETTINGS,
 )

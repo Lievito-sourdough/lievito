@@ -74,6 +74,7 @@ object Screen {
         const val SEARCH = "profile_search"
         const val EDIT = "profile_edit"
         const val SETTINGS = "profile_settings"
+        const val PRIVACY_SETTINGS = "profile_privacy_settings"
 
         fun detailRoute(userId: String) = "profile/$userId"
     }
