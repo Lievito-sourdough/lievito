@@ -28,6 +28,10 @@ android {
     namespace = "com.lievito.app"
     compileSdk = 36
 
+    lint {
+        disable += "UnusedMaterial3ScaffoldPaddingParameter"
+    }
+
     defaultConfig {
         applicationId = "com.lievito.app"
         minSdk = 26

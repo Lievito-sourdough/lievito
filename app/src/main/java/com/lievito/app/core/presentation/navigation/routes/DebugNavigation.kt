@@ -24,7 +24,6 @@ fun NavGraphBuilder.debugNavigation(navController: NavHostController) {
             onNavigateToCreateStarter = {navController.navigate(Screen.Starter.CREATE)},
             onNavigateToStartersOverview = {navController.navigate(Screen.Starter.OVERVIEW)},
             onNavigateToStarterDetails = {navController.navigate(Screen.Starter.DETAILS)},
-            onNavigateToBakingList = { navController.navigate(Screen.Baking.listRoute()) },
             onNavigateToDebugFollowers = { navController.navigate(Screen.Debug.FOLLOWERS) }
         )
     }

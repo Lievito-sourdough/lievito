@@ -239,13 +239,11 @@ private fun BakingSessionContent(
             isStepCompleted = uiState.isStepCompleted,
             isStarter = uiState.recipe?.recipeType == RecipeType.STARTER,
             onPrevious = onPrevious,
-            //onNext = if (uiState.isLastStep) onCompleteBaking else onNext
             onNext = when {
                 uiState.isLastStep && uiState.recipe?.recipeType == RecipeType.STARTER -> onCompleteStarter
                 uiState.isLastStep -> onCompleteBaking
                 else -> onNext
-            }
-            onNext = if (uiState.isLastStep) onCompleteBaking else onNext,
+            },
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 0.dp)
         )
     }

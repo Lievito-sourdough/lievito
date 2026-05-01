@@ -14,7 +14,6 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.lievito.app.R
 import com.lievito.app.core.presentation.navigation.Screen
-import com.lievito.app.core.presentation.navigation.Screen
 
 data class BottomTab(
     val route: String?,
