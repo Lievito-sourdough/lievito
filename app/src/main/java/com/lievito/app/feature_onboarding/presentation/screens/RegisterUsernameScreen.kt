@@ -163,13 +163,17 @@ fun RegisterUsernameScreen(
     }
 
     LaunchedEffect(viewModel) {
-        viewModel.effects.collect { effect ->
-            when (effect) {
-                RegisterUiEffect.NavigateToHome -> onNavigateToHome()
-                RegisterUiEffect.NavigateToUsername -> { /* Handled by nav */ }
-                is RegisterUiEffect.ShowSnackbar -> { /* Show snackbar //TODO: */
+        try {
+            viewModel.effects.collect { effect ->
+                when (effect) {
+                    RegisterUiEffect.NavigateToHome -> onNavigateToHome()
+                    RegisterUiEffect.NavigateToUsername -> { /* Handled by nav */ }
+                    is RegisterUiEffect.ShowSnackbar -> { /* Show snackbar //TODO: */
+                    }
                 }
             }
+        } catch (e: Exception) {
+            android.util.Log.e("RegisterUsernameScreen", "Effect collection error: ${e.message}", e)
         }
     }
 

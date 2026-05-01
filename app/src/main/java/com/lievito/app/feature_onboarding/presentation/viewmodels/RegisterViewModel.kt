@@ -1,6 +1,7 @@
 package com.lievito.app.feature_onboarding.presentation.viewmodels
 
 import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lievito.app.feature_onboarding.domain.model.AuthResult
@@ -55,6 +56,10 @@ class RegisterViewModel @Inject constructor(
     private val uploadProfilePictureUseCase: UploadProfilePictureUseCase,
     private val supabaseClient: SupabaseClient
 ) : ViewModel() {
+
+    companion object {
+        private const val TAG = "RegisterViewModel"
+    }
 
     private val _uiState = MutableStateFlow(RegisterUiState())
     val uiState: StateFlow<RegisterUiState> = _uiState.asStateFlow()
@@ -282,7 +287,11 @@ class RegisterViewModel @Inject constructor(
 
                     is com.lievito.app.feature_onboarding.domain.usecase.CreateProfileResult.Success -> {
                         _uiState.value = _uiState.value.copy(isLoading = false)
-                        _effects.emit(RegisterUiEffect.NavigateToHome)
+                        try {
+                            _effects.emit(RegisterUiEffect.NavigateToHome)
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Failed to emit navigation effect: ${e.message}", e)
+                        }
                     }
 
                     is com.lievito.app.feature_onboarding.domain.usecase.CreateProfileResult.Error -> {

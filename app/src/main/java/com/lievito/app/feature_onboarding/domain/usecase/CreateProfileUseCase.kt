@@ -5,11 +5,28 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.from
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.serialization.Serializable
 import javax.inject.Inject
 
-/**
- * Create profile usecase
- */
+@Serializable
+private data class ProfileInsertDto(
+    val user_id: String,
+    val username: String,
+    val display_name: String,
+    val profile_picture: String? = null
+)
+
+@Serializable
+private data class ProfileDetailsInsertDto(
+    val user_id: String,
+    val bio: String = "",
+    val followers: Int = 0,
+    val following: Int = 0,
+    val recipes: Int = 0,
+    val posts: Int = 0,
+    val private_profile: Boolean = false
+)
+
 class CreateProfileUseCase @Inject constructor(
     private val supabaseClient: SupabaseClient
 ) {
@@ -27,33 +44,19 @@ class CreateProfileUseCase @Inject constructor(
         try {
             Log.d(
                 TAG,
-                "Creating profile for userId: $userId, username: $username, displayName: $displayName, profilePictureUrl: $profilePictureUrl"
+                "Creating profile for userId: $userId, username: $username, displayName: $displayName"
             )
 
-            val profileMap = mutableMapOf(
-                "user_id" to userId,
-                "username" to username.lowercase(),
-                "display_name" to displayName
+            val profileDto = ProfileInsertDto(
+                user_id = userId,
+                username = username.lowercase(),
+                display_name = displayName,
+                profile_picture = profilePictureUrl
             )
+            supabaseClient.from("profiles").insert(profileDto)
 
-            profilePictureUrl?.let {
-                profileMap["profile_picture"] = it
-            }
-
-            // Insert into profiles
-            supabaseClient.from("profiles").insert(profileMap)
-            
-            // Also initialize profile_details with defaults
-            val detailsMap = mapOf(
-                "user_id" to userId,
-                "bio" to "",
-                "followers" to 0,
-                "following" to 0,
-                "recipes" to 0,
-                "posts" to 0,
-                "private_profile" to false
-            )
-            supabaseClient.from("profile_details").insert(detailsMap)
+            val detailsDto = ProfileDetailsInsertDto(user_id = userId)
+            supabaseClient.from("profile_details").insert(detailsDto)
 
             Log.d(TAG, "Profile and details created successfully!")
 

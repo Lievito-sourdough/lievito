@@ -5,7 +5,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import com.lievito.app.core.presentation.navigation.Screen
-import com.lievito.app.core.presentation.navigation.extensions.popUpToHome
+import com.lievito.app.core.presentation.navigation.extensions.popUpToFeed
 import com.lievito.app.core.presentation.navigation.extensions.popUpToWelcome
 import com.lievito.app.feature_onboarding.presentation.screens.AboutYouScreen
 import com.lievito.app.feature_onboarding.presentation.screens.ForgotPasswordScreen
@@ -63,7 +63,7 @@ fun NavGraphBuilder.authNavigation(navController: NavHostController) {
     composable(Screen.Auth.REGISTERUSERNAME) {
         RegisterUsernameScreen(
             viewModel = hiltViewModel(),
-            onNavigateToHome = { navController.popUpToHome() },
+            onNavigateToHome = { navController.navigate(Screen.Starter.OVERVIEW) },
             onNavigateToLogin = { navController.navigate(Screen.Auth.LOGIN) },
             onNavigateBack = { navController.popBackStack() }
         )
@@ -72,7 +72,7 @@ fun NavGraphBuilder.authNavigation(navController: NavHostController) {
     composable(Screen.Auth.COMPLETEPROFILE) {
         RegisterUsernameScreen(
             viewModel = hiltViewModel(),
-            onNavigateToHome = { navController.popUpToHome() },
+            onNavigateToHome = { navController.navigate(Screen.Starter.OVERVIEW) },
             onNavigateToLogin = { navController.navigate(Screen.Auth.LOGIN) },
             onNavigateBack = { navController.popBackStack() }
         )
