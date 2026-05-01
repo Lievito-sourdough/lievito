@@ -33,8 +33,8 @@ fun rememberAuthSessionManager(
     }
 }
 
-private fun NavHostController.navigatePopUpToHome() {
-    navigate(Screen.Home.MAIN) {
+private fun NavHostController.navigatePopUpToFeed() {
+    navigate(Screen.Post.FEED) {
         popUpTo(graph.startDestinationId) { inclusive = true }
     }
 }
@@ -77,7 +77,7 @@ class AuthSessionManager(
         when {
             session == null -> Screen.Auth.WELCOME
             !isProfileCompleteBlocking(session.user?.id) -> Screen.Auth.COMPLETEPROFILE
-            else -> Screen.Home.MAIN
+            else -> Screen.Post.FEED
         }
     }
 
@@ -125,8 +125,8 @@ class AuthSessionManager(
                 }
             }
 
-            isProfileComplete(userId) && !navController.isCurrentRoute(Screen.Home.MAIN) -> {
-                navController.navigatePopUpToHome()
+            isProfileComplete(userId) && !navController.isCurrentRoute(Screen.Post.FEED) -> {
+                navController.navigatePopUpToFeed()
             }
         }
     }
