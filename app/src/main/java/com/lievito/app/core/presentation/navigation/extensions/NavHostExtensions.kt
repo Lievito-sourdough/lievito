@@ -4,9 +4,9 @@ import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import com.lievito.app.core.presentation.navigation.Screen
 
-fun NavController.popUpToHome() {
-    navigate(Screen.Home.MAIN) {
-        popUpTo(Screen.Home.MAIN) { inclusive = true }
+fun NavController.popUpToFeed() {
+    navigate(Screen.Post.FEED) {
+        popUpTo(Screen.Post.FEED) { inclusive = true }
     }
 }
 

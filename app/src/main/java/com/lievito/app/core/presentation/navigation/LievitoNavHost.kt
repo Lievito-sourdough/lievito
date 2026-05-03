@@ -10,7 +10,6 @@ import com.lievito.app.BuildConfig
 import com.lievito.app.core.presentation.navigation.routes.authNavigation
 import com.lievito.app.core.presentation.navigation.routes.bakingNavigation
 import com.lievito.app.core.presentation.navigation.routes.debugNavigation
-import com.lievito.app.core.presentation.navigation.routes.homeNavigation
 import com.lievito.app.core.presentation.navigation.routes.recipeNavigation
 import com.lievito.app.core.presentation.navigation.routes.postsNavigation
 import com.lievito.app.core.presentation.navigation.routes.starterNavigation
@@ -40,7 +39,6 @@ fun LievitoNavHost(
         modifier = modifier
     ) {
         authNavigation(navController)
-        homeNavigation(navController)
         recipeNavigation(navController)
         postsNavigation(navController)
         bakingNavigation(navController)
