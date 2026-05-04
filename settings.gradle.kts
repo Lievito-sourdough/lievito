@@ -25,3 +25,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Lievito"
 include(":app")
+include(":app:benchmark")

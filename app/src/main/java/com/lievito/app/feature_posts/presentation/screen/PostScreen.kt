@@ -18,6 +18,7 @@ import com.lievito.app.feature_posts.presentation.component.CommentSheet
 import com.lievito.app.feature_posts.presentation.component.SocialPost
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.ui.platform.testTag
 import com.lievito.app.feature_posts.domain.model.Comment
 import com.lievito.app.feature_posts.presentation.viewmodel.PostSortOrder
 import com.lievito.app.feature_posts.presentation.viewmodel.PostUiState
@@ -111,7 +112,9 @@ fun PostScreenContent(
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .testTag("post_list"),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp, top = 0.dp)
         ) {
             item {
