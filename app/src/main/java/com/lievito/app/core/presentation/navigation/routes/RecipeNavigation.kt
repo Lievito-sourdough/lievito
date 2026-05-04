@@ -80,6 +80,9 @@ fun NavGraphBuilder.recipeNavigation(navController: NavHostController) {
             onBakeSourdough = { recipeId ->
                 navController.navigate(Screen.Baking.sessionNewRoute(recipeId))
             },
+            onCreateStarter = { recipeId ->
+                navController.navigate(Screen.Baking.sessionNewRoute(recipeId))
+            },
             onBrowseRecipes = { type ->
                 navController.navigate("${Screen.Recipe.LIST}?recipeType=${type.name}")
             }

@@ -41,12 +41,14 @@ object Screen {
     object Starter{
         const val OVERVIEW = "starters_list"
         const val CREATE = "create_starter"
+        const val CREATE_FROM_RECIPE = "create_starter?recipeId={recipeId}"
         const val DETAILS = "starter_details/{starterId}"
         const val EDIT = "edit_starter/{starterId}"
         const val RECIPE_LIST = "starter_recipe_list"
         const val FEEDING_HISTORY = "feeding_history/{starterId}"
 
         fun detailRoute(starterId: String) = "starter_details/$starterId"
+        fun createFromRecipeRoute(recipeId: String) = "create_starter?recipeId=$recipeId"
     }
 
     object Debug {

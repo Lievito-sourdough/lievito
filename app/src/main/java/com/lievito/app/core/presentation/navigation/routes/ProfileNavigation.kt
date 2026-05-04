@@ -26,6 +26,7 @@ fun NavGraphBuilder.profileNavigation(navController: NavController) {
             onRecipeClick = { recipeId -> navController.navigate(Screen.Recipe.detailRoute(recipeId)) },
             onPostClick = { postId -> navController.navigate(Screen.Post.feedRoute(postId)) },
             onProfileClick = {  },
+            showBackButton = true
         )
     }
 
@@ -38,6 +39,7 @@ fun NavGraphBuilder.profileNavigation(navController: NavController) {
             onRecipeClick = { recipeId -> navController.navigate(Screen.Recipe.detailRoute(recipeId)) },
             onPostClick = { postId -> navController.navigate(Screen.Post.feedRoute(postId)) },
             onProfileClick = {  },
+            showBackButton = false
         )
     }
 

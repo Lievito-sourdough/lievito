@@ -27,6 +27,7 @@ val bottomNavRoutes = setOf(
     "recipe_list",
     "baking_list",
     "profile/me",
+    "profile/",
 )
 
 val bottomTabs = listOf(

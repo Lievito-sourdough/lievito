@@ -33,11 +33,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.lievito.app.R
+import com.lievito.app.core.util.formatCount
 import com.lievito.app.core.util.DateUtils
 import com.lievito.app.feature_posts.domain.model.Post
 import com.lievito.app.feature_posts.domain.model.User
@@ -71,7 +73,7 @@ fun SocialPost(
                 Row(
                     modifier = Modifier
                         .weight(1f)
-                        .clickable(enabled = onAuthorClick != null) {
+                        .clickable(enabled = onAuthorClick != null && post.author.userId.isNotEmpty()) {
                             onAuthorClick?.invoke(post.author.userId)
                         },
                     verticalAlignment = Alignment.CenterVertically
@@ -212,7 +214,9 @@ fun SocialPost(
                         onClick = onCommentClick,
                         colors = IconButtonDefaults.filledTonalIconButtonColors(),
                         shape = MaterialTheme.shapes.small,
-                        modifier = Modifier.height(32.dp).widthIn(min = 48.dp)
+                        modifier = Modifier
+                            .height(32.dp)
+                            .widthIn(min = 64.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -224,7 +228,10 @@ fun SocialPost(
                                 modifier = Modifier.size(18.dp),
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(text = post.commentsCount.toString(), style = MaterialTheme.typography.labelMedium)
+                            Text(
+                                text = formatCount(post.commentsCount),
+                                style = MaterialTheme.typography.labelMedium
+                            )
                         }
                     }
 
@@ -232,21 +239,27 @@ fun SocialPost(
                         onClick = onLikeClick,
                         colors = if (!post.isLikedByMe) IconButtonDefaults.filledTonalIconButtonColors() else IconButtonDefaults.filledIconButtonColors(),
                         shape = MaterialTheme.shapes.small,
-                        modifier = Modifier.height(32.dp).widthIn(min = 64.dp)
+                        modifier = Modifier
+                            .height(32.dp)
+                            .widthIn(min = 64.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.padding(horizontal = 8.dp)
                         ) {
-                            val icon = if (post.isLikedByMe) painterResource(R.drawable.ic_favorite_filled)
-                            else painterResource(R.drawable.ic_favorite_border)
+                            val icon =
+                                if (post.isLikedByMe) painterResource(R.drawable.ic_favorite_filled)
+                                else painterResource(R.drawable.ic_favorite_border)
                             Icon(
                                 painter = icon,
                                 contentDescription = "Likes",
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(text = post.likesCount.toString(), style = MaterialTheme.typography.labelMedium)
+                            Text(
+                                text = formatCount(post.likesCount),
+                                style = MaterialTheme.typography.labelMedium
+                            )
                         }
                     }
                 }
@@ -271,11 +284,11 @@ fun SocialPostPreview() {
         createdAt = "2 weeks ago",
         updatedAt = "",
         author = mockUser,
-        commentsCount = 8,
-        likesCount = 44,
+        commentsCount = 9999,
+        likesCount = 4444,
         images = listOf()
     )
-    
+
     MaterialTheme {
         SocialPost(
             post = mockPost,

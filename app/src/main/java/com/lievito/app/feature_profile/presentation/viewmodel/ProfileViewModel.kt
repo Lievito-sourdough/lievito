@@ -286,7 +286,7 @@ class ProfileViewModel @Inject constructor(
 
     private fun loadProfile(requestedUserId: String?) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, error = null) }
+            _uiState.update { it.copy(isLoading = true, error = null, posts = emptyList(), recipes = emptyList()) }
             try {
                 val currentUserId = profileRemoteDataSource.getCurrentUserId()
                 val targetUserId = requestedUserId ?: currentUserId

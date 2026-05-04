@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.lievito.app.R
 import com.lievito.app.core.presentation.theme.LievitoTheme
+import com.lievito.app.core.util.formatCount
 import com.lievito.app.feature_profile.domain.model.Profile
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -226,7 +227,7 @@ private fun ProfileStat(
             horizontalAlignment = Alignment.Start
         ) {
             Text(
-                text = count.toString(),
+                text = formatCount(count),
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
             )
             Text(

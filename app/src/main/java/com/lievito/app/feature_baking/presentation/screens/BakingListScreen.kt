@@ -1,10 +1,14 @@
 package com.lievito.app.feature_baking.presentation.screens
 
+import android.widget.Space
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -62,17 +66,8 @@ fun BakingListScreen(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { Text("My Baking Sessions") },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onNavigateBack,
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer
-                        )
-                    ) {
-                        Icon(painterResource(ic_arrow_back), "Back")
-                    }
-                }
+                windowInsets = WindowInsets(0.dp),
+                title = { Text("Baking Sessions") },
             )
         }
     ) { paddingValues ->
@@ -81,7 +76,11 @@ fun BakingListScreen(
                 .fillMaxSize()
                 .padding(paddingValues = paddingValues)
         ) {
-            PrimaryTabRow(selectedTabIndex = uiState.filter.ordinal, modifier = Modifier.fillMaxWidth()) {
+            PrimaryTabRow(
+                selectedTabIndex = uiState.filter.ordinal,
+                modifier = Modifier
+                    .fillMaxWidth()
+            ) {
                 BakingFilter.entries.forEach { filter ->
                     Tab(
                         selected = uiState.filter == filter,
@@ -120,6 +119,7 @@ fun BakingListScreen(
                             BakingFilter.COMPLETED -> baking.isCompleted
                         }
                     }
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     if (filtered.isEmpty()) {
                         Box(

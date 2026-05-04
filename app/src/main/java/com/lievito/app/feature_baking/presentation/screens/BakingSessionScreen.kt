@@ -60,7 +60,7 @@ fun BakingSessionScreen(
     onBackClick: () -> Unit,
     onViewOverview: () -> Unit,
     onNavigateHome: () -> Unit,
-    onNavigateToCreateStarter: () -> Unit,
+    onNavigateToCreateStarter: (String) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
@@ -84,7 +84,7 @@ fun BakingSessionScreen(
                 is BakingSessionIntent.ShowOverview -> onViewOverview()
                 is BakingSessionIntent.NavigateBack -> onBackClick()
                 is BakingSessionIntent.NavigateHome -> onNavigateHome()
-                is BakingSessionIntent.NavigateToCreateStarter -> onNavigateToCreateStarter()
+                is BakingSessionIntent.NavigateToCreateStarter -> onNavigateToCreateStarter(intent.recipeId)
             }
         }
     }

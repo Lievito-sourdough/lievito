@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.lievito.app.R
+import com.lievito.app.core.util.formatCount
 import com.lievito.app.feature_profile.domain.model.Profile
 
 @Composable
@@ -67,7 +68,7 @@ fun ProfileSearchResult(
             )
             val followingText = if (profile.isFollowing) " - following" else ""
             Text(
-                text = "@${profile.username} - ${profile.followers} followers$followingText",
+                text = "@${profile.username} - ${formatCount(profile.followers)} followers$followingText",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

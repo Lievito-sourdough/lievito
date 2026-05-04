@@ -291,7 +291,7 @@ class BakingSessionViewModel @Inject constructor(
         }
         viewModelScope.launch {
             persistBaking()
-            _intent.send(BakingSessionIntent.NavigateToCreateStarter)
+            _intent.send(BakingSessionIntent.NavigateToCreateStarter(targetRecipeId))
         }
     }
 
