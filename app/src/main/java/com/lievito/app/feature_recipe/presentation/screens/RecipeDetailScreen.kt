@@ -63,6 +63,7 @@ fun RecipeDetailScreen(
     onEditClick: (String) -> Unit,
     onBakeClick: (String) -> Unit,
     onBakeSourdough: ((String) -> Unit)? = null,
+    onCreateStarter: ((String) -> Unit)? = null,
     onBrowseRecipes: ((RecipeType) -> Unit)? = null,
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -173,14 +174,6 @@ fun RecipeDetailScreen(
                         .navigationBarsPadding()
                         .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 0.dp)
                 ) {
-                    if (onBrowseRecipes != null) {
-                        OutlinedButton(
-                            onClick = { onBrowseRecipes(recipe.recipeType) },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Browse ${recipe.recipeType.displayName()} recipes")
-                        }
-                    }
                     Button(
                         onClick = {
                             when (recipe.recipeType) {
@@ -188,7 +181,9 @@ fun RecipeDetailScreen(
                                     onBakeSourdough?.invoke(recipe.id) ?: onBakeClick(recipe.id)
                                 }
 
-                                RecipeType.STARTER -> {}
+                                RecipeType.STARTER -> {
+                                    onCreateStarter?.invoke(recipe.id) ?: onBakeClick(recipe.id)
+                                }
                                 RecipeType.BREAD -> {
                                     onBakeClick(recipe.id)
                                 }

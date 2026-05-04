@@ -83,5 +83,5 @@ sealed class BakingSessionIntent {
     data object NavigateBack : BakingSessionIntent()
     data object NavigateHome : BakingSessionIntent()
     data object ShowOverview : BakingSessionIntent()
-    data object NavigateToCreateStarter : BakingSessionIntent()
+    data class NavigateToCreateStarter(val recipeId: String) : BakingSessionIntent()
 }

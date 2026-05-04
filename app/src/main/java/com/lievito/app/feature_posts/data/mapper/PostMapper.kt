@@ -16,8 +16,8 @@ fun PostDto.toDomain(): Post {
         images = media ?: emptyList(),
         author = author?.toDomain() ?: User(
             userId = userId ?: "",
-            username = "Unknown",
-            displayName = "Unknown User",
+            username = "Deleted",
+            displayName = "Deleted User",
             profilePicture = ""
         ),
         commentsCount = commentCount?.toInt() ?: 0
@@ -42,6 +42,6 @@ fun Post.toCreateDto(): CreatePostDto {
         title = title,
         content = content,
         media = images,
-        userId = author.userId ,
+        userId = author.userId,
     )
 }

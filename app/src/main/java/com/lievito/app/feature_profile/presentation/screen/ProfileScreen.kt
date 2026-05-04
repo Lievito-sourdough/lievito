@@ -52,7 +52,8 @@ fun ProfileScreenPreview() {
                 ),
                 isMyProfile = true
             ),
-            onEvent = {}
+            onEvent = {},
+            showBackButton = false
         )
     }
 }
@@ -66,6 +67,7 @@ fun ProfileScreen(
     onRecipeClick: (String) -> Unit,
     onPostClick: (String) -> Unit,
     onProfileClick: (String) -> Unit,
+    showBackButton: Boolean = false,
     viewModel: ProfileViewModel = hiltViewModel(),
     logoutViewModel: LogoutViewModel = hiltViewModel()
 ) {
@@ -92,7 +94,8 @@ fun ProfileScreen(
         uiState = uiState,
         onEvent = viewModel::onEvent,
         onAuthorClick = onProfileClick,
-        onLogoutClick = logoutViewModel::logout
+        onLogoutClick = logoutViewModel::logout,
+        showBackButton = showBackButton
     )
 }
 
@@ -102,7 +105,8 @@ fun ProfileScreenContent(
     uiState: ProfileUiState,
     onEvent: (ProfileEvent) -> Unit,
     onAuthorClick: (String) -> Unit = {},
-    onLogoutClick: () -> Unit = {}
+    onLogoutClick: () -> Unit = {},
+    showBackButton: Boolean = false
 ) {
     Scaffold(
         topBar = {
@@ -110,11 +114,13 @@ fun ProfileScreenContent(
                 windowInsets = WindowInsets(0.dp),
                 title = { Text("Profile") },
                 navigationIcon = {
-                    IconButton(onClick = { onEvent(ProfileEvent.OnBackClick) }) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_back),
-                            contentDescription = "Back"
-                        )
+                    if (showBackButton) {
+                        IconButton(onClick = { onEvent(ProfileEvent.OnBackClick) }) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_arrow_back),
+                                contentDescription = "Back"
+                            )
+                        }
                     }
                 },
                 actions = {
@@ -212,11 +218,14 @@ fun ProfileScreenContent(
                                             isCurrentUserAuthor = uiState.isMyProfile,
                                             onClick = { onEvent(ProfileEvent.OnRecipeClick(recipe.id)) },
                                             onFavoriteClick = { /* TODO */ },
-                                            onBakeClick = { /* TODO */ }
+                                            onBakeClick = { /* TODO */ },
+                                            showBakeButton = false
                                         )
                                         RecipeCard(
                                             state = cardState,
-                                            modifier = Modifier.fillMaxWidth()
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 8.dp)
                                         )
                                     }
                                 }
