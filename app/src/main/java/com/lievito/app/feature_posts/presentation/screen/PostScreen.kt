@@ -187,8 +187,8 @@ fun PostScreenPreview() {
         createdAt = "2 weeks ago",
         updatedAt = "",
         author = mockUser,
-        commentsCount = 8,
-        likesCount = 44,
+        commentsCount = 8888,
+        likesCount = 448888,
         images = listOf("", "", "")
     )
 

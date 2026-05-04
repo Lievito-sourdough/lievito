@@ -214,9 +214,7 @@ fun SocialPost(
                         onClick = onCommentClick,
                         colors = IconButtonDefaults.filledTonalIconButtonColors(),
                         shape = MaterialTheme.shapes.small,
-                        modifier = Modifier
-                            .height(32.dp)
-                            .widthIn(min = 64.dp)
+                        modifier = Modifier.height(32.dp).widthIn(min = 72.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -230,7 +228,8 @@ fun SocialPost(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = formatCount(post.commentsCount),
-                                style = MaterialTheme.typography.labelMedium
+                                style = MaterialTheme.typography.labelMedium,
+                                softWrap = false
                             )
                         }
                     }
@@ -239,9 +238,7 @@ fun SocialPost(
                         onClick = onLikeClick,
                         colors = if (!post.isLikedByMe) IconButtonDefaults.filledTonalIconButtonColors() else IconButtonDefaults.filledIconButtonColors(),
                         shape = MaterialTheme.shapes.small,
-                        modifier = Modifier
-                            .height(32.dp)
-                            .widthIn(min = 64.dp)
+                        modifier = Modifier.height(32.dp).widthIn(min = 72.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -258,7 +255,8 @@ fun SocialPost(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = formatCount(post.likesCount),
-                                style = MaterialTheme.typography.labelMedium
+                                style = MaterialTheme.typography.labelMedium,
+                                softWrap = false
                             )
                         }
                     }
