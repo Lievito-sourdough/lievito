@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,7 +30,6 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.lievito.app.R
 
-// TODO: replace with actual UI
 @Composable
 fun WelcomeScreen(
     onNavigateToLogin: () -> Unit,
@@ -38,10 +39,12 @@ fun WelcomeScreen(
         modifier = Modifier
             .fillMaxSize()
             .padding(32.dp)
-            .verticalScroll(rememberScrollState()),
+            .imePadding()
+            .navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
+        Spacer(modifier = Modifier.height(16.dp))
         Text(
             "Welcome to Lievito",
             style = MaterialTheme.typography.headlineLarge,
@@ -61,7 +64,7 @@ fun WelcomeScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(500.dp)
-                .padding(top = 50.dp, bottom = 50.dp),
+                .padding(top = 50.dp, bottom = 25.dp),
             contentScale = ContentScale.Fit
         )
         Column {

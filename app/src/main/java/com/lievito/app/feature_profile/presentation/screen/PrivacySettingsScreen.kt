@@ -79,24 +79,6 @@ fun PrivacySettingsContent(
     onEvent: (SettingsEvent) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    if (uiState.showDeleteConfirmation) {
-        AlertDialog(
-            onDismissRequest = { onEvent(SettingsEvent.OnDismissDeleteDialog) },
-            title = { Text("Delete Account") },
-            text = { Text("Are you sure you want to delete your account? This action is irreversible.") },
-            confirmButton = {
-                TextButton(onClick = { onEvent(SettingsEvent.OnConfirmDeleteAccount) }) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { onEvent(SettingsEvent.OnDismissDeleteDialog) }) {
-                    Text("Cancel")
-                }
-            }
-        )
-    }
-
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -144,13 +126,6 @@ fun PrivacySettingsContent(
             )
 
             Spacer(modifier = Modifier.height(24.dp))
-
-            TextButton(
-                onClick = { onEvent(SettingsEvent.OnDeleteAccountClick) },
-                modifier = Modifier.padding(horizontal = 16.dp)
-            ) {
-                Text("Delete account", color = MaterialTheme.colorScheme.error)
-            }
         }
     }
 }
