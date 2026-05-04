@@ -42,7 +42,8 @@ data class RecipeCardState(
     val isCurrentUserAuthor: Boolean = false,
     val onClick: () -> Unit,
     val onFavoriteClick: () -> Unit,
-    val onBakeClick: () -> Unit = {}
+    val onBakeClick: () -> Unit = {},
+    val showBakeButton: Boolean = true
 )
 
 @Composable
@@ -51,13 +52,15 @@ fun rememberRecipeCardState(
     isCurrentUserAuthor: Boolean = false,
     onClick: () -> Unit,
     onFavoriteClick: () -> Unit = {},
-    onBakeClick: () -> Unit = {}
+    onBakeClick: () -> Unit = {},
+    showBakeButton: Boolean = true
 ): RecipeCardState = RecipeCardState(
     recipe = recipe,
     isCurrentUserAuthor = isCurrentUserAuthor,
     onClick = onClick,
     onFavoriteClick = onFavoriteClick,
-    onBakeClick = onBakeClick
+    onBakeClick = onBakeClick,
+    showBakeButton = showBakeButton
 )
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -266,11 +269,13 @@ fun RecipeCard(
                     recipe.rating?.let { rating ->
                         RatingStarsSmall(rating = rating)
                     }
-                    Button(
-                        onClick = state.onBakeClick,
-                        modifier = Modifier.padding(start = 8.dp)
-                    ) {
-                        Text(if (recipe.recipeType == RecipeType.STARTER) "Create starter" else "Bake")
+                    if (state.showBakeButton) {
+                        Button(
+                            onClick = state.onBakeClick,
+                            modifier = Modifier.padding(start = 8.dp)
+                        ) {
+                            Text(if (recipe.recipeType == RecipeType.STARTER) "Create starter" else "Bake")
+                        }
                     }
                 }
             }

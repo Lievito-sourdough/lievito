@@ -81,16 +81,23 @@ import com.lievito.app.feature_starters.presentation.viewmodels.CreateStarterInt
 fun CreateStarterScreen(
     viewModel: CreateStarterViewModel = hiltViewModel(),
     starterId: String? = null,
+    initialRecipeId: String? = null,
     onNavigateBack: () -> Unit,
     onNavigateToDetails: (String) -> Unit,
-){
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val imagePickerConfig = rememberImagePickerConfig()
 
 
     LaunchedEffect(starterId) {
-        if(starterId != null){
+        if (starterId != null) {
             viewModel.loadStarter(starterId)
+        }
+    }
+
+    LaunchedEffect(initialRecipeId) {
+        if (initialRecipeId != null) {
+            viewModel.loadFromRecipe(initialRecipeId)
         }
     }
 
@@ -128,20 +135,20 @@ private fun CreateStarterScreenContent(
     onSetDefaultRatio: (String) -> Unit = {},
     onSetStatus: (String) -> Unit = {},
     onSetImage: (String?) -> Unit = {},
-    onSetNotificationTime: (Int, Int) -> Unit = {_,_ ->},
-    onCreateStarter: (name: String, imageUri: String?, note: String) -> Unit = {_,_,_ ->},
+    onSetNotificationTime: (Int, Int) -> Unit = { _, _ -> },
+    onCreateStarter: (name: String, imageUri: String?, note: String) -> Unit = { _, _, _ -> },
     onNavigateBack: () -> Unit = {},
     onSetReminderDay: (String) -> Unit = {},
-){
+) {
     val presetRatios = listOf("1:1:1", "1:2:2", "1:5:5")
     var showTimePicker by remember { mutableStateOf(false) }
     var showDialog by remember { mutableStateOf(false) }
-    var isLoading by remember {mutableStateOf(false)}
-    var selectedUri by remember {mutableStateOf<Uri?>(null)}
+    var isLoading by remember { mutableStateOf(false) }
+    var selectedUri by remember { mutableStateOf<Uri?>(null) }
     val context = LocalContext.current
 
-    var isEditing by remember {mutableStateOf(false)}
-    var name by remember {mutableStateOf("")}
+    var isEditing by remember { mutableStateOf(false) }
+    var name by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     val focusManager = LocalFocusManager.current
 
@@ -160,55 +167,57 @@ private fun CreateStarterScreenContent(
         }
     }
 
-    LaunchedEffect(uiState.name, uiState.note){
-        if(name.isEmpty()) name = uiState.name
-        if(note.isEmpty()) note = uiState.note
+    LaunchedEffect(uiState.name, uiState.note) {
+        if (name.isEmpty()) name = uiState.name
+        if (note.isEmpty()) note = uiState.note
     }
     LaunchedEffect(Unit) {
-        cameraState.flow.collect{ result ->
+        cameraState.flow.collect { result ->
             isLoading = result is Resource.Loading
-            when(result){
+            when (result) {
                 is Resource.Success -> {
                     val uri = (result.data as? ImagePickerResult.Single)?.uri
                     if (uri != null) {
-                        var localPath = copyImageToAppStorage(context,uri)
+                        var localPath = copyImageToAppStorage(context, uri)
                         selectedUri = uri
                         onSetImage(localPath)
                         showDialog = false
                     }
                 }
+
                 else -> {}
             }
         }
     }
 
-    LaunchedEffect(Unit){
-        galleryState.flow.collect {result ->
+    LaunchedEffect(Unit) {
+        galleryState.flow.collect { result ->
             isLoading = result is Resource.Loading
-            when (result){
+            when (result) {
                 is Resource.Success -> {
                     val uri = (result.data as? ImagePickerResult.Single)?.uri
-                    if (uri != null){
-                        var localPath = copyImageToAppStorage(context,uri)
+                    if (uri != null) {
+                        var localPath = copyImageToAppStorage(context, uri)
                         selectedUri = uri
                         onSetImage(localPath)
                         showDialog = false
                     }
                 }
+
                 else -> {}
             }
         }
     }
 
-    if (showDialog){
+    if (showDialog) {
         ImagePickerDialog(
             cameraState = cameraState,
             galleryState = galleryState,
-            onDismiss = {showDialog = false}
+            onDismiss = { showDialog = false }
         )
     }
 
-    if(showTimePicker){
+    if (showTimePicker) {
         val timePickerState = rememberTimePickerState(
             initialHour = uiState.reminderHour ?: 8,
             initialMinute = uiState.reminderMinute ?: 0
@@ -235,15 +244,15 @@ private fun CreateStarterScreenContent(
             .verticalScroll(rememberScrollState())
             .imePadding()
             .padding(top = 16.dp, bottom = 34.dp, start = 16.dp, end = 16.dp)
-            .pointerInput(Unit){
-                detectTapGestures (onTap = {
+            .pointerInput(Unit) {
+                detectTapGestures(onTap = {
                     focusManager.clearFocus()
                     isEditing = false
-                } )
+                })
             },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Top
-    ){
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -254,6 +263,7 @@ private fun CreateStarterScreenContent(
                 .clickable { showDialog = true }
 
         ) {
+
             if (selectedUri != null) {
                 AsyncImage(
                     model = selectedUri,
@@ -261,41 +271,40 @@ private fun CreateStarterScreenContent(
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
-            }
-            else if (uiState.imageUrl != null){
+            } else if (uiState.imageUrl != null) {
                 AsyncImage(
                     model = uiState.imageUrl,
                     contentDescription = "starter picture",
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
-            }
-            else{
+            } else {
                 Icon(
                     painter = painterResource(R.drawable.ic_add),
                     contentDescription = "Add picture",
                     tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.align(Alignment.Center))
+                    modifier = Modifier.align(Alignment.Center)
+                )
             }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        if(isEditing){
+        if (isEditing) {
             TextField(
                 value = name,
-                onValueChange = {name = it},
+                onValueChange = { name = it },
                 textStyle = MaterialTheme.typography.headlineLarge,
                 singleLine = true,
-                keyboardActions = KeyboardActions(onDone = {isEditing = false}),
+                keyboardActions = KeyboardActions(onDone = { isEditing = false }),
                 keyboardOptions = KeyboardOptions(
                     imeAction = ImeAction.Done,
-                    capitalization = KeyboardCapitalization.Words),
+                    capitalization = KeyboardCapitalization.Words
+                ),
                 modifier = Modifier
                     .padding(top = 16.dp, bottom = 16.dp)
             )
-        }
-        else {
+        } else {
             Row(
                 modifier = Modifier
                     .padding(top = 16.dp, bottom = 16.dp)
@@ -304,7 +313,7 @@ private fun CreateStarterScreenContent(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = if (name.isEmpty()) "New Starter" else name,
+                    text = name.ifEmpty { "New Starter" },
                     modifier = Modifier
                         .padding(top = 16.dp, bottom = 16.dp)
                         .clickable { isEditing = true },
@@ -340,11 +349,11 @@ private fun CreateStarterScreenContent(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             maxItemsInEachRow = 3
         ) {
-            options.forEach{ label ->
+            options.forEach { label ->
                 FilterChip(
                     selected = uiState.flourType == label,
-                    onClick = {onSetFlourType(label)},
-                    label = {Text(label)}
+                    onClick = { onSetFlourType(label) },
+                    label = { Text(label) }
                 )
             }
         }
@@ -363,12 +372,12 @@ private fun CreateStarterScreenContent(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            options2.forEach {label ->
+            options2.forEach { label ->
                 FilterChip(
                     selected = if (label == "Custom") uiState.isCustomRatio
-                                else uiState.defaultRatio == label && !uiState.isCustomRatio,
-                    onClick = {onSetDefaultRatio(label)},
-                    label ={Text(label) }
+                    else uiState.defaultRatio == label && !uiState.isCustomRatio,
+                    onClick = { onSetDefaultRatio(label) },
+                    label = { Text(label) }
                 )
             }
             if (uiState.isCustomRatio) {
@@ -396,12 +405,12 @@ private fun CreateStarterScreenContent(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+        ) {
             options3.forEach { label ->
                 FilterChip(
                     selected = uiState.status == label,
-                    onClick = {onSetStatus(label)},
-                    label = { Text(label)}
+                    onClick = { onSetStatus(label) },
+                    label = { Text(label) }
                 )
             }
         }
@@ -438,7 +447,7 @@ private fun CreateStarterScreenContent(
             }
         }
 
-        if(uiState.status == "Refrigerated") {
+        if (uiState.status == "Refrigerated") {
             Spacer(modifier = Modifier.height(16.dp))
             Text(
                 "Reminder day",
@@ -467,7 +476,7 @@ private fun CreateStarterScreenContent(
             }
         }
 
-        if(uiState.status == "Active" || uiState.status == "Refrigerated") {
+        if (uiState.status == "Active" || uiState.status == "Refrigerated") {
             Spacer(modifier = Modifier.height(16.dp))
             Text(
                 "Notification time",
@@ -510,7 +519,7 @@ private fun CreateStarterScreenContent(
 
         OutlinedTextField(
             value = note,
-            onValueChange = {note = it},
+            onValueChange = { note = it },
             keyboardOptions = KeyboardOptions(
                 imeAction = ImeAction.Done,
                 capitalization = KeyboardCapitalization.Sentences
@@ -521,10 +530,10 @@ private fun CreateStarterScreenContent(
         Spacer(modifier = Modifier.height(16.dp))
 
         Button(
-         onClick = {
-             onCreateStarter(name, uiState.imageUrl, note)
-         }
-        ){
+            onClick = {
+                onCreateStarter(name, uiState.imageUrl, note)
+            }
+        ) {
             Text("Save")
         }
     }

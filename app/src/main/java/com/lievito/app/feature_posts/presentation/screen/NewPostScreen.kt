@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -237,7 +239,8 @@ fun NewPostScreenContent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
+                    .padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
+                    .navigationBarsPadding(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Button(
@@ -273,7 +276,6 @@ fun NewPostScreenContent(
                 .fillMaxSize()
                 .padding(padding)
                 .padding(horizontal = 24.dp),
-            contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             item {
                 Column(modifier = Modifier.padding(bottom = 32.dp)) {

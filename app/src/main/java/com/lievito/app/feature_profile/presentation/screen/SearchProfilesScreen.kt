@@ -112,6 +112,7 @@ fun SearchProfilesContent(
                     .fillMaxWidth()
                     .focusRequester(focusRequester),
                 shape = RoundedCornerShape(24.dp),
+                singleLine = true,
                 colors = TextFieldDefaults.colors(
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,

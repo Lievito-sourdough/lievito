@@ -234,11 +234,6 @@ fun RecipeListScreenContent(
             ) {
                 item {
                     Column {
-                        Text(
-                            text = "Recipes",
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold
-                        )
 
                         Spacer(modifier = Modifier.height(8.dp))
 
@@ -333,7 +328,8 @@ fun RecipeListScreenContent(
                             isCurrentUserAuthor = isAuthor,
                             onClick = { onRecipeClick(recipe.id) },
                             onFavoriteClick = { /* TODO: Toggle favorite */ },
-                            onBakeClick = { onBakeClick?.invoke(recipe.id) }
+                            onBakeClick = { onBakeClick?.invoke(recipe.id) },
+                            showBakeButton = false
                         )
                         RecipeCard(state = cardState)
                     }

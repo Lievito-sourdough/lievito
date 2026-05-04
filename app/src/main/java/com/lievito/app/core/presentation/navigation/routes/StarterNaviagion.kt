@@ -22,19 +22,7 @@ fun NavGraphBuilder.starterNavigation(navController: NavHostController) {
             onNavigateToDetailScreen = { starterId ->
                 navController.navigate(Screen.Starter.detailRoute(starterId))},
             onNavigateToCreateStarterScreen = {navController.navigate(Screen.Starter.CREATE)},
-            onNavigateToMakeStarterScreen = {navController.navigate(Screen.Starter.RECIPE_LIST)}
-        )
-    }
-
-    composable(Screen.Starter.RECIPE_LIST) {
-        RecipeListScreen(
-            initialRecipeType = RecipeType.STARTER,
-            onRecipeClick = { navController.navigate(Screen.Recipe.detailRoute(it)) },
-            onCreateClick = { navController.navigate(Screen.Recipe.CREATE) },
-            onBackClick = { navController.popBackStack() },
-            onBakeClick = { recipeId ->
-                navController.navigate(Screen.Baking.sessionNewRoute(recipeId))
-            }
+            onNavigateToMakeStarterScreen = {navController.navigate("${Screen.Recipe.LIST}?recipeType=STARTER")}
         )
     }
 
@@ -85,6 +73,23 @@ fun NavGraphBuilder.starterNavigation(navController: NavHostController) {
         val starterId = backStackEntry.arguments?.getString("starterId")
         CreateStarterScreen(
             starterId = starterId,
+            onNavigateBack = { navController.popBackStack() },
+            onNavigateToDetails = { starterId ->
+                navController.navigate(Screen.Starter.detailRoute(starterId)) {
+                    popUpTo(Screen.Starter.CREATE) { inclusive = true }
+                }
+            }
+        )
+    }
+
+    composable(
+        route = Screen.Starter.CREATE_FROM_RECIPE,
+        arguments = listOf(navArgument("recipeId") { type = NavType.StringType })
+    ) { backStackEntry ->
+        val recipeId = backStackEntry.arguments?.getString("recipeId") ?: return@composable
+        CreateStarterScreen(
+            starterId = null,
+            initialRecipeId = recipeId,
             onNavigateBack = { navController.popBackStack() },
             onNavigateToDetails = { starterId ->
                 navController.navigate(Screen.Starter.detailRoute(starterId)) {
