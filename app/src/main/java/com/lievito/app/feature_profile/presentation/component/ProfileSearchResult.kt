@@ -61,7 +61,7 @@ fun ProfileSearchResult(
 
         Spacer(modifier = Modifier.width(16.dp))
 
-        Column {
+        Column(modifier = Modifier.weight(1f).widthIn(min = 180.dp)) {
             Text(
                 text = profile.displayName,
                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
@@ -70,7 +70,8 @@ fun ProfileSearchResult(
             Text(
                 text = "@${profile.username} - ${formatCount(profile.followers)} followers$followingText",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                softWrap = false
             )
         }
     }

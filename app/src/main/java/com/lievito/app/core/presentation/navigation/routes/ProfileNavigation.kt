@@ -26,6 +26,11 @@ fun NavGraphBuilder.profileNavigation(navController: NavController) {
             onRecipeClick = { recipeId -> navController.navigate(Screen.Recipe.detailRoute(recipeId)) },
             onPostClick = { postId -> navController.navigate(Screen.Post.feedRoute(postId)) },
             onProfileClick = {  },
+            onLogout = {
+                navController.navigate(Screen.Auth.WELCOME) {
+                    popUpTo(0) { inclusive = true }
+                }
+            },
             showBackButton = true
         )
     }
@@ -39,6 +44,11 @@ fun NavGraphBuilder.profileNavigation(navController: NavController) {
             onRecipeClick = { recipeId -> navController.navigate(Screen.Recipe.detailRoute(recipeId)) },
             onPostClick = { postId -> navController.navigate(Screen.Post.feedRoute(postId)) },
             onProfileClick = {  },
+            onLogout = {
+                navController.navigate(Screen.Auth.WELCOME) {
+                    popUpTo(0) { inclusive = true }
+                }
+            },
             showBackButton = false
         )
     }

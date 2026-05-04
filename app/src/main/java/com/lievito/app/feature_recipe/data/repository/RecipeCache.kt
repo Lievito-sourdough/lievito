@@ -65,7 +65,8 @@ class RecipeCache(
         return cached.tags == requested.tags &&
                 cached.isOfficial == requested.isOfficial &&
                 cached.searchQuery == requested.searchQuery &&
-                cached.recipeType == requested.recipeType
+                cached.recipeType == requested.recipeType &&
+                cached.authorId == requested.authorId
     }
 
     fun getNextCursor(): String? = cache.get()?.nextCursor

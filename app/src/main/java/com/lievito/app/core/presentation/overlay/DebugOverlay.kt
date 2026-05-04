@@ -46,7 +46,7 @@ fun DebugOverlay(
             modifier = Modifier
                 .offset { IntOffset(offsetX.roundToInt(), offsetY.roundToInt()) }
                 .align(Alignment.BottomEnd)
-                .padding(bottom = 160.dp),
+                .padding(bottom = 360.dp),
             horizontalAlignment = Alignment.End
         ) {
             Text(

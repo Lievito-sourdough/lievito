@@ -41,6 +41,8 @@ import com.lievito.app.feature_profile.presentation.contract.SettingsEvent
 import com.lievito.app.feature_profile.presentation.contract.SettingsIntent
 import com.lievito.app.feature_profile.presentation.contract.SettingsUiState
 import com.lievito.app.feature_profile.presentation.viewmodel.SettingsViewModel
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,6 +82,24 @@ fun SettingsContent(
     onEditProfileClick: () -> Unit,
     onPrivacySettingsClick: () -> Unit
 ) {
+    if (uiState.showDeleteConfirmation) {
+        AlertDialog(
+            onDismissRequest = { onEvent(SettingsEvent.OnDismissDeleteDialog) },
+            title = { Text("Delete Account") },
+            text = { Text("Are you sure you want to delete your account? This action is irreversible.") },
+            confirmButton = {
+                TextButton(onClick = { onEvent(SettingsEvent.OnConfirmDeleteAccount) }) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { onEvent(SettingsEvent.OnDismissDeleteDialog) }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -152,6 +172,9 @@ fun SettingsContent(
                     },
                     {
                         LogoutItem(onClick = { onEvent(SettingsEvent.OnLogoutClick) })
+                    },
+                    {
+                        DeleteAccountItem(onClick = { onEvent(SettingsEvent.OnDeleteAccountClick) })
                     }
                 )
             )
@@ -220,6 +243,42 @@ fun LogoutItem(onClick: () -> Unit) {
                 Icon(
                     painter = painterResource(R.drawable.ic_star_outlined),
                     contentDescription = null,
+                    modifier = Modifier.padding(8.dp).size(16.dp)
+                )
+            }
+        },
+        colors = ListItemDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ),
+        modifier = Modifier.clickable { onClick() }
+    )
+}
+
+@Composable
+fun DeleteAccountItem(onClick: () -> Unit) {
+    ListItem(
+        headlineContent = {
+            Text(
+                "Delete account",
+                color = MaterialTheme.colorScheme.error,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        supportingContent = {
+            Text(
+                "This action is irreversible",
+                color = MaterialTheme.colorScheme.error
+            )
+        },
+        trailingContent = {
+            Surface(
+                shape = MaterialTheme.shapes.small,
+                color = MaterialTheme.colorScheme.errorContainer
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_delete),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onErrorContainer,
                     modifier = Modifier.padding(8.dp).size(16.dp)
                 )
             }

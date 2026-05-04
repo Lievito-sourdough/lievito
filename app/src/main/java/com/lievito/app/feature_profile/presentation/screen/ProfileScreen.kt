@@ -8,6 +8,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -67,6 +68,7 @@ fun ProfileScreen(
     onRecipeClick: (String) -> Unit,
     onPostClick: (String) -> Unit,
     onProfileClick: (String) -> Unit,
+    onLogout: () -> Unit,
     showBackButton: Boolean = false,
     viewModel: ProfileViewModel = hiltViewModel(),
     logoutViewModel: LogoutViewModel = hiltViewModel()
@@ -94,7 +96,10 @@ fun ProfileScreen(
         uiState = uiState,
         onEvent = viewModel::onEvent,
         onAuthorClick = onProfileClick,
-        onLogoutClick = logoutViewModel::logout,
+        onLogoutClick = {
+            logoutViewModel.logout()
+            onLogout()
+        },
         showBackButton = showBackButton
     )
 }
