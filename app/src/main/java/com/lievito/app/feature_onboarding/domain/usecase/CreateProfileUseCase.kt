@@ -23,7 +23,8 @@ private data class ProfileDetailsInsertDto(
     val following: Int = 0,
     val recipes: Int = 0,
     val posts: Int = 0,
-    val private_profile: Boolean = false
+    val private_profile: Boolean = false,
+    val notification_preference: String = "ALL"
 )
 
 /**
@@ -40,7 +41,9 @@ class CreateProfileUseCase(
         userId: String,
         username: String,
         displayName: String,
-        profilePictureUrl: String? = null
+        profilePictureUrl: String? = null,
+        isPrivate: Boolean = false,
+        notificationPreference: String = "ALL"
     ): Flow<CreateProfileResult> = flow {
         emit(CreateProfileResult.Loading)
         try {
@@ -57,7 +60,11 @@ class CreateProfileUseCase(
             )
             supabaseClient.from("profiles").insert(profileDto)
 
-            val detailsDto = ProfileDetailsInsertDto(user_id = userId)
+            val detailsDto = ProfileDetailsInsertDto(
+                user_id = userId,
+                private_profile = isPrivate,
+                notification_preference = notificationPreference
+            )
             supabaseClient.from("profile_details").insert(detailsDto)
 
             Log.d(TAG, "Profile and details created successfully!")

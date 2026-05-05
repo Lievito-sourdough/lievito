@@ -11,5 +11,10 @@ data class Profile(
     val posts: Int,
     val bio: String = "",
     val isPrivate: Boolean = false,
-    val isFollowing: Boolean = false
+    val isFollowing: Boolean = false,
+    val notificationPreference: NotificationPreference = NotificationPreference.ALL
 )
+
+enum class NotificationPreference {
+    ALL, FOLLOWER, NONE
+}

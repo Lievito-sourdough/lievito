@@ -9,8 +9,9 @@ class UpdateProfileUseCase(
         displayName: String,
         bio: String,
         isPrivate: Boolean,
-        profilePictureUrl: String?
+        profilePictureUrl: String?,
+        notificationPreference: com.lievito.app.feature_profile.domain.model.NotificationPreference
     ) {
-        repository.updateProfile(displayName, bio, isPrivate, profilePictureUrl)
+        repository.updateProfile(displayName, bio, isPrivate, profilePictureUrl, notificationPreference)
     }
 }

@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.google.services)
 }
 
 val mockitoAgent: Configuration by configurations.creating
@@ -126,6 +127,8 @@ dependencies {
     implementation(libs.androidx.exif)
     implementation(libs.cropkit)
     implementation(libs.androidx.material3)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
     ksp(libs.hilt.compiler)
 
     testImplementation(libs.junit.jupiter)
