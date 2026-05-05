@@ -45,6 +45,7 @@ class EditProfileViewModel @Inject constructor(
             is EditProfileEvent.OnDisplayNameChange -> _uiState.update { it.copy(displayName = event.displayName) }
             is EditProfileEvent.OnBioChange -> _uiState.update { it.copy(bio = event.bio) }
             is EditProfileEvent.OnPrivateProfileToggle -> _uiState.update { it.copy(isPrivate = event.isPrivate) }
+            is EditProfileEvent.OnNotificationPreferenceChange -> _uiState.update { it.copy(notificationPreference = event.preference) }
             is EditProfileEvent.OnChangePictureClick -> _uiState.update { it.copy(showImagePicker = true) }
             is EditProfileEvent.OnImageSelected -> _uiState.update { it.copy(pendingImageUri = event.uri, showImagePicker = false, showCropper = true) }
             is EditProfileEvent.OnCropResult -> {
@@ -75,6 +76,7 @@ class EditProfileViewModel @Inject constructor(
                         bio = profile.bio,
                         profilePicture = if (hasLocalImageChange) it.profilePicture else profile.profilePicture,
                         isPrivate = profile.isPrivate,
+                        notificationPreference = profile.notificationPreference,
                         isLoading = false
                     )
                 }
@@ -111,7 +113,8 @@ class EditProfileViewModel @Inject constructor(
                     displayName = state.displayName,
                     bio = state.bio,
                     isPrivate = state.isPrivate,
-                    profilePictureUrl = state.profilePicture.takeIf { it.isNotEmpty() }
+                    profilePictureUrl = state.profilePicture.takeIf { it.isNotEmpty() },
+                    notificationPreference = state.notificationPreference
                 )
                 _uiState.update { it.copy(isSaving = false) }
                 hasLocalImageChange = false

@@ -161,7 +161,7 @@ private fun PreferencesScreenContent(
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Left)
 
-            val optionsE = listOf("None", "Feeding", "Everything")
+            val optionsE = listOf("None", "Followers", "Everything")
             SingleChoiceSegmentedButtonRow(
                 modifier = Modifier.fillMaxWidth()
             ){

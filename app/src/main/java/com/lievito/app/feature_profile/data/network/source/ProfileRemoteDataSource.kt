@@ -54,11 +54,12 @@ class ProfileRemoteDataSource(
         }
     }
 
-    suspend fun updateProfileDetails(userId: String, bio: String?, isPrivate: Boolean?) {
+    suspend fun updateProfileDetails(userId: String, bio: String?, isPrivate: Boolean?, notificationPreference: String? = null) {
         try {
             val updateData = buildJsonObject {
                 if (bio != null) put("bio", bio)
                 if (isPrivate != null) put("private_profile", isPrivate)
+                if (notificationPreference != null) put("notification_preference", notificationPreference)
             }
             
             supabase.from("profile_details").update(updateData) {

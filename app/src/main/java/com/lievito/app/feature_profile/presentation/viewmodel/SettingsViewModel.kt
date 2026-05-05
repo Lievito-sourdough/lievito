@@ -64,12 +64,15 @@ class SettingsViewModel @Inject constructor(
             _uiState.update { it.copy(isLoading = true) }
             try {
                 // Load notification pref
-                val pref = preferenceRepository.readPreference(PREF_KEY_NOTIFICATIONS).first()
-                val notificationPref = pref?.value?.let { enumValueOf<NotificationPreference>(it) } ?: NotificationPreference.ALL
-
-                // Load visibility from profile
                 val userId = profileRemoteDataSource.getCurrentUserId() ?: return@launch
                 val profile = getProfileUseCase(userId)
+                
+                // Map from Domain to Settings preference
+                val notificationPref = when(profile.notificationPreference) {
+                    com.lievito.app.feature_profile.domain.model.NotificationPreference.ALL -> NotificationPreference.ALL
+                    com.lievito.app.feature_profile.domain.model.NotificationPreference.FOLLOWER -> NotificationPreference.FRIENDS
+                    com.lievito.app.feature_profile.domain.model.NotificationPreference.NONE -> NotificationPreference.NONE
+                }
 
                 _uiState.update {
                     it.copy(
@@ -86,10 +89,31 @@ class SettingsViewModel @Inject constructor(
 
     private fun updateNotificationPreference(preference: NotificationPreference) {
         viewModelScope.launch {
-            preferenceRepository.upsertPreference(Preference(PREF_KEY_NOTIFICATIONS, preference.name)).collect {
-                if (it) {
-                    _uiState.update { state -> state.copy(notificationPreference = preference) }
+            try {
+                val userId = profileRemoteDataSource.getCurrentUserId() ?: return@launch
+                val profile = getProfileUseCase(userId)
+                
+                // Map from Settings NotificationPreference to Domain NotificationPreference
+                val domainPreference = when(preference) {
+                    NotificationPreference.ALL -> com.lievito.app.feature_profile.domain.model.NotificationPreference.ALL
+                    NotificationPreference.FRIENDS -> com.lievito.app.feature_profile.domain.model.NotificationPreference.FOLLOWER
+                    NotificationPreference.NONE -> com.lievito.app.feature_profile.domain.model.NotificationPreference.NONE
                 }
+
+                updateProfileUseCase(
+                    displayName = profile.displayName,
+                    bio = profile.bio,
+                    isPrivate = profile.isPrivate,
+                    profilePictureUrl = profile.profilePicture,
+                    notificationPreference = domainPreference
+                )
+                
+                // Also update local preference if needed by other parts of the app
+                preferenceRepository.upsertPreference(Preference(PREF_KEY_NOTIFICATIONS, preference.name)).collect {}
+                
+                _uiState.update { state -> state.copy(notificationPreference = preference) }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(error = e.message) }
             }
         }
     }
@@ -103,7 +127,8 @@ class SettingsViewModel @Inject constructor(
                     displayName = profile.displayName,
                     bio = profile.bio,
                     isPrivate = isPrivate,
-                    profilePictureUrl = profile.profilePicture
+                    profilePictureUrl = profile.profilePicture,
+                    notificationPreference = profile.notificationPreference
                 )
                 _uiState.update { it.copy(isPrivateProfile = isPrivate) }
             } catch (e: Exception) {

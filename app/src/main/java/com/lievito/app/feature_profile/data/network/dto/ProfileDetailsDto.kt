@@ -13,5 +13,7 @@ data class ProfileDetailsDto(
     val recipes: Int = 0,
     val posts: Int = 0,
     @SerialName("private_profile")
-    val isPrivate: Boolean = false
+    val isPrivate: Boolean = false,
+    @SerialName("notification_preference")
+    val notificationPreference: String = "ALL"
 )

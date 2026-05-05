@@ -41,7 +41,7 @@ class PreferencesViewModel @Inject constructor(
         }
         viewModelScope.launch {
             readPreferenceUseCase("notifications").collectLatest { preference ->
-                _uiState.update { it.copy(notifications = preference?.value ?: "Feeding") }
+                _uiState.update { it.copy(notifications = preference?.value ?: "Followers") }
             }
         }
     }

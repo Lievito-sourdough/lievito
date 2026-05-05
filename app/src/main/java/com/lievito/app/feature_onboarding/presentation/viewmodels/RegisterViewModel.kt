@@ -54,6 +54,7 @@ class RegisterViewModel @Inject constructor(
     private val checkUsernameUseCase: CheckUsernameUseCase,
     private val createProfileUseCase: CreateProfileUseCase,
     private val uploadProfilePictureUseCase: UploadProfilePictureUseCase,
+    private val readPreferenceUseCase: com.lievito.app.feature_preferences.domain.usecase.ReadPreferenceUseCase,
     private val supabaseClient: SupabaseClient
 ) : ViewModel() {
 
@@ -274,11 +275,34 @@ class RegisterViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, error = null)
 
+            // Get preferences from local storage
+            var isPrivate = false
+            var notificationPref = "ALL"
+
+            try {
+                readPreferenceUseCase("profile_visibility").collect { preference ->
+                    isPrivate = preference?.value == "Private"
+                }
+                readPreferenceUseCase("notifications").collect { preference ->
+                    notificationPref = when (preference?.value) {
+                        "Everything" -> "ALL"
+                        "Followers" -> "FOLLOWER"
+                        "Feeding" -> "FOLLOWER" // NOTE: old UI name
+                        "None" -> "NONE"
+                        else -> "ALL"
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to read preferences: ${e.message}")
+            }
+
             createProfileUseCase(
                 currentUserId,
                 username,
                 displayName,
-                _uiState.value.profilePictureUrl
+                _uiState.value.profilePictureUrl,
+                isPrivate,
+                notificationPref
             ).collect { result ->
                 when (result) {
                     is com.lievito.app.feature_onboarding.domain.usecase.CreateProfileResult.Loading -> {

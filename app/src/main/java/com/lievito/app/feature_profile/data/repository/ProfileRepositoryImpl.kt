@@ -35,11 +35,12 @@ class ProfileRepositoryImpl @Inject constructor(
         displayName: String,
         bio: String,
         isPrivate: Boolean,
-        profilePictureUrl: String?
+        profilePictureUrl: String?,
+        notificationPreference: com.lievito.app.feature_profile.domain.model.NotificationPreference
     ) {
         val userId = remoteDataSource.getCurrentUserId() ?: return
         remoteDataSource.updateProfileMain(userId, displayName, profilePictureUrl)
-        remoteDataSource.updateProfileDetails(userId, bio, isPrivate)
+        remoteDataSource.updateProfileDetails(userId, bio, isPrivate, notificationPreference.name)
     }
 
     override suspend fun deleteAccount() {
