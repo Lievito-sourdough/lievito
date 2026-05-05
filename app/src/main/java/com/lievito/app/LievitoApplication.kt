@@ -22,13 +22,19 @@ class LievitoApplication : Application() {
     }
 
     private fun createNotificationChannel(){
-        val channel = NotificationChannel(
+        val starterChannel = NotificationChannel(
             "starter_reminder",
             "Starter Reminders",
             NotificationManager.IMPORTANCE_DEFAULT
         )
+        val fcmChannel = NotificationChannel(
+            getString(R.string.default_notification_channel_id),
+            "General Notifications",
+            NotificationManager.IMPORTANCE_HIGH
+        )
         val manager = getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(channel)
+        manager.createNotificationChannel(starterChannel)
+        manager.createNotificationChannel(fcmChannel)
     }
 
 }

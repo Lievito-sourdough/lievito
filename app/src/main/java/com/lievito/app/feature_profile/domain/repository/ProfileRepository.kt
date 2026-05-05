@@ -12,7 +12,8 @@ interface ProfileRepository {
         displayName: String,
         bio: String,
         isPrivate: Boolean,
-        profilePictureUrl: String?
+        profilePictureUrl: String?,
+        notificationPreference: com.lievito.app.feature_profile.domain.model.NotificationPreference
     )
     suspend fun deleteAccount()
 }

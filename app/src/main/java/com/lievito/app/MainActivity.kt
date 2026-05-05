@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.lievito.app.core.data.notification.FcmTokenManager
 import com.lievito.app.core.presentation.navigation.LievitoNavHost
 import com.lievito.app.core.presentation.navigation.Screen
 import com.lievito.app.core.presentation.navigation.bottomBarAllowlist
@@ -41,6 +42,9 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var validateSessionUseCase: ValidateSessionUseCase
 
+    @Inject
+    lateinit var fcmTokenManager: FcmTokenManager
+
     private var pendingDeepLink: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,6 +55,7 @@ class MainActivity : ComponentActivity() {
         Log.d("MainActivity", "Initial deep link: $pendingDeepLink")
 
         processDeepLink(intent)
+        fcmTokenManager.requestPermission(this)
 
         setContent {
             LievitoTheme {

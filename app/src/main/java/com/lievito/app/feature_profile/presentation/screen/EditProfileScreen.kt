@@ -284,6 +284,44 @@ fun EditProfileContent(
                 }
             }
 
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Social Notifications
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = "Social notifications",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                
+                val notificationOptions = listOf(
+                    com.lievito.app.feature_profile.domain.model.NotificationPreference.ALL to "All",
+                    com.lievito.app.feature_profile.domain.model.NotificationPreference.FOLLOWER to "Friends",
+                    com.lievito.app.feature_profile.domain.model.NotificationPreference.NONE to "None"
+                )
+                
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    notificationOptions.forEachIndexed { index, (pref, label) ->
+                        SegmentedButton(
+                            selected = uiState.notificationPreference == pref,
+                            onClick = { onEvent(EditProfileEvent.OnNotificationPreferenceChange(pref)) },
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = notificationOptions.size),
+                            label = { Text(label) }
+                        )
+                    }
+                }
+                Text(
+                    text = when(uiState.notificationPreference) {
+                        com.lievito.app.feature_profile.domain.model.NotificationPreference.ALL -> "Get notified about friends and viral recipes"
+                        com.lievito.app.feature_profile.domain.model.NotificationPreference.FOLLOWER -> "Only get notified about friend recipes and posts"
+                        com.lievito.app.feature_profile.domain.model.NotificationPreference.NONE -> "No social notifications"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+
             Spacer(modifier = Modifier.weight(1f))
 
             Row(
