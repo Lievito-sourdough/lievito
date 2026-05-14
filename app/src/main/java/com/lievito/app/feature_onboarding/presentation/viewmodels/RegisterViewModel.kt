@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -280,17 +281,13 @@ class RegisterViewModel @Inject constructor(
             var notificationPref = "ALL"
 
             try {
-                readPreferenceUseCase("profile_visibility").collect { preference ->
-                    isPrivate = preference?.value == "Private"
-                }
-                readPreferenceUseCase("notifications").collect { preference ->
-                    notificationPref = when (preference?.value) {
-                        "Everything" -> "ALL"
-                        "Followers" -> "FOLLOWER"
-                        "Feeding" -> "FOLLOWER" // NOTE: old UI name
-                        "None" -> "NONE"
-                        else -> "ALL"
-                    }
+                isPrivate = readPreferenceUseCase("profile_visibility").first()?.value == "Private"
+                notificationPref = when (readPreferenceUseCase("notifications").first()?.value) {
+                    "Everything" -> "ALL"
+                    "Followers" -> "FOLLOWER"
+                    "Feeding" -> "FOLLOWER" // NOTE: old UI name
+                    "None" -> "NONE"
+                    else -> "ALL"
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to read preferences: ${e.message}")
